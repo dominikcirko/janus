@@ -130,8 +130,9 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     private void validateUserExists(UUID userId) {
-        userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(USER, "id", userId));
+        if (!userRepository.existsById(userId)) {
+            throw new ResourceNotFoundException(USER, "id", userId);
+        }
     }
 
     private void validatePassword(String password, String fieldName) {

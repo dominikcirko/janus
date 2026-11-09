@@ -59,7 +59,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordCredentialValid_thenHashAndSaveCredential() {
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.existsByUserId(TEST_USER_ID)).thenReturn(false);
         when(passwordEncoderMock.encode(TEST_PASSWORD)).thenReturn(TEST_PASSWORD_HASH);
 
@@ -97,7 +97,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenUserDoesNotExist_thenRejectCredentialCreation() {
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.empty());
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(false);
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -109,7 +109,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordCredentialAlreadyExists_thenRejectCreation() {
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.existsByUserId(TEST_USER_ID)).thenReturn(true);
 
         assertThrows(
@@ -168,7 +168,7 @@ public class PasswordCredentialServiceTest {
     @Test
     void testWhenPasswordChangeValid_thenHashAndSaveNewPassword() {
         var credential = UserTestDataFactory.createPasswordCredential();
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(true);
         when(passwordEncoderMock.encode(TEST_NEW_PASSWORD)).thenReturn(TEST_NEW_PASSWORD_HASH);
@@ -188,7 +188,7 @@ public class PasswordCredentialServiceTest {
     @Test
     void testWhenCurrentPasswordInvalid_thenRejectPasswordChange() {
         var credential = UserTestDataFactory.createPasswordCredential();
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(false);
 
@@ -203,7 +203,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordCredentialDoesNotExist_thenRejectPasswordChange() {
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(
@@ -216,7 +216,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenUserExists_thenDeletePasswordCredential() {
-        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
 
         passwordCredentialService.deletePasswordCredential(TEST_USER_ID);
 

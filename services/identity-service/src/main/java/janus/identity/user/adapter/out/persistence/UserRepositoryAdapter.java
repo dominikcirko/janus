@@ -51,6 +51,12 @@ public class UserRepositoryAdapter implements UserRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsById(UUID id) {
+        return repo.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsByEmail(String email) {
         return repo.existsByEmail(email);
     }
