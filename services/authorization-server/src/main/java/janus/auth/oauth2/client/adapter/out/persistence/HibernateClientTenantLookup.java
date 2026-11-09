@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManagerFactory;
 import janus.auth.oauth2.client.application.port.out.ClientTenantLookup;
 import janus.common.TenantIdentifierResolver;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.FlushMode;
 import org.hibernate.SessionFactory;
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
 import org.springframework.beans.factory.ObjectProvider;
@@ -29,10 +28,16 @@ public class HibernateClientTenantLookup implements ClientTenantLookup, CurrentT
      */
     @Override
     public Optional<UUID> findTenantIdByClientId(String clientId) {
+        // Our config registers this class as the tenant resolver Hibernate calls
+        // when opening a session. Access tokens provide the tenant ID. Since no
+        // token has been issued yet, we use a temporary random UUID to open a root session and find client's tenant.
         return ScopedValue.where(rootTenant, UUID.randomUUID()).call(() -> {
+            // Spring needs this resolver to build the factory. Injecting the factory
+            // directly would make each depend on the other at startup. ObjectProvider
+            // lets Spring create the resolver first, then lets us retrieve the
+            // finished factory here when the lookup runs.
             try (var session = entityManagerFactory.getObject().unwrap(SessionFactory.class).openSession()) {
                 session.setDefaultReadOnly(true);
-                session.setHibernateFlushMode(FlushMode.MANUAL);
 
                 return session.createSelectionQuery(
                                 """
