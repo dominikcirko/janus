@@ -8,12 +8,15 @@ import janus.identity.user.application.port.out.PasswordCredentialRepository;
 import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
 import janus.identity.user.application.port.usecase.model.PasswordCredential;
+import janus.identity.user.application.port.usecase.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,7 +33,10 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     @Override
     @Transactional
     public void createPasswordCredential(UUID userId, String rawPassword, boolean mustChangePassword) {
-        validateUserId(userId);
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
         validatePassword(rawPassword, "Password");
         validateUserExists(userId);
 
@@ -51,27 +57,47 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     @Override
     @Transactional(readOnly = true)
     public boolean verifyPassword(UUID userId, String rawPassword) {
-        validateUserId(userId);
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
         validatePassword(rawPassword, "Password");
 
         if (userRepository.findById(userId).isEmpty()) {
             return false;
         }
 
-        return repository.findByUserId(userId)
-                .map(credential -> passwordEncoder.matches(rawPassword, credential.getPasswordHash()))
-                .orElse(false);
+        return passwordMatches(userId, rawPassword);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> authenticate(String email, String rawPassword) {
+        if (email == null || email.isBlank()) {
+            throw new InvalidRequestException("User email must not be null or blank");
+        }
+        validatePassword(rawPassword, "Password");
+
+        return userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .filter(User::isActive)
+                .map(User::getId)
+                .filter(userId -> passwordMatches(userId, rawPassword));
     }
 
     @Override
     @Transactional
     public void changePassword(UUID userId, String currentPassword, String newPassword) {
-        validateUserId(userId);
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
         validatePassword(currentPassword, "Current password");
         validatePassword(newPassword, "New password");
         validateUserExists(userId);
 
-        var credential = findPasswordCredential(userId);
+        var credential = repository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(PASSWORD_CREDENTIAL, "userId", userId));
+
         if (!passwordEncoder.matches(currentPassword, credential.getPasswordHash())) {
             throw new ForbiddenException("Current password is invalid");
         }
@@ -89,25 +115,23 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     @Override
     @Transactional
     public void deletePasswordCredential(UUID userId) {
-        validateUserId(userId);
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
         validateUserExists(userId);
         repository.deleteByUserId(userId);
     }
 
-    private PasswordCredential findPasswordCredential(UUID userId) {
+    private boolean passwordMatches(UUID userId, String rawPassword) {
         return repository.findByUserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(PASSWORD_CREDENTIAL, "userId", userId));
+                .map(credential -> passwordEncoder.matches(rawPassword, credential.getPasswordHash()))
+                .orElse(false);
     }
 
     private void validateUserExists(UUID userId) {
         userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(USER, "id", userId));
-    }
-
-    private void validateUserId(UUID userId) {
-        if (userId == null) {
-            throw new InvalidRequestException("User id must not be null");
-        }
     }
 
     private void validatePassword(String password, String fieldName) {

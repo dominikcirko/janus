@@ -26,6 +26,7 @@ janus:
     audience: ${JANUS_IDENTITY_AUDIENCE:identity-service}
     tenant-issuer-service-url: ${JANUS_TENANT_ISSUER_SERVICE_URL}
     tenant-issuer-service-token: ${JANUS_TENANT_ISSUER_SERVICE_TOKEN}
+    credential-verification-service-token: ${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN:}
   jose:
     jwks-uri: ${JANUS_JWKS_URI}
 

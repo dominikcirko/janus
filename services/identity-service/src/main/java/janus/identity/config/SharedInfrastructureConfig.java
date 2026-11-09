@@ -5,8 +5,12 @@ import janus.common.config.ApiVersioningConfig;
 import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
+import janus.identity.user.adapter.in.web.InternalAuthenticationController;
+import janus.identity.user.adapter.in.web.security.InternalCredentialAuthenticationFilter;
 import org.hibernate.cfg.MultiTenancySettings;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -14,6 +18,15 @@ import org.springframework.context.annotation.Import;
 @Configuration(proxyBeanMethods = false)
 @Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
+
+    @Bean
+    private FilterRegistrationBean<InternalCredentialAuthenticationFilter> internalCredentialAuthenticationFilter(
+            @Value("${janus.security.credential-verification-service-token:}") String serviceToken) {
+        var filter = new InternalCredentialAuthenticationFilter(serviceToken);
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.addUrlPatterns(InternalAuthenticationController.PATH);
+        return registration;
+    }
 
     @Bean
     private TenantIdentifierResolver tenantIdentifierResolver() {
