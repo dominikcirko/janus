@@ -44,6 +44,12 @@ public class OrganizationRepositoryAdapter implements OrganizationRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsById(UUID id) {
+        return repo.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsBySlug(String slug) {
         return repo.existsBySlug(slug);
     }

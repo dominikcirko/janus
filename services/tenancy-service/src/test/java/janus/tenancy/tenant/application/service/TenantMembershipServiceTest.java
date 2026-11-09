@@ -6,7 +6,6 @@ import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
-import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
@@ -44,8 +43,6 @@ public class TenantMembershipServiceTest {
     @Mock
     private TenantMembershipMapper tenantMembershipMapperMock;
     @Mock
-    private Tenant tenantMock;
-    @Mock
     private TenantMembership tenantMembershipMock;
     @Mock
     private TenantMembership mappedTenantMembershipMock;
@@ -68,7 +65,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenTenantMembershipInputValid_thenSaveMembership() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.findById(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
+        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(true);
         when(tenantMembershipMapperMock.toTenantMembership(TEST_TENANT_ID, input))
                 .thenReturn(mappedTenantMembershipMock);
         when(tenantMembershipRepositoryMock.save(mappedTenantMembershipMock))
@@ -114,7 +111,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenTenantDoesNotExist_thenRejectCreation() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.findById(TEST_TENANT_ID)).thenReturn(Optional.empty());
+        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(false);
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -127,7 +124,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenUserAlreadyBelongsToTenant_thenRejectCreation() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.findById(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
+        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(true);
         when(tenantMembershipRepositoryMock.existsByTenantIdAndUserId(TEST_TENANT_ID, TEST_USER_ID))
                 .thenReturn(true);
 

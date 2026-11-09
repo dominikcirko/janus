@@ -38,11 +38,23 @@ public class TenantRepositoryAdapter implements TenantRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<String> findIssuerById(UUID id) {
+        return repo.findIssuerById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Tenant> findAllByOrganizationId(UUID organizationId) {
         return repo.findAllByOrganizationId(organizationId)
                 .stream()
                 .map(mapper::toTenant)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsById(UUID id) {
+        return repo.existsById(id);
     }
 
     @Override

@@ -107,8 +107,9 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     private void validateTenantExists(UUID tenantId) {
-        tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+        if (!tenantRepository.existsById(tenantId)) {
+            throw new ResourceNotFoundException(TENANT, "id", tenantId);
+        }
     }
 
     private void validateTenantId(UUID tenantId) {

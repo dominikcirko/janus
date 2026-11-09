@@ -34,7 +34,6 @@ public class InternalTenantIssuerController {
                     .build();
         }
 
-        var tenant = tenantUseCase.getTenant(tenantId);
-        return ResponseEntity.ok(new TenantIssuerResponse(tenant.issuer()));
+        return ResponseEntity.ok(new TenantIssuerResponse(tenantUseCase.getIssuer(tenantId)));
     }
 }

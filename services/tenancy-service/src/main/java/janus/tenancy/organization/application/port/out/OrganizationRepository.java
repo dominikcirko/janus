@@ -11,6 +11,7 @@ public interface OrganizationRepository {
     Organization save(Organization organization);
     Optional<Organization> findById(UUID id);
     List<Organization> findAll();
+    boolean existsById(UUID id);
     boolean existsBySlug(String slug);
     void deleteById(UUID id);
 }

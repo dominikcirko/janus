@@ -12,6 +12,7 @@ public interface TenantUseCase {
 
     TenantOutput createTenant(UUID organizationId, TenantCreateInput input);
     TenantOutput getTenant(UUID tenantId);
+    String getIssuer(UUID tenantId);
     List<TenantOutput> getTenants(UUID organizationId);
     TenantOutput updateTenant(UUID tenantId, TenantUpdateInput input);
     TenantOutput changeTenantStatus(UUID tenantId, TenantStatus status);

@@ -62,6 +62,13 @@ public class TenantService implements TenantUseCase {
 
     @Override
     @Transactional(readOnly = true)
+    public String getIssuer(UUID tenantId) {
+        return repository.findIssuerById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<TenantOutput> getTenants(UUID organizationId) {
         validateOrganizationId(organizationId);
 
@@ -115,8 +122,9 @@ public class TenantService implements TenantUseCase {
     }
 
     private void validateOrganizationExists(UUID organizationId) {
-        organizationRepository.findById(organizationId)
-                .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION, "id", organizationId));
+        if (!organizationRepository.existsById(organizationId)) {
+            throw new ResourceNotFoundException(ORGANIZATION, "id", organizationId);
+        }
     }
 
     private void validateOrganizationId(UUID organizationId) {

@@ -10,7 +10,9 @@ public interface TenantRepository {
 
     Tenant save(Tenant tenant);
     Optional<Tenant> findById(UUID id);
+    Optional<String> findIssuerById(UUID id);
     List<Tenant> findAllByOrganizationId(UUID organizationId);
+    boolean existsById(UUID id);
     boolean existsByOrganizationIdAndSlug(UUID organizationId, String slug);
     boolean existsByIssuer(String issuer);
     void deleteById(UUID id);

@@ -4,7 +4,6 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
-import janus.tenancy.organization.application.port.usecase.model.Organization;
 import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import janus.tenancy.tenant.application.mapper.TenantMapper;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
@@ -43,8 +42,6 @@ public class TenantServiceTest {
     @Mock
     private TenantMapper tenantMapperMock;
     @Mock
-    private Organization organizationMock;
-    @Mock
     private Tenant tenantMock;
     @Mock
     private Tenant mappedTenantMock;
@@ -63,8 +60,7 @@ public class TenantServiceTest {
     @Test
     void testWhenTenantInputValid_thenSaveTenant() {
         var input = TenantTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID))
-                .thenReturn(Optional.of(organizationMock));
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(tenantMapperMock.toTenant(TEST_ORGANIZATION_ID, input)).thenReturn(mappedTenantMock);
         when(tenantRepositoryMock.save(mappedTenantMock)).thenReturn(savedTenantMock);
         when(tenantMapperMock.toOutput(savedTenantMock)).thenReturn(outputMock);
@@ -115,7 +111,7 @@ public class TenantServiceTest {
     @Test
     void testWhenOrganizationDoesNotExist_thenRejectCreation() {
         var input = TenantTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID)).thenReturn(Optional.empty());
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(false);
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -128,8 +124,7 @@ public class TenantServiceTest {
     @Test
     void testWhenTenantSlugAlreadyExists_thenRejectCreation() {
         var input = TenantTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID))
-                .thenReturn(Optional.of(organizationMock));
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(tenantRepositoryMock.existsByOrganizationIdAndSlug(TEST_ORGANIZATION_ID, input.slug()))
                 .thenReturn(true);
 
@@ -144,8 +139,7 @@ public class TenantServiceTest {
     @Test
     void testWhenTenantIssuerAlreadyExists_thenRejectCreation() {
         var input = TenantTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID))
-                .thenReturn(Optional.of(organizationMock));
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(tenantRepositoryMock.existsByIssuer(input.issuer())).thenReturn(true);
 
         assertThrows(

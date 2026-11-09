@@ -6,7 +6,6 @@ import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.mapper.OrganizationMembershipMapper;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
-import janus.tenancy.organization.application.port.usecase.model.Organization;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipCreateInput;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipOutput;
@@ -42,8 +41,6 @@ public class OrganizationMembershipServiceTest {
     @Mock
     private OrganizationMembershipMapper organizationMembershipMapperMock;
     @Mock
-    private Organization organizationMock;
-    @Mock
     private OrganizationMembership organizationMembershipMock;
     @Mock
     private OrganizationMembership mappedOrganizationMembershipMock;
@@ -66,7 +63,7 @@ public class OrganizationMembershipServiceTest {
     @Test
     void testWhenOrganizationMembershipInputValid_thenSaveMembership() {
         var input = OrganizationMembershipTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID)).thenReturn(Optional.of(organizationMock));
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(organizationMembershipMapperMock.toOrganizationMembership(TEST_ORGANIZATION_ID, input))
                 .thenReturn(mappedOrganizationMembershipMock);
         when(organizationMembershipRepositoryMock.save(mappedOrganizationMembershipMock))
@@ -105,7 +102,7 @@ public class OrganizationMembershipServiceTest {
     @Test
     void testWhenOrganizationDoesNotExist_thenRejectCreation() {
         var input = OrganizationMembershipTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID)).thenReturn(Optional.empty());
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(false);
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -118,7 +115,7 @@ public class OrganizationMembershipServiceTest {
     @Test
     void testWhenUserAlreadyBelongsToOrganization_thenRejectCreation() {
         var input = OrganizationMembershipTestDataFactory.createValidInput();
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID)).thenReturn(Optional.of(organizationMock));
+        when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(organizationMembershipRepositoryMock.existsByOrganizationIdAndUserId(
                 TEST_ORGANIZATION_ID,
                 TEST_USER_ID

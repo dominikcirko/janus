@@ -91,8 +91,9 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     private void validateOrganizationExists(UUID organizationId) {
-        organizationRepository.findById(organizationId)
-                .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION, "id", organizationId));
+        if (!organizationRepository.existsById(organizationId)) {
+            throw new ResourceNotFoundException(ORGANIZATION, "id", organizationId);
+        }
     }
 
     private void validateOrganizationId(UUID organizationId) {
