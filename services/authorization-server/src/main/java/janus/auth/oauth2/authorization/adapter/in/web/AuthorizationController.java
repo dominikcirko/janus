@@ -1,5 +1,6 @@
 package janus.auth.oauth2.authorization.adapter.in.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.mapper.AuthorizationWebMapper;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
@@ -20,13 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/oauth2/authorize")
 public class AuthorizationController {
 
+    private static final String PENDING_AUTHORIZATION_ATTRIBUTE = "janus.pendingAuthorization";
+    private static final int PENDING_AUTHORIZATION_TIMEOUT_SECONDS = 300; // 5 minutes
+
     private final AuthorizationUseCase authorizationUseCase;
     private final AuthorizationWebMapper authorizationWebMapper;
 
     @GetMapping
-    public ResponseEntity<Void> authorize(@RequestParam MultiValueMap<String, String> parameters) {
+    public ResponseEntity<Void> authorize(@RequestParam MultiValueMap<String, String> parameters,
+                                          HttpServletRequest servletRequest) {
         var request = readAuthorizationRequest(parameters);
-        authorizationUseCase.authorize(authorizationWebMapper.toInput(request));
+        var pendingAuthorization = authorizationUseCase.authorize(authorizationWebMapper.toInput(request));
+
+        var session = servletRequest.getSession();
+        session.setMaxInactiveInterval(PENDING_AUTHORIZATION_TIMEOUT_SECONDS);
+        session.setAttribute(PENDING_AUTHORIZATION_ATTRIBUTE, pendingAuthorization);
 
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
                 .cacheControl(CacheControl.noStore())

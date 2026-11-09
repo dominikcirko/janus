@@ -2,6 +2,7 @@ package janus.auth.oauth2.authorization.application.service;
 
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationInput;
+import janus.auth.oauth2.authorization.application.port.usecase.model.PendingAuthorization;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationError;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
@@ -54,7 +55,7 @@ public class AuthorizationService implements AuthorizationUseCase {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1">RFC 6749, Section 4.1.2.1</a>
      */
     @Override
-    public String authorize(AuthorizationInput input) {
+    public PendingAuthorization authorize(AuthorizationInput input) {
         if (input == null) {
             throw new AuthorizationException(AuthorizationError.INVALID_REQUEST, "Authorization request is required");
         }
@@ -69,7 +70,7 @@ public class AuthorizationService implements AuthorizationUseCase {
         return TenantContext.callWithTenant(tenantId, () -> authorizeForTenant(input));
     }
 
-    private String authorizeForTenant(AuthorizationInput input) {
+    private PendingAuthorization authorizeForTenant(AuthorizationInput input) {
         RegisteredClient client = clientRepository.findByClientId(input.clientId()).orElseThrow(
                 () -> new AuthorizationException(AuthorizationError.INVALID_REQUEST, "Invalid client_id")
         );
@@ -89,9 +90,15 @@ public class AuthorizationService implements AuthorizationUseCase {
         validateCodeChallenge(input, validatedRedirectUri);
         Set<String> scopes = parseAndValidateScopes(input, client, validatedRedirectUri);
 
-
-
-        return "";
+        return new PendingAuthorization(
+                TenantContext.currentTenantId(),
+                client.getClientId(),
+                validatedRedirectUri,
+                scopes,
+                input.codeChallenge(),
+                CodeChallengeMethod.S256,
+                input.state()
+        );
     }
 
     /**
