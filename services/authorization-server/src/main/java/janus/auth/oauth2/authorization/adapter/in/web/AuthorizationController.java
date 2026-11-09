@@ -1,21 +1,70 @@
 package janus.auth.oauth2.authorization.adapter.in.web;
 
+import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationRequest;
+import janus.auth.oauth2.authorization.adapter.in.web.mapper.AuthorizationWebMapper;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
+import janus.auth.oauth2.authorization.domain.exception.AuthorizationError;
+import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(name = "/oauth2/authorize")
+@RequestMapping("/oauth2/authorize")
 public class AuthorizationController {
 
     private final AuthorizationUseCase authorizationUseCase;
+    private final AuthorizationWebMapper authorizationWebMapper;
 
-//    @GetMapping
-//    public ResponseEntity<AuthorizationResponse> authorize(@Valid @RequestBody AuthorizationRequest request){
-//
-//    }
+    @GetMapping
+    public ResponseEntity<Void> authorize(@RequestParam MultiValueMap<String, String> parameters) {
+        var request = readAuthorizationRequest(parameters);
+        authorizationUseCase.authorize(authorizationWebMapper.toInput(request));
 
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+                .cacheControl(CacheControl.noStore())
+                .build();
+    }
 
+    private AuthorizationRequest readAuthorizationRequest(MultiValueMap<String, String> parameters) {
+        return new AuthorizationRequest(
+                readParameter(parameters, "response_type"),
+                readParameter(parameters, "client_id"),
+                readParameter(parameters, "redirect_uri"),
+                readParameter(parameters, "scope"),
+                readParameter(parameters, "state"),
+                readParameter(parameters, "code_challenge"),
+                readParameter(parameters, "code_challenge_method")
+        );
+    }
+
+    /**
+     * Treats empty authorization parameters as omitted and rejects repeated
+     * parameters with {@code invalid_request}.
+     *
+     * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-3.1">RFC 6749, Section 3.1</a>
+     * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1">RFC 6749, Section 4.1.2.1</a>
+     */
+    private String readParameter(MultiValueMap<String, String> parameters, String name) {
+        var values = parameters.get(name);
+        if (values == null) {
+            return null;
+        }
+        if (values.size() != 1) {
+            throw new AuthorizationException(AuthorizationError.INVALID_REQUEST, name + " must appear only once");
+        }
+
+        String value = values.getFirst();
+        if (value.isEmpty()) {
+            return null;
+        }
+        return value;
+    }
 }

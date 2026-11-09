@@ -12,7 +12,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.net.URLEncoder;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
  * Handles authorization errors separately because RFC 6749 requires either an error redirect
@@ -36,20 +40,30 @@ public class AuthorizationExceptionHandler {
             return localErrorResponse(ex, request);
         }
 
-        var redirectUri = UriComponentsBuilder
-                .fromUri(ex.getValidatedRedirectUri())
-                .queryParam("error", ex.getErrorCode())
-                .queryParam("error_description", ex.getMessage());
-
-        if (ex.getState() != null) {
-            redirectUri.queryParam("state", ex.getState());
-        }
-
         return ResponseEntity
                 .status(HttpStatus.FOUND)
-                .location(redirectUri.build().encode().toUri())
+                .location(buildErrorRedirectUri(ex))
                 .cacheControl(CacheControl.noStore())
                 .build();
+    }
+
+    private URI buildErrorRedirectUri(AuthorizationException ex) {
+        String redirectUri = ex.getValidatedRedirectUri().toASCIIString();
+        var location = new StringBuilder(redirectUri);
+        int queryStart = redirectUri.indexOf('?');
+        if (queryStart < 0) {
+            location.append('?');
+        } else if (queryStart < redirectUri.length() - 1) {
+            location.append('&');
+        }
+        location.append("error=").append(ex.getErrorCode())
+                .append("&error_description=").append(URLEncoder.encode(ex.getMessage(), UTF_8));
+
+        if (ex.getState() != null) {
+            location.append("&state=").append(URLEncoder.encode(ex.getState(), UTF_8));
+        }
+
+        return URI.create(location.toString());
     }
 
     private ResponseEntity<ApiResponse<Void>> localErrorResponse(

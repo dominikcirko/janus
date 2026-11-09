@@ -22,15 +22,13 @@ public class HibernateClientTenantLookup implements ClientTenantLookup, CurrentT
     private final TenantIdentifierResolver tenantIdentifierResolver;
 
     /**
-     * Before an access token exists, we need another way to find the tenant.
-     * Normal Hibernate sessions require tenant context, so we use a root session
-     * to find the registered client's tenant and establish that context first.
+     * Finds the registered client's tenant before an access token is issued.
      */
     @Override
     public Optional<UUID> findTenantIdByClientId(String clientId) {
         // Our config registers this class as the tenant resolver Hibernate calls
-        // when opening a session. Access tokens provide the tenant ID. Since no
-        // token has been issued yet, we use a temporary random UUID to open a root session and find client's tenant.
+        // when opening a session. We supply a temporary random UUID to open a
+        // root session and search across tenants.
         return ScopedValue.where(rootTenant, UUID.randomUUID()).call(() -> {
             // Spring needs this resolver to build the factory. Injecting the factory
             // directly would make each depend on the other at startup. ObjectProvider
