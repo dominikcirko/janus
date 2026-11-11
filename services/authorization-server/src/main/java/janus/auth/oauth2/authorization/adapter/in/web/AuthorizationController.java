@@ -2,44 +2,49 @@ package janus.auth.oauth2.authorization.adapter.in.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationRequest;
+import janus.auth.oauth2.authorization.adapter.in.web.dto.PendingAuthorizationResponse;
 import janus.auth.oauth2.authorization.adapter.in.web.mapper.AuthorizationWebMapper;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationError;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.WebUtils;
+
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/oauth2/authorize")
 public class AuthorizationController {
 
-    private static final String PENDING_AUTHORIZATION_ATTRIBUTE = "janus.pendingAuthorization";
     private static final int PENDING_AUTHORIZATION_TIMEOUT_SECONDS = 300; // 5 minutes
 
     private final AuthorizationUseCase authorizationUseCase;
     private final AuthorizationWebMapper authorizationWebMapper;
 
     @GetMapping
-    public ResponseEntity<Void> authorize(@RequestParam MultiValueMap<String, String> parameters,
-                                          HttpServletRequest servletRequest) {
+    public ResponseEntity<PendingAuthorizationResponse> authorize(
+            @RequestParam MultiValueMap<String, String> parameters, HttpServletRequest servletRequest) {
         var request = readAuthorizationRequest(parameters);
         var pendingAuthorization = authorizationUseCase.authorize(authorizationWebMapper.toInput(request));
+        var attempt = new AuthorizationAttempt(UUID.randomUUID(), pendingAuthorization, null);
 
         var session = servletRequest.getSession();
-        session.setMaxInactiveInterval(PENDING_AUTHORIZATION_TIMEOUT_SECONDS);
-        session.setAttribute(PENDING_AUTHORIZATION_ATTRIBUTE, pendingAuthorization);
+        synchronized (WebUtils.getSessionMutex(session)) {
+            session.setMaxInactiveInterval(PENDING_AUTHORIZATION_TIMEOUT_SECONDS);
+            session.setAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE, attempt);
+        }
 
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+        return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .build();
+                .body(new PendingAuthorizationResponse(attempt.id()));
     }
 
     private AuthorizationRequest readAuthorizationRequest(MultiValueMap<String, String> parameters) {

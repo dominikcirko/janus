@@ -24,6 +24,8 @@ janus:
     audience: ${JANUS_AUTHORIZATION_AUDIENCE:authorization-server}
     tenant-issuer-service-url: ${JANUS_TENANT_ISSUER_SERVICE_URL}
     tenant-issuer-service-token: ${JANUS_TENANT_ISSUER_SERVICE_TOKEN}
+    identity-service-url: ${JANUS_IDENTITY_SERVICE_URL}
+    credential-verification-service-token: ${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN}
   jose:
     #todo: jwks uri currently uses http. when we introduce tls, change the var to https
     #todo: introduce tls when ready for traefik & k8s

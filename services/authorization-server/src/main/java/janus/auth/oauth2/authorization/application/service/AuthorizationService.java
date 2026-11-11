@@ -1,5 +1,6 @@
 package janus.auth.oauth2.authorization.application.service;
 
+import janus.auth.oauth2.authorization.application.port.out.IdentityCredentialVerifier;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationInput;
 import janus.auth.oauth2.authorization.application.port.usecase.model.PendingAuthorization;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -29,6 +31,7 @@ public class AuthorizationService implements AuthorizationUseCase {
 
     private final RegisteredClientRepository clientRepository;
     private final ClientTenantResolver clientTenantResolver;
+    private final IdentityCredentialVerifier identityCredentialVerifier;
 
     /**
      * Enforces the space-delimited OAuth scope-token syntax.
@@ -68,6 +71,11 @@ public class AuthorizationService implements AuthorizationUseCase {
         }
 
         return TenantContext.callWithTenant(tenantId, () -> authorizeForTenant(input));
+    }
+
+    @Override
+    public Optional<UUID> verifyUser(PendingAuthorization pendingAuthorization, String email, String password) {
+        return identityCredentialVerifier.verify(pendingAuthorization.tenantId(), email, password);
     }
 
     private PendingAuthorization authorizeForTenant(AuthorizationInput input) {

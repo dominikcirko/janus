@@ -1,0 +1,51 @@
+package janus.auth.oauth2.authorization.adapter.in.web;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequest;
+import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
+import janus.common.exceptionhandler.exception.InvalidRequestException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.WebUtils;
+
+@RestController
+@RequiredArgsConstructor
+public class AuthorizationLoginController {
+
+    private final AuthorizationUseCase authorizationUseCase;
+
+    @PostMapping(path = "/oauth2/login", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> login(@Valid @RequestBody AuthorizationLoginRequest request,
+                                      HttpServletRequest servletRequest) {
+        var session = servletRequest.getSession(false);
+        if (session == null
+                || !(session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE) instanceof AuthorizationAttempt attempt)
+                || !attempt.id().equals(request.attemptId())
+                || attempt.userId() != null) {
+            throw new InvalidRequestException("Missing, expired, or completed authorization attempt");
+        }
+
+        var userId = authorizationUseCase.verifyUser(attempt.pendingAuthorization(), request.email(), request.password());
+        if (userId.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore()).build();
+        }
+
+        synchronized (WebUtils.getSessionMutex(session)) {
+            if (servletRequest.getSession(false) == null
+                    || session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE) != attempt) {
+                throw new InvalidRequestException("Authorization attempt changed during login");
+            }
+            servletRequest.changeSessionId();
+            session.setAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE,
+                    new AuthorizationAttempt(attempt.id(), attempt.pendingAuthorization(), userId.get()));
+        }
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+}
