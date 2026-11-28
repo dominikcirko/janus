@@ -1,13 +1,11 @@
 package janus.auth.oauth2.authorization.application.mapper;
 
-import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationInput;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationOutput;
+import janus.auth.oauth2.authorization.application.port.usecase.model.PendingAuthorization;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
-
-import java.net.URI;
 
 @Mapper(
         componentModel = MappingConstants.ComponentModel.SPRING,
@@ -15,6 +13,7 @@ import java.net.URI;
 )
 public interface AuthorizationMapper {
 
-    @Mapping(target = "state", source = "input.state")
-    AuthorizationOutput toOutput(AuthorizationInput input, URI validatedRedirectUri, String code);
+    @Mapping(target = "validatedRedirectUri", source = "pendingAuthorization.redirectUri")
+    @Mapping(target = "state", source = "pendingAuthorization.state")
+    AuthorizationOutput toOutput(PendingAuthorization pendingAuthorization, String code);
 }

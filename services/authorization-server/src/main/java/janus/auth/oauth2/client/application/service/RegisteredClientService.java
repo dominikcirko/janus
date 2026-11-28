@@ -8,6 +8,7 @@ import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientO
 import janus.auth.oauth2.client.domain.exception.RegisteredClientError;
 import janus.auth.oauth2.client.domain.exception.RegisteredClientException;
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
+import janus.auth.oauth2.common.RedirectUriParameters;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.common.type.ResponseType;
 import lombok.RequiredArgsConstructor;
@@ -134,6 +135,12 @@ public class RegisteredClientService implements RegisteredClientUseCase {
             throw new RegisteredClientException(
                     RegisteredClientError.INVALID_REDIRECT_URI,
                     "Redirect URI must be absolute and must not contain a fragment: " + value
+            );
+        }
+        if (RedirectUriParameters.containsResponseParameter(uri)) {
+            throw new RegisteredClientException(
+                    RegisteredClientError.INVALID_REDIRECT_URI,
+                    "Redirect URI must not contain reserved OAuth response parameters"
             );
         }
     }

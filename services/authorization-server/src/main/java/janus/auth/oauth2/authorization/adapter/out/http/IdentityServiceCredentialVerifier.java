@@ -2,7 +2,7 @@ package janus.auth.oauth2.authorization.adapter.out.http;
 
 import janus.auth.oauth2.authorization.adapter.out.http.dto.CredentialRequest;
 import janus.auth.oauth2.authorization.adapter.out.http.dto.CredentialResponse;
-import janus.auth.oauth2.authorization.application.port.out.IdentityCredentialVerifier;
+import janus.auth.oauth2.authorization.application.port.out.UserCredentialVerifier;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-public final class IdentityCredentialClient implements IdentityCredentialVerifier {
+public final class IdentityServiceCredentialVerifier implements UserCredentialVerifier {
 
     private final RestClient restClient;
 

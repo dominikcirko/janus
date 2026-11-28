@@ -1,7 +1,7 @@
 package janus.auth.config;
 
-import janus.auth.oauth2.authorization.adapter.out.http.IdentityCredentialClient;
-import janus.auth.oauth2.authorization.application.port.out.IdentityCredentialVerifier;
+import janus.auth.oauth2.authorization.adapter.out.http.IdentityServiceCredentialVerifier;
+import janus.auth.oauth2.authorization.application.port.out.UserCredentialVerifier;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -14,16 +14,16 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
-public class IdentityCredentialClientConfig {
+public class IdentityServiceCredentialVerifierConfig {
 
     @Bean
-    private IdentityCredentialVerifier identityCredentialVerifier(
+    private UserCredentialVerifier userCredentialVerifier(
             RestClient.Builder builder,
             @Value("${janus.security.identity-service-url:}") String identityServiceUrl,
             @Value("${janus.security.credential-verification-service-token:}") String serviceToken
     ) {
         if (identityServiceUrl.isBlank() || serviceToken.isBlank()) {
-            return (tenantId, email, password) -> {
+            return (_, _, _) -> {
                 throw new InvalidConfigurationException(
                         "Credential verification requires an identity-service URL and service token"
                 );
@@ -53,6 +53,6 @@ public class IdentityCredentialClientConfig {
                 .requestFactory(requestFactory)
                 .defaultHeaders(headers -> headers.setBearerAuth(serviceToken.strip()))
                 .build();
-        return new IdentityCredentialClient(restClient);
+        return new IdentityServiceCredentialVerifier(restClient);
     }
 }

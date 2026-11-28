@@ -9,5 +9,6 @@
     <include file="registered-client-grant-type.xml" relativeToChangelogFile="true"/>
     <include file="registered-client-scope.xml" relativeToChangelogFile="true"/>
     <include file="registered-client-response-type.xml" relativeToChangelogFile="true"/>
+    <include file="authorization-code.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

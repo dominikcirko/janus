@@ -8,15 +8,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.net.URI;
-import java.net.URLEncoder;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
+import java.util.LinkedHashMap;
 
 /**
  * Handles authorization errors separately because RFC 6749 requires either an error redirect
@@ -40,30 +39,25 @@ public class AuthorizationExceptionHandler {
             return localErrorResponse(ex, request);
         }
 
+        HttpStatus redirectStatus = HttpStatus.FOUND;
+        if (HttpMethod.POST.matches(request.getMethod())) {
+            redirectStatus = HttpStatus.SEE_OTHER;
+        }
         return ResponseEntity
-                .status(HttpStatus.FOUND)
+                .status(redirectStatus)
                 .location(buildErrorRedirectUri(ex))
                 .cacheControl(CacheControl.noStore())
                 .build();
     }
 
     private URI buildErrorRedirectUri(AuthorizationException ex) {
-        String redirectUri = ex.getValidatedRedirectUri().toASCIIString();
-        var location = new StringBuilder(redirectUri);
-        int queryStart = redirectUri.indexOf('?');
-        if (queryStart < 0) {
-            location.append('?');
-        } else if (queryStart < redirectUri.length() - 1) {
-            location.append('&');
-        }
-        location.append("error=").append(ex.getErrorCode())
-                .append("&error_description=").append(URLEncoder.encode(ex.getMessage(), UTF_8));
-
+        var parameters = new LinkedHashMap<String, String>();
+        parameters.put("error", ex.getErrorCode());
+        parameters.put("error_description", ex.getMessage());
         if (ex.getState() != null) {
-            location.append("&state=").append(URLEncoder.encode(ex.getState(), UTF_8));
+            parameters.put("state", ex.getState());
         }
-
-        return URI.create(location.toString());
+        return AuthorizationRedirectUri.appendParameters(ex.getValidatedRedirectUri(), parameters);
     }
 
     private ResponseEntity<ApiResponse<Void>> localErrorResponse(

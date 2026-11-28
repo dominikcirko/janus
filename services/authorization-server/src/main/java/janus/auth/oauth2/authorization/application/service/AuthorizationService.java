@@ -1,27 +1,37 @@
 package janus.auth.oauth2.authorization.application.service;
 
-import janus.auth.oauth2.authorization.application.port.out.IdentityCredentialVerifier;
+import janus.auth.oauth2.authorization.application.mapper.AuthorizationMapper;
+import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
+import janus.auth.oauth2.authorization.application.port.out.UserCredentialVerifier;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
+import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationInput;
+import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationOutput;
 import janus.auth.oauth2.authorization.application.port.usecase.model.PendingAuthorization;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationError;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.client.application.service.ClientTenantResolver;
+import janus.auth.oauth2.common.RedirectUriParameters;
 import janus.auth.oauth2.common.type.CodeChallengeMethod;
 import janus.auth.oauth2.common.type.ResponseType;
 import janus.common.TenantContext;
+import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
 
 import java.net.URI;
-import java.util.Arrays;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -31,7 +41,12 @@ public class AuthorizationService implements AuthorizationUseCase {
 
     private final RegisteredClientRepository clientRepository;
     private final ClientTenantResolver clientTenantResolver;
-    private final IdentityCredentialVerifier identityCredentialVerifier;
+    private final UserCredentialVerifier userCredentialVerifier;
+    private final AuthorizationCodeRepository authorizationCodeRepository;
+    private final AuthorizationMapper authorizationMapper;
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Duration AUTHORIZATION_CODE_LIFETIME = Duration.ofMinutes(5);
 
     /**
      * Enforces the space-delimited OAuth scope-token syntax.
@@ -75,7 +90,51 @@ public class AuthorizationService implements AuthorizationUseCase {
 
     @Override
     public Optional<UUID> verifyUser(PendingAuthorization pendingAuthorization, String email, String password) {
-        return identityCredentialVerifier.verify(pendingAuthorization.tenantId(), email, password);
+        return userCredentialVerifier.verify(pendingAuthorization.tenantId(), email, password);
+    }
+
+    @Override
+    public AuthorizationOutput completeAuthorization(UUID attemptId, PendingAuthorization pendingAuthorization,
+                                                     UUID userId, boolean approved) {
+        if (userId == null) {
+            throw new InvalidRequestException("An authenticated user is required for consent");
+        }
+        if (!approved) {
+            throw new AuthorizationException(AuthorizationError.ACCESS_DENIED, "The user denied access",
+                    pendingAuthorization.redirectUri(), pendingAuthorization.state());
+        }
+
+        byte[] randomCode = new byte[32];
+        SECURE_RANDOM.nextBytes(randomCode);
+        String code = Base64.getUrlEncoder().withoutPadding().encodeToString(randomCode);
+        String codeHash;
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            codeHash = HexFormat.of().formatHex(digest.digest(code.getBytes(StandardCharsets.US_ASCII)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new InvalidConfigurationException("SHA-256 is required to store authorization codes");
+        }
+
+        var grant = new AuthorizationCodeGrant(
+                attemptId,
+                codeHash,
+                userId,
+                pendingAuthorization.clientId(),
+                pendingAuthorization.redirectUri(),
+                pendingAuthorization.requestedScopes(),
+                pendingAuthorization.codeChallenge(),
+                pendingAuthorization.codeChallengeMethod(),
+                Instant.now().plus(AUTHORIZATION_CODE_LIFETIME)
+        );
+        try {
+            return TenantContext.callWithTenant(pendingAuthorization.tenantId(), () -> {
+                authorizationCodeRepository.save(grant);
+                return authorizationMapper.toOutput(pendingAuthorization, code);
+            });
+        } catch (DataAccessException | TransactionException ex) {
+            throw new AuthorizationException(AuthorizationError.SERVER_ERROR, "Could not issue an authorization code",
+                    pendingAuthorization.redirectUri(), pendingAuthorization.state());
+        }
     }
 
     private PendingAuthorization authorizeForTenant(AuthorizationInput input) {
@@ -127,7 +186,12 @@ public class AuthorizationService implements AuthorizationUseCase {
                     AuthorizationError.INVALID_REQUEST, "Provided redirect_uri is not registered"
             );
         }
-        return URI.create(input.redirectUri());
+        var redirectUri = URI.create(input.redirectUri());
+        if (RedirectUriParameters.containsResponseParameter(redirectUri)) {
+            throw new AuthorizationException(AuthorizationError.INVALID_REQUEST,
+                    "redirect_uri must not contain reserved OAuth response parameters");
+        }
+        return redirectUri;
     }
 
     /**
