@@ -52,6 +52,7 @@ public class TokenService implements TokenServiceUseCase {
                 publicJwk);
     }
 
+    @Override
     public String issueAccessJwt(TokenIssuanceContext ctx, String clientId, Set<String> grantedScopes) {
         var tenantId = TenantContext.currentTenantId();
 
