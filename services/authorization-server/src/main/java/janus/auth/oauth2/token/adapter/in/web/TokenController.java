@@ -29,7 +29,7 @@ public class TokenController {
         var input = tokenRequestReader.read(parameters, headers.getOrEmpty(HttpHeaders.AUTHORIZATION));
         var output = tokenExchangeUseCase.exchange(input);
         var response = new TokenResponse(output.accessToken(), output.tokenType(), output.expiresIn(),
-                String.join(" ", output.scopes()));
+                String.join(" ", output.scopes()), output.refreshToken());
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

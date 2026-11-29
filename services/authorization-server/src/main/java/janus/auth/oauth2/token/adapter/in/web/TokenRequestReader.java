@@ -23,6 +23,8 @@ public class TokenRequestReader {
         String code = readParameter(parameters, "code");
         String redirectUri = readParameter(parameters, "redirect_uri");
         String codeVerifier = readParameter(parameters, "code_verifier");
+        String refreshToken = readParameter(parameters, "refresh_token");
+        String scope = readParameter(parameters, "scope");
         String clientId = readParameter(parameters, "client_id");
         String clientSecret = readParameter(parameters, "client_secret");
         var authenticationMethod = ClientAuthenticationMethod.NONE;
@@ -43,7 +45,7 @@ public class TokenRequestReader {
         }
 
         return new TokenInput(grantType, code, redirectUri, codeVerifier, clientId, clientSecret,
-                authenticationMethod, null, null);
+                authenticationMethod, refreshToken, scope);
     }
 
     /**
