@@ -22,6 +22,8 @@ janus:
     token:
       audience: ${JANUS_ACCESS_TOKEN_AUDIENCE}
       access-token-lifetime: ${JANUS_ACCESS_TOKEN_LIFETIME}
+      refresh-token-lifetime: ${JANUS_REFRESH_TOKEN_LIFETIME}
+      refresh-token-family-lifetime: ${JANUS_REFRESH_TOKEN_FAMILY_LIFETIME}
   security:
     protected-paths:
       - /api/*

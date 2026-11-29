@@ -9,5 +9,7 @@ public record TokenInput(
         String codeVerifier,
         String clientId,
         String clientSecret,
-        ClientAuthenticationMethod authenticationMethod
+        ClientAuthenticationMethod authenticationMethod,
+        String refreshToken,
+        String scope
 ) {}

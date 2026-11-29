@@ -38,4 +38,8 @@ public class RefreshTokenEntity extends AbstractEntity {
 
     @Column(name = "consumed_at")
     private Instant consumedAt;
+
+    public void consume(Instant now) {
+        consumedAt = now;
+    }
 }

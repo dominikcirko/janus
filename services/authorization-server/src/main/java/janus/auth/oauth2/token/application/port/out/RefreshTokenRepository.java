@@ -19,6 +19,6 @@ public interface RefreshTokenRepository {
      */
     Optional<RefreshToken> findByTokenHashForUpdate(String tokenHash);
 
-    boolean markConsumedIfValid(String tokenHash, Instant now);
+    boolean markConsumed(String tokenHash, Instant now);
     void revokeFamily(UUID familyId, Instant now);
 }

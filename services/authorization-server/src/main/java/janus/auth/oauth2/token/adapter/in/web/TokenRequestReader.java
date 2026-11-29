@@ -42,7 +42,8 @@ public class TokenRequestReader {
             throw new TokenException(TokenError.INVALID_CLIENT, "Client secrets must be sent using HTTP Basic authentication");
         }
 
-        return new TokenInput(grantType, code, redirectUri, codeVerifier, clientId, clientSecret, authenticationMethod);
+        return new TokenInput(grantType, code, redirectUri, codeVerifier, clientId, clientSecret,
+                authenticationMethod, null, null);
     }
 
     /**

@@ -22,8 +22,6 @@ import java.util.UUID;
 @Transactional(propagation = Propagation.MANDATORY)
 public class RefreshTokenRepositoryAdapter implements RefreshTokenRepository {
 
-    private static final int VALID_TOKEN_CONSUMED_COUNT = 1;
-
     private final EntityManager entityManager;
     private final JpaRefreshTokenFamilyRepository familyRepo;
     private final JpaRefreshTokenRepository tokenRepo;
@@ -57,9 +55,13 @@ public class RefreshTokenRepositoryAdapter implements RefreshTokenRepository {
     }
 
     @Override
-    public boolean markConsumedIfValid(String tokenHash, Instant now) {
-        int consumedTokenCount = tokenRepo.markConsumedIfValid(tokenHash, TenantContext.currentTenantId(), now);
-        return consumedTokenCount == VALID_TOKEN_CONSUMED_COUNT;
+    public boolean markConsumed(String tokenHash, Instant now) {
+        var token = tokenRepo.findByTokenHashAndTenantId(tokenHash, TenantContext.currentTenantId());
+        if (token.isEmpty()) {
+            return false;
+        }
+        token.get().consume(now);
+        return true;
     }
 
     @Override
