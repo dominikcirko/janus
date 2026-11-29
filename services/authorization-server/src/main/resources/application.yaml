@@ -3,6 +3,14 @@ spring:
     name: authorization-server
 
   data:
+    redis:
+      host: ${JANUS_REDIS_HOST}
+      port: ${JANUS_REDIS_PORT}
+      password: ${JANUS_REDIS_PASSWORD}
+      connect-timeout: ${JANUS_REDIS_CONNECT_TIMEOUT}
+      timeout: ${JANUS_REDIS_TIMEOUT}
+      repositories:
+        enabled: false
     jpa:
       repositories:
         bootstrap-mode: lazy
@@ -18,6 +26,9 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
 janus:
+  cache:
+    namespace: ${JANUS_CACHE_NAMESPACE}
+    tenant-issuer-ttl: ${JANUS_TENANT_ISSUER_CACHE_TTL}
   oauth2:
     token:
       audience: ${JANUS_ACCESS_TOKEN_AUDIENCE}

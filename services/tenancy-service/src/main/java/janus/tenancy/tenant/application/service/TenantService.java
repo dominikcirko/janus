@@ -6,6 +6,7 @@ import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
 import janus.tenancy.tenant.application.mapper.TenantMapper;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.out.TenantIssuerCacheInvalidator;
 import janus.tenancy.tenant.application.port.usecase.TenantUseCase;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantCreateInput;
@@ -30,6 +31,7 @@ public class TenantService implements TenantUseCase {
     private final TenantRepository repository;
     private final OrganizationRepository organizationRepository;
     private final TenantMapper mapper;
+    private final TenantIssuerCacheInvalidator issuerCacheInvalidator;
 
     @Override
     @Transactional
@@ -114,6 +116,7 @@ public class TenantService implements TenantUseCase {
     public void deleteTenant(UUID tenantId) {
         findTenant(tenantId);
         repository.deleteById(tenantId);
+        issuerCacheInvalidator.invalidate(tenantId);
     }
 
     private Tenant findTenant(UUID tenantId) {

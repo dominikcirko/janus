@@ -7,6 +7,7 @@ import janus.tenancy.organization.application.port.out.OrganizationRepository;
 import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import janus.tenancy.tenant.application.mapper.TenantMapper;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.out.TenantIssuerCacheInvalidator;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantOutput;
@@ -42,6 +43,8 @@ public class TenantServiceTest {
     @Mock
     private TenantMapper tenantMapperMock;
     @Mock
+    private TenantIssuerCacheInvalidator issuerCacheInvalidatorMock;
+    @Mock
     private Tenant tenantMock;
     @Mock
     private Tenant mappedTenantMock;
@@ -54,7 +57,8 @@ public class TenantServiceTest {
 
     @BeforeEach
     void setUp() {
-        tenantService = new TenantService(tenantRepositoryMock, organizationRepositoryMock, tenantMapperMock);
+        tenantService = new TenantService(tenantRepositoryMock, organizationRepositoryMock, tenantMapperMock,
+                issuerCacheInvalidatorMock);
     }
 
     @Test

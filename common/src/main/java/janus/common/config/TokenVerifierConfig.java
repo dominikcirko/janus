@@ -1,6 +1,7 @@
 package janus.common.config;
 
 import janus.common.JwksKeyProvider;
+import janus.common.cache.TenantIssuerCache;
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;
 import janus.common.filters.AccessTokenAuthenticationFilter;
@@ -11,6 +12,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import tools.jackson.databind.ObjectMapper;
@@ -19,6 +21,7 @@ import java.net.URI;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(TokenVerifierProperties.class)
+@Import(RedisCacheConfig.class)
 public class TokenVerifierConfig {
 
     @Bean
@@ -29,12 +32,13 @@ public class TokenVerifierConfig {
 
     @Bean
     private TenantIssuerClient tenantIssuerClient(RestClient.Builder builder,
-                                                  TokenVerifierProperties properties) {
+                                                  TokenVerifierProperties properties,
+                                                  TenantIssuerCache issuerCache) {
         RestClient restClient = builder
                 .baseUrl(properties.tenantIssuerServiceUrl().toString())
                 .defaultHeaders(headers -> headers.setBearerAuth(properties.tenantIssuerServiceToken()))
                 .build();
-        return new TenantIssuerClient(restClient);
+        return new TenantIssuerClient(restClient, issuerCache);
     }
 
     @Bean

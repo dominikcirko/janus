@@ -1,5 +1,6 @@
 package janus.common.security.token;
 
+import janus.common.cache.TenantIssuerCache;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +14,13 @@ import java.util.UUID;
 public final class TenantIssuerClient {
 
     private final RestClient restClient;
+    private final TenantIssuerCache issuerCache;
 
     public String getIssuer(UUID tenantId) {
+        return issuerCache.getOrLoad(tenantId, () -> fetchIssuer(tenantId));
+    }
+
+    private String fetchIssuer(UUID tenantId) {
         JsonNode response;
         try {
             response = restClient.get()
