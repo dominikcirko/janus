@@ -11,4 +11,7 @@
     <include file="registered-client-response-type.xml" relativeToChangelogFile="true"/>
     <include file="authorization-code.xml" relativeToChangelogFile="true"/>
 
+    <include file="refresh-token-family.xml" relativeToChangelogFile="true"/>
+    <include file="refresh-token.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

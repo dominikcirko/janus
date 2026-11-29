@@ -19,15 +19,13 @@ public class IdentityServiceCredentialVerifierConfig {
     @Bean
     private UserCredentialVerifier userCredentialVerifier(
             RestClient.Builder builder,
-            @Value("${janus.security.identity-service-url:}") String identityServiceUrl,
-            @Value("${janus.security.credential-verification-service-token:}") String serviceToken
+            @Value("${janus.security.identity-service-url}") String identityServiceUrl,
+            @Value("${janus.security.credential-verification-service-token}") String serviceToken
     ) {
         if (identityServiceUrl.isBlank() || serviceToken.isBlank()) {
-            return (_, _, _) -> {
-                throw new InvalidConfigurationException(
-                        "Credential verification requires an identity-service URL and service token"
-                );
-            };
+            throw new InvalidConfigurationException(
+                    "Credential verification requires an identity-service URL and service token"
+            );
         }
 
         URI baseUri;
