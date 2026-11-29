@@ -1,24 +1,48 @@
 package janus.auth.oauth2.authorization.adapter.out.persistence;
 
 import jakarta.persistence.EntityManager;
+import janus.common.TenantContext;
+import janus.auth.oauth2.authorization.adapter.out.persistence.mapper.AuthorizationCodePersistenceMapper;
 import janus.auth.oauth2.authorization.adapter.out.persistence.entity.AuthorizationCodeEntity;
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+
+import java.time.Instant;
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
 public class AuthorizationCodeRepositoryAdapter implements AuthorizationCodeRepository {
 
+    private static final int VALID_CODE_CONSUMED_COUNT = 1;
+
     private final EntityManager entityManager;
+    private final JpaAuthorizationCodeRepository repo;
+    private final AuthorizationCodePersistenceMapper mapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<AuthorizationCodeGrant> findByCodeHash(String codeHash) {
+        return repo.findByCodeHashAndTenantIdAndConsumedAtIsNull(codeHash, TenantContext.currentTenantId())
+                .map(mapper::toGrant);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean markConsumedIfValid(String codeHash, Instant now) {
+        int consumedCodeCount = repo.markConsumedIfValid(codeHash, TenantContext.currentTenantId(), now);
+        return consumedCodeCount == VALID_CODE_CONSUMED_COUNT;
+    }
 
     @Override
     @Transactional
     public void save(AuthorizationCodeGrant grant) {
         var entity = AuthorizationCodeEntity.builder()
-                .attemptId(grant.attemptId())
+                .id(grant.attemptId())
                 .codeHash(grant.codeHash())
                 .userId(grant.userId())
                 .clientId(grant.clientId())

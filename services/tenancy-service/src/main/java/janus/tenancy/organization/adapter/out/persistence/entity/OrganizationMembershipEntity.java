@@ -12,7 +12,7 @@ import janus.common.AbstractEntity;
 import janus.tenancy.organization.domain.type.OrganizationRole;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.SuperBuilder;
 
 import java.util.UUID;
 

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import janus.common.AbstractMappedIdEntity;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.SuperBuilder;
 
 import java.time.Instant;
 

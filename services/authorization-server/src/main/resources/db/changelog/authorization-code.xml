@@ -4,9 +4,9 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                     http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
 
-    <changeSet id="001-create-authorization-code-table" author="janus">
+    <changeSet id="001-create-authorization-code-table" author="dominik">
         <createTable tableName="authorization_code">
-            <column name="attempt_id" type="UUID">
+            <column name="id" type="UUID">
                 <constraints nullable="false" primaryKey="true" primaryKeyName="pk_authorization_code"/>
             </column>
             <column name="tenant_id" type="UUID">
@@ -37,6 +37,24 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
+    </changeSet>
+
+    <changeSet id="002-add-authorization-code-consumption" author="dominik">
+        <addColumn tableName="authorization_code">
+            <column name="consumed_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="003-add-authorization-code-auditing" author="dominik">
+        <addColumn tableName="authorization_code">
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+        <dropDefaultValue tableName="authorization_code"
+                          columnName="created_at"
+                          columnDataType="TIMESTAMP WITH TIME ZONE"/>
     </changeSet>
 
 </databaseChangeLog>

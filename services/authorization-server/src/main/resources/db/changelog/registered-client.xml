@@ -38,7 +38,7 @@
         </createTable>
     </changeSet>
 
-    <changeSet id="002-require-client-tenant" author="janus">
+    <changeSet id="002-require-client-tenant" author="dominik">
         <preConditions onFail="HALT" onError="HALT"
                        onFailMessage="Assign tenant_id to existing registered clients before applying tenant isolation.">
             <sqlCheck expectedResult="0">

@@ -4,13 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import janus.auth.oauth2.common.type.CodeChallengeMethod;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
+import janus.common.AbstractMappedIdEntity;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.SuperBuilder;
 import org.hibernate.annotations.TenantId;
 
 import java.time.Instant;
@@ -18,14 +17,10 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "authorization_code")
-@Builder
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class AuthorizationCodeEntity {
-
-    @Id
-    @Column(name = "attempt_id", nullable = false)
-    private UUID attemptId;
+@SuperBuilder
+@Getter
+@NoArgsConstructor
+public class AuthorizationCodeEntity extends AbstractMappedIdEntity {
 
     @TenantId
     @Column(name = "tenant_id", nullable = false, updatable = false)
@@ -55,4 +50,7 @@ public class AuthorizationCodeEntity {
 
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
+
+    @Column(name = "consumed_at")
+    private Instant consumedAt;
 }

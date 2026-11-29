@@ -10,7 +10,7 @@ import janus.tenancy.organization.domain.type.OrganizationStatus;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.SuperBuilder;
 
 @Entity
 @Getter
