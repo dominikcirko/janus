@@ -10,6 +10,7 @@ import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
 import janus.identity.user.application.port.usecase.model.PasswordCredential;
 import janus.identity.user.application.port.usecase.model.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public void createPasswordCredential(UUID userId, String rawPassword, boolean mustChangePassword) {
         if (userId == null) {
@@ -55,6 +57,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
     @Transactional(readOnly = true)
     public boolean verifyPassword(UUID userId, String rawPassword) {
         if (userId == null) {
@@ -85,6 +88,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     @Override
+    @PreAuthorize("#userId.toString() == authentication.name")
     @Transactional
     public void changePassword(UUID userId, String currentPassword, String newPassword) {
         if (userId == null) {
@@ -102,17 +106,24 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
             throw new ForbiddenException("Current password is invalid");
         }
 
-        var updatedCredential = PasswordCredential.builder()
-                .userId(userId)
-                .passwordHash(passwordEncoder.encode(newPassword))
-                .passwordChangedAt(Instant.now())
-                .mustChangePassword(false)
-                .build();
-
-        repository.update(updatedCredential);
+        updatePasswordCredential(userId, newPassword);
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @Transactional
+    public void resetPassword(UUID userId, String newPassword) {
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
+        validatePassword(newPassword, "New password");
+        validateUserExists(userId);
+        updatePasswordCredential(userId, newPassword);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public void deletePasswordCredential(UUID userId) {
         if (userId == null) {
@@ -121,6 +132,17 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
 
         validateUserExists(userId);
         repository.deleteByUserId(userId);
+    }
+
+    private void updatePasswordCredential(UUID userId, String newPassword) {
+        var updatedCredential = PasswordCredential.builder()
+                .userId(userId)
+                .passwordHash(passwordEncoder.encode(newPassword))
+                .passwordChangedAt(Instant.now())
+                .mustChangePassword(false)
+                .build();
+
+        repository.update(updatedCredential);
     }
 
     private boolean passwordMatches(UUID userId, String rawPassword) {

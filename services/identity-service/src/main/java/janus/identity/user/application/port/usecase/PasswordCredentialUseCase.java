@@ -9,5 +9,6 @@ public interface PasswordCredentialUseCase {
     boolean verifyPassword(UUID userId, String rawPassword);
     Optional<UUID> authenticate(String email, String rawPassword);
     void changePassword(UUID userId, String currentPassword, String newPassword);
+    void resetPassword(UUID userId, String newPassword);
     void deletePasswordCredential(UUID userId);
 }

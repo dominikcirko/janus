@@ -2,6 +2,7 @@ package janus.identity.user.adapter.in.web;
 
 import jakarta.validation.Valid;
 import janus.identity.user.adapter.in.web.dto.PasswordChangeRequest;
+import janus.identity.user.adapter.in.web.dto.PasswordResetRequest;
 import janus.identity.user.adapter.in.web.dto.PasswordVerificationRequest;
 import janus.identity.user.adapter.in.web.dto.PasswordVerificationResponse;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
@@ -43,6 +44,15 @@ public class PasswordCredentialController {
             @PathVariable UUID userId,
             @Valid @RequestBody PasswordChangeRequest request) {
         passwordCredentialUseCase.changePassword(userId, request.currentPassword(), request.newPassword());
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/reset", version = "1+", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> resetPassword(
+            @PathVariable UUID userId,
+            @Valid @RequestBody PasswordResetRequest request) {
+        passwordCredentialUseCase.resetPassword(userId, request.newPassword());
 
         return ResponseEntity.noContent().build();
     }
