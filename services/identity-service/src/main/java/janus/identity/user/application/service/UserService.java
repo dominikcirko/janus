@@ -1,11 +1,11 @@
 package janus.identity.user.application.service;
 
 import janus.common.exceptionhandler.exception.InvalidRequestException;
-import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.identity.user.application.mapper.UserMapper;
 import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
+import janus.identity.user.application.port.usecase.UserRegistrationUseCase;
 import janus.identity.user.application.port.usecase.UserUseCase;
 import janus.identity.user.application.port.usecase.model.User;
 import janus.identity.user.application.port.usecase.model.UserCreateInput;
@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,23 +30,13 @@ public class UserService implements UserUseCase {
 
     private final UserRepository repository;
     private final PasswordCredentialUseCase passwordCredentialUseCase;
+    private final UserRegistrationUseCase userRegistrationUseCase;
     private final UserMapper mapper;
 
     @Override
     @Transactional
     public UserOutput createUser(UserCreateInput input) {
-        validateCreateInput(input);
-
-        var normalizedEmail = normalizeEmail(input.email());
-        if (repository.existsByEmail(normalizedEmail)) {
-            throw new ResourceAlreadyExistsException(USER, "email", normalizedEmail);
-        }
-
-        var user = mapper.toUser(input, normalizedEmail);
-        var savedUser = repository.save(user);
-        passwordCredentialUseCase.createPasswordCredential(savedUser.getId(), input.password(), false);
-
-        return mapper.toOutput(savedUser);
+        return userRegistrationUseCase.registerUser(input);
     }
 
     @Override
@@ -106,22 +95,6 @@ public class UserService implements UserUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException(USER, "id", userId));
     }
 
-    private void validateCreateInput(UserCreateInput input) {
-        if (input == null) {
-            throw new InvalidRequestException("User input must not be null");
-        }
-
-        if (input.email() == null || input.email().isBlank()) {
-            throw new InvalidRequestException("User email must not be null or blank");
-        }
-
-        if (input.password() == null || input.password().isBlank()) {
-            throw new InvalidRequestException("User password must not be null or blank");
-        }
-
-        validateUserMetadata(input.userMetadata());
-    }
-
     private void validateUpdateInput(UserUpdateInput input) {
         if (input == null) {
             throw new InvalidRequestException("User update input must not be null");
@@ -136,7 +109,4 @@ public class UserService implements UserUseCase {
         }
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 }
