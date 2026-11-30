@@ -15,6 +15,7 @@ import janus.tenancy.organization.application.port.usecase.model.OrganizationUpd
 import janus.tenancy.organization.domain.type.OrganizationRole;
 import janus.tenancy.organization.domain.type.OrganizationStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,15 +24,18 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 public class OrganizationService implements OrganizationUseCase {
 
     private static final String ORGANIZATION = "Organization";
 
     private final OrganizationRepository repository;
     private final OrganizationMembershipRepository membershipRepository;
+    private final OrganizationAccess organizationAccess;
     private final OrganizationMapper mapper;
 
     @Override
+    @PreAuthorize("#creatorUserId != null and #creatorUserId.toString() == authentication.name")
     @Transactional
     public OrganizationOutput createOrganization(OrganizationCreateInput input, UUID creatorUserId) {
         validateCreateInput(input);
@@ -57,6 +61,7 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public OrganizationOutput getOrganization(UUID organizationId) {
         var organization = findOrganization(organizationId);
@@ -67,13 +72,14 @@ public class OrganizationService implements OrganizationUseCase {
     @Override
     @Transactional(readOnly = true)
     public List<OrganizationOutput> getOrganizations() {
-        return repository.findAll()
+        return repository.findAllByMemberUserId(organizationAccess.currentUserId())
                 .stream()
                 .map(mapper::toOutput)
                 .toList();
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canManageSettings(#organizationId, authentication)")
     @Transactional
     public OrganizationOutput updateOrganization(UUID organizationId, OrganizationUpdateInput input) {
         validateUpdateInput(input);
@@ -91,6 +97,7 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canManageSettings(#organizationId, authentication)")
     @Transactional
     public OrganizationOutput changeOrganizationStatus(UUID organizationId, OrganizationStatus status) {
         if (status == null) {
@@ -105,9 +112,12 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.isOwner(#organizationId, authentication)")
     @Transactional
     public void deleteOrganization(UUID organizationId) {
-        findOrganization(organizationId);
+        repository.findByIdForUpdate(organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION, "id", organizationId));
+        organizationAccess.requireOwner(organizationId);
         repository.deleteById(organizationId);
     }
 

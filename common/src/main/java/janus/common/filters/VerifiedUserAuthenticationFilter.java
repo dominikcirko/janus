@@ -1,17 +1,17 @@
-package janus.identity.user.adapter.in.web.security;
+package janus.common.filters;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
-import janus.common.filters.AccessTokenAuthenticationFilter;
+import janus.common.security.token.UserAuthorityResolver;
 import janus.common.security.token.VerifiedAccessToken;
 import janus.common.security.token.exception.InvalidAccessTokenException;
-import janus.identity.user.application.port.out.TenantRoleLookup;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
@@ -24,13 +24,13 @@ import java.util.UUID;
 
 /**
  * Populates Spring Security's authentication object with the verified caller's
- * identity, tenant role and scopes, and places it in the security context.
+ * identity, roles and scopes, and places it in the security context.
  * This allows Spring Security to check the caller's identity and roles at method level.
  */
 @RequiredArgsConstructor
-public final class TenantRoleAuthenticationFilter extends OncePerRequestFilter {
+public final class VerifiedUserAuthenticationFilter extends OncePerRequestFilter {
 
-    private final TenantRoleLookup tenantRoleLookup;
+    private final UserAuthorityResolver userAuthorityResolver;
     private final HandlerExceptionResolver exceptionResolver;
 
     @Override
@@ -40,7 +40,7 @@ public final class TenantRoleAuthenticationFilter extends OncePerRequestFilter {
             Object attribute = request.getAttribute(AccessTokenAuthenticationFilter.VERIFIED_ACCESS_TOKEN_ATTRIBUTE);
             if (!(attribute instanceof VerifiedAccessToken verifiedToken)) {
                 throw new InvalidConfigurationException(
-                        "TenantRoleAuthenticationFilter requires a verified access token");
+                        "VerifiedUserAuthenticationFilter requires a verified access token");
             }
 
             UUID userId;
@@ -50,13 +50,10 @@ public final class TenantRoleAuthenticationFilter extends OncePerRequestFilter {
                 throw new InvalidAccessTokenException("Access token subject must be a user UUID", ex);
             }
 
-            var authorities = new ArrayList<SimpleGrantedAuthority>();
+            var authorities = new ArrayList<GrantedAuthority>();
             verifiedToken.scopes().forEach(scope -> authorities.add(new SimpleGrantedAuthority("SCOPE_" + scope)));
-            tenantRoleLookup.findActiveRole(verifiedToken.tenantId(), userId)
-                    .ifPresent(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name())));
-
-            var authentication = new PreAuthenticatedAuthenticationToken(
-                    verifiedToken.subject(), null, authorities);
+            authorities.addAll(userAuthorityResolver.resolve(verifiedToken, userId));
+            var authentication = new PreAuthenticatedAuthenticationToken(userId, null, authorities);
             authentication.setDetails(verifiedToken);
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(authentication);

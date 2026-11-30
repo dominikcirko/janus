@@ -3,6 +3,7 @@ package janus.tenancy.organization.adapter.out.persistence;
 import janus.tenancy.organization.adapter.out.persistence.mapper.OrganizationMembershipPersistenceMapper;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
+import janus.tenancy.organization.domain.type.OrganizationRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,25 @@ public class OrganizationMembershipRepositoryAdapter implements OrganizationMemb
     public Optional<OrganizationMembership> findById(UUID id) {
         return repo.findById(id)
                 .map(mapper::toMembership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<OrganizationMembership> findByOrganizationIdAndUserId(UUID organizationId, UUID userId) {
+        return repo.findByOrganizationIdAndUserId(organizationId, userId)
+                .map(mapper::toMembership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> findOrganizationIdById(UUID id) {
+        return repo.findOrganizationIdById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByOrganizationIdAndRole(UUID organizationId, OrganizationRole role) {
+        return repo.countByOrganizationIdAndRole(organizationId, role);
     }
 
     @Override

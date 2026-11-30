@@ -5,6 +5,7 @@ import janus.tenancy.organization.application.port.out.OrganizationRepository;
 import janus.tenancy.organization.application.port.usecase.model.Organization;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -31,6 +32,22 @@ public class OrganizationRepositoryAdapter implements OrganizationRepository {
     public Optional<Organization> findById(UUID id) {
         return repo.findById(id)
                 .map(mapper::toOrganization);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Organization> findByIdForUpdate(UUID id) {
+        return repo.findByIdForUpdate(id)
+                .map(mapper::toOrganization);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Organization> findAllByMemberUserId(UUID userId) {
+        return repo.findAllByMemberUserId(userId)
+                .stream()
+                .map(mapper::toOrganization)
+                .toList();
     }
 
     @Override

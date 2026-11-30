@@ -15,6 +15,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantEnvironment;
 import janus.tenancy.tenant.domain.type.TenantStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class TenantService implements TenantUseCase {
     private final TenantIssuerCacheInvalidator issuerCacheInvalidator;
 
     @Override
+    @PreAuthorize("@organizationAccess.canManageTenants(#organizationId, authentication)")
     @Transactional
     public TenantOutput createTenant(UUID organizationId, TenantCreateInput input) {
         validateOrganizationId(organizationId);
@@ -70,6 +72,7 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public List<TenantOutput> getTenants(UUID organizationId) {
         validateOrganizationId(organizationId);

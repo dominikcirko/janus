@@ -1,4 +1,4 @@
-package janus.identity.user.adapter.in.web.security;
+package janus.common.exceptionhandler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import janus.common.exceptionhandler.dto.ApiResponse;

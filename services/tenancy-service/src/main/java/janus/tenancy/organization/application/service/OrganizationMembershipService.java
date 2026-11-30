@@ -1,5 +1,6 @@
 package janus.tenancy.organization.application.service;
 
+import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
@@ -13,6 +14,7 @@ import janus.tenancy.organization.application.port.usecase.model.OrganizationMem
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipUpdateInput;
 import janus.tenancy.organization.domain.type.OrganizationRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 public class OrganizationMembershipService implements OrganizationMembershipUseCase {
 
     private static final String ORGANIZATION = "Organization";
@@ -28,6 +31,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
 
     private final OrganizationMembershipRepository repository;
     private final OrganizationRepository organizationRepository;
+    private final OrganizationAccess organizationAccess;
     private final OrganizationMembershipMapper mapper;
 
     @Override
@@ -35,7 +39,8 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     public OrganizationMembershipOutput createOrganizationMembership(UUID organizationId, OrganizationMembershipCreateInput input) {
         validateOrganizationId(organizationId);
         validateCreateInput(input);
-        validateOrganizationExists(organizationId);
+        lockOrganization(organizationId);
+        organizationAccess.requireOwner(organizationId);
 
         if (repository.existsByOrganizationIdAndUserId(organizationId, input.userId())) {
             throw new ResourceAlreadyExistsException(ORGANIZATION_MEMBERSHIP, "userId", input.userId());
@@ -48,6 +53,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canReadMembership(#membershipId, authentication)")
     @Transactional(readOnly = true)
     public OrganizationMembershipOutput getOrganizationMembership(UUID membershipId) {
         var membership = findOrganizationMembership(membershipId);
@@ -56,6 +62,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
+    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId) {
         validateOrganizationId(organizationId);
@@ -71,7 +78,13 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     public OrganizationMembershipOutput updateOrganizationMembership(UUID membershipId, OrganizationMembershipUpdateInput input) {
         validateUpdateInput(input);
 
+        var organizationId = findOrganizationId(membershipId);
+        lockOrganization(organizationId);
+        organizationAccess.requireOwner(organizationId);
         var membership = findOrganizationMembership(membershipId);
+        if (input.role() != OrganizationRole.OWNER) {
+            ensureOwnerRemains(membership);
+        }
         var updatedMembership = mapper.toUpdatedOrganizationMembership(membership, input);
         var savedMembership = repository.save(updatedMembership);
 
@@ -81,7 +94,11 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     @Override
     @Transactional
     public void deleteOrganizationMembership(UUID membershipId) {
-        findOrganizationMembership(membershipId);
+        var organizationId = findOrganizationId(membershipId);
+        lockOrganization(organizationId);
+        organizationAccess.requireOwner(organizationId);
+        var membership = findOrganizationMembership(membershipId);
+        ensureOwnerRemains(membership);
         repository.deleteById(membershipId);
     }
 
@@ -90,9 +107,21 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
                 .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION_MEMBERSHIP, "id", membershipId));
     }
 
-    private void validateOrganizationExists(UUID organizationId) {
-        if (!organizationRepository.existsById(organizationId)) {
-            throw new ResourceNotFoundException(ORGANIZATION, "id", organizationId);
+    private UUID findOrganizationId(UUID membershipId) {
+        return repository.findOrganizationIdById(membershipId)
+                .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION_MEMBERSHIP, "id", membershipId));
+    }
+
+    private void lockOrganization(UUID organizationId) {
+        // All membership changes share this lock before checking roles or counting owners.
+        organizationRepository.findByIdForUpdate(organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION, "id", organizationId));
+    }
+
+    private void ensureOwnerRemains(OrganizationMembership membership) {
+        if (membership.getRole() == OrganizationRole.OWNER
+                && repository.countByOrganizationIdAndRole(membership.getOrganizationId(), OrganizationRole.OWNER) <= 1) {
+            throw new ForbiddenException("The last organization owner cannot be removed or demoted");
         }
     }
 
