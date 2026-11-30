@@ -37,6 +37,13 @@ public class TenantMembershipRepositoryAdapter implements TenantMembershipReposi
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<TenantMembership> findByTenantIdAndUserId(UUID tenantId, UUID userId) {
+        return repo.findByTenantIdAndUserId(tenantId, userId)
+                .map(mapper::toMembership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<TenantMembership> findAllByTenantId(UUID tenantId) {
         return repo.findAllByTenantId(tenantId)
                 .stream()

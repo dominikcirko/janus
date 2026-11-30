@@ -10,6 +10,7 @@ public interface TenantMembershipRepository {
 
     TenantMembership save(TenantMembership membership);
     Optional<TenantMembership> findById(UUID id);
+    Optional<TenantMembership> findByTenantIdAndUserId(UUID tenantId, UUID userId);
     List<TenantMembership> findAllByTenantId(UUID tenantId);
     boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
     void deleteById(UUID id);

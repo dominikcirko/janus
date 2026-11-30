@@ -42,12 +42,12 @@ public class TokenVerifierConfig {
     }
 
     @Bean
-    private  AccessTokenVerifier accessTokenVerifier(
+    private AccessTokenVerifier accessTokenVerifier(
             ObjectMapper objectMapper,
             JwksKeyProvider jwksKeyProvider,
             TenantIssuerClient tenantIssuerClient,
             TokenVerifierProperties properties,
-            @Value("${janus.security.clock-skew-seconds:30}") long clockSkewSeconds) {
+            @Value("${janus.security.clock-skew-seconds}") long clockSkewSeconds) {
 
         return new AccessTokenVerifier(objectMapper, clockSkewSeconds, jwksKeyProvider,
                 properties.audience(), tenantIssuerClient);
