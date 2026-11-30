@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -55,6 +56,19 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         var membership = findTenantMembership(membershipId);
 
         return mapper.toOutput(membership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TenantRole> findActiveRole(UUID tenantId, UUID userId) {
+        validateTenantId(tenantId);
+        if (userId == null) {
+            throw new InvalidRequestException("Tenant membership user id must not be null");
+        }
+
+        return repository.findByTenantIdAndUserId(tenantId, userId)
+                .filter(TenantMembership::isActive)
+                .map(TenantMembership::getRole);
     }
 
     @Override

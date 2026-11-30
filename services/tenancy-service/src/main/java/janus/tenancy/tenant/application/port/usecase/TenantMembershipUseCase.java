@@ -4,14 +4,17 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreat
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantRole;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface TenantMembershipUseCase {
 
     TenantMembershipOutput createTenantMembership(UUID tenantId, TenantMembershipCreateInput input);
     TenantMembershipOutput getTenantMembership(UUID membershipId);
+    Optional<TenantRole> findActiveRole(UUID tenantId, UUID userId);
     List<TenantMembershipOutput> getTenantMemberships(UUID tenantId);
     TenantMembershipOutput updateTenantMembership(UUID membershipId, TenantMembershipUpdateInput input);
     TenantMembershipOutput changeTenantMembershipStatus(UUID membershipId, TenantMembershipStatus status);
