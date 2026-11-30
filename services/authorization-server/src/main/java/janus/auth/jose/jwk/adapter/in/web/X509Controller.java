@@ -11,9 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/certs")
+@RequestMapping(X509Controller.PATH)
 @RequiredArgsConstructor
 public class X509Controller {
+
+    public static final String PATH = "/certs";
 
     private final Pkcs12SigningKeyStore keyStore;
 

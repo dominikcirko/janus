@@ -1,5 +1,6 @@
 package janus.identity.user.adapter.in.web.mapper;
 
+import janus.identity.user.adapter.in.web.dto.InternalRegistrationRequest;
 import janus.identity.user.adapter.in.web.dto.UserRequest;
 import janus.identity.user.adapter.in.web.dto.UserResponse;
 import janus.identity.user.adapter.in.web.dto.UserUpdateRequest;
@@ -19,6 +20,7 @@ import java.util.List;
 public interface UserWebMapper {
 
     UserCreateInput toCreateInput(UserRequest request);
+    UserCreateInput toCreateInput(InternalRegistrationRequest request);
     UserUpdateInput toUpdateInput(UserUpdateRequest request);
     UserResponse toResponse(UserOutput output);
     List<UserResponse> toResponse(List<UserOutput> output);

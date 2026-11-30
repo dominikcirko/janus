@@ -17,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/internal/tenants")
+@RequestMapping(InternalTenantMembershipController.PATH)
 @RequiredArgsConstructor
 public class InternalTenantMembershipController {
+
+    public static final String PATH = "/internal/tenants";
 
     private final TenantMembershipUseCase tenantMembershipUseCase;
     private final InternalServiceAuthenticator authenticator;

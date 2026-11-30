@@ -19,9 +19,11 @@ import org.springframework.web.util.WebUtils;
 @RequiredArgsConstructor
 public class AuthorizationLoginController {
 
+    public static final String PATH = "/oauth2/login";
+
     private final AuthorizationUseCase authorizationUseCase;
 
-    @PostMapping(path = "/oauth2/login", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> login(@Valid @RequestBody AuthorizationLoginRequest request,
                                       HttpServletRequest servletRequest) {
         var session = servletRequest.getSession(false);

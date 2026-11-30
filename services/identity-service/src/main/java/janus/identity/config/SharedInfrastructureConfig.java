@@ -7,6 +7,7 @@ import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
 import janus.common.config.TokenVerifierProperties;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
+import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.security.InternalCredentialAuthenticationFilter;
 import janus.identity.user.adapter.out.http.TenancyServiceTenantRoleLookup;
 import janus.identity.user.application.port.out.TenantRoleLookup;
@@ -37,7 +38,7 @@ public class SharedInfrastructureConfig {
             @Value("${janus.security.credential-verification-service-token:}") String serviceToken) {
         var filter = new InternalCredentialAuthenticationFilter(serviceToken);
         var registration = new FilterRegistrationBean<>(filter);
-        registration.addUrlPatterns(InternalAuthenticationController.PATH);
+        registration.addUrlPatterns(InternalAuthenticationController.PATH, InternalRegistrationController.PATH);
         return registration;
     }
 

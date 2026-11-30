@@ -24,9 +24,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/{version}/organizations")
+@RequestMapping(OrganizationController.PATH)
 @RequiredArgsConstructor
 public class OrganizationController {
+
+    public static final String PATH = "/api/{version}/organizations";
 
     private final OrganizationUseCase organizationUseCase;
     private final OrganizationWebMapper organizationWebMapper;

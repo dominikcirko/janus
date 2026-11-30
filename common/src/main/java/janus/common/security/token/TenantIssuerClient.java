@@ -13,6 +13,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public final class TenantIssuerClient {
 
+    private static final String PATH = "/internal/tenants/{tenantId}/issuer";
+
     private final RestClient restClient;
     private final TenantIssuerCache issuerCache;
 
@@ -24,7 +26,7 @@ public final class TenantIssuerClient {
         JsonNode response;
         try {
             response = restClient.get()
-                    .uri("/internal/tenants/{tenantId}/issuer", tenantId)
+                    .uri(PATH, tenantId)
                     .retrieve()
                     .body(JsonNode.class);
         } catch (HttpClientErrorException.NotFound ex) {

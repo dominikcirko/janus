@@ -17,13 +17,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public final class IdentityServiceCredentialVerifier implements UserCredentialVerifier {
 
+    private static final String PATH = "/internal/identity/authenticate";
+
     private final RestClient restClient;
 
     @Override
     public Optional<UUID> verify(UUID tenantId, String email, String password) {
         try {
             var response = restClient.post()
-                    .uri("/internal/identity/authenticate")
+                    .uri(PATH)
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(new CredentialRequest(tenantId, email, password))

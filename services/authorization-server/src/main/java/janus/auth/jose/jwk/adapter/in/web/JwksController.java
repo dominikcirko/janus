@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/oauth2")
+@RequestMapping(JwksController.PATH)
 @RequiredArgsConstructor
 public class JwksController {
+
+    public static final String PATH = "/oauth2";
 
     private final JwksService jwksService;
     private static final String APPLICATION_JWKS = "application/jwk-set+json";

@@ -25,9 +25,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/{version}/users")
+@RequestMapping(UserController.PATH)
 @RequiredArgsConstructor
 public class UserController {
+
+    public static final String PATH = "/api/{version}/users";
 
     private final UserUseCase userUseCase;
     private final UserWebMapper userWebMapper;

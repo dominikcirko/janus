@@ -25,9 +25,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/{version}")
+@RequestMapping(TenantController.PATH)
 @RequiredArgsConstructor
 public class TenantController {
+
+    public static final String PATH = "/api/{version}";
 
     private final TenantUseCase tenantUseCase;
     private final TenantWebMapper tenantWebMapper;

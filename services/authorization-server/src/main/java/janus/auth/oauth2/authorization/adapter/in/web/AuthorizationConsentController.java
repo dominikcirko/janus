@@ -23,9 +23,11 @@ import java.util.LinkedHashMap;
 @RequiredArgsConstructor
 public class AuthorizationConsentController {
 
+    public static final String PATH = "/oauth2/consent";
+
     private final AuthorizationUseCase authorizationUseCase;
 
-    @PostMapping(path = "/oauth2/consent", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> consent(@Valid @RequestBody AuthorizationConsentRequest request,
                                         HttpServletRequest servletRequest) {
         var session = servletRequest.getSession(false);

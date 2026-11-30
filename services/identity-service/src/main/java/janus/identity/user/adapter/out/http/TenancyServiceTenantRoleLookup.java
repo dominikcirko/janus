@@ -17,13 +17,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public final class TenancyServiceTenantRoleLookup implements TenantRoleLookup {
 
+    private static final String PATH = "/internal/tenants/{tenantId}/members/{userId}/role";
+
     private final RestClient restClient;
 
     @Override
     public Optional<TenantRole> findActiveRole(UUID tenantId, UUID userId) {
         try {
             var response = restClient.get()
-                    .uri("/internal/tenants/{tenantId}/members/{userId}/role", tenantId, userId)
+                    .uri(PATH, tenantId, userId)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .toEntity(TenantRoleResponse.class);

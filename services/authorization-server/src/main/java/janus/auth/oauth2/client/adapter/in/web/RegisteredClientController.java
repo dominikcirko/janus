@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
  * @see <a href="https://datatracker.ietf.org/doc/html/rfc7591#section-3">RFC 7591, Section 3</a>
  */
 @RestController
-@RequestMapping("/api/{version}/clients")
+@RequestMapping(RegisteredClientController.PATH)
 @RequiredArgsConstructor
 public class RegisteredClientController {
+
+    public static final String PATH = "/api/{version}/clients";
 
     private final RegisteredClientUseCase registeredClientUseCase;
     private final RegisteredClientWebMapper registeredClientWebMapper;

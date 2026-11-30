@@ -21,8 +21,10 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/oauth2/authorize")
+@RequestMapping(AuthorizationController.PATH)
 public class AuthorizationController {
+
+    public static final String PATH = "/oauth2/authorize";
 
     private static final int PENDING_AUTHORIZATION_TIMEOUT_SECONDS = 300; // 5 minutes
 

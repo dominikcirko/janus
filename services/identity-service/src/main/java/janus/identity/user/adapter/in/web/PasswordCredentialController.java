@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/{version}/users/{userId}/password")
+@RequestMapping(PasswordCredentialController.PATH)
 @RequiredArgsConstructor
 public class PasswordCredentialController {
+
+    public static final String PATH = "/api/{version}/users/{userId}/password";
 
     private final PasswordCredentialUseCase passwordCredentialUseCase;
 

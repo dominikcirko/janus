@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/oauth2/token")
+@RequestMapping(TokenController.PATH)
 public class TokenController {
+
+    public static final String PATH = "/oauth2/token";
 
     private final TokenExchangeUseCase tokenExchangeUseCase;
     private final TokenRequestReader tokenRequestReader;
