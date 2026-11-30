@@ -19,7 +19,7 @@ import java.io.IOException;
 public final class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String VERIFIED_ACCESS_TOKEN_ATTRIBUTE =
-            AccessTokenAuthenticationFilter.class.getName() + ".verifiedAccessToken";
+            "janus.common.filters.AccessTokenAuthenticationFilter.verifiedAccessToken";
 
     private static final String BEARER_PREFIX = "Bearer ";
 

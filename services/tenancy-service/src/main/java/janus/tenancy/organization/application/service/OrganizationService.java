@@ -4,12 +4,15 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.mapper.OrganizationMapper;
+import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
 import janus.tenancy.organization.application.port.usecase.OrganizationUseCase;
 import janus.tenancy.organization.application.port.usecase.model.Organization;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationCreateInput;
+import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationOutput;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationUpdateInput;
+import janus.tenancy.organization.domain.type.OrganizationRole;
 import janus.tenancy.organization.domain.type.OrganizationStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,12 +28,16 @@ public class OrganizationService implements OrganizationUseCase {
     private static final String ORGANIZATION = "Organization";
 
     private final OrganizationRepository repository;
+    private final OrganizationMembershipRepository membershipRepository;
     private final OrganizationMapper mapper;
 
     @Override
     @Transactional
-    public OrganizationOutput createOrganization(OrganizationCreateInput input) {
+    public OrganizationOutput createOrganization(OrganizationCreateInput input, UUID creatorUserId) {
         validateCreateInput(input);
+        if (creatorUserId == null) {
+            throw new InvalidRequestException("Organization creator user id must not be null");
+        }
 
         if (repository.existsBySlug(input.slug())) {
             throw new ResourceAlreadyExistsException(ORGANIZATION, "slug", input.slug());
@@ -38,6 +45,13 @@ public class OrganizationService implements OrganizationUseCase {
 
         var organization = mapper.toOrganization(input);
         var savedOrganization = repository.save(organization);
+
+        var ownerMembership = OrganizationMembership.builder()
+                .organizationId(savedOrganization.getId())
+                .userId(creatorUserId)
+                .role(OrganizationRole.OWNER)
+                .build();
+        membershipRepository.save(ownerMembership);
 
         return mapper.toOutput(savedOrganization);
     }

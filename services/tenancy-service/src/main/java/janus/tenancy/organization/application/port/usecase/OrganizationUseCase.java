@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface OrganizationUseCase {
-    OrganizationOutput createOrganization(OrganizationCreateInput input);
+    OrganizationOutput createOrganization(OrganizationCreateInput input, UUID creatorUserId);
     OrganizationOutput getOrganization(UUID organizationId);
     List<OrganizationOutput> getOrganizations();
     OrganizationOutput updateOrganization(UUID organizationId, OrganizationUpdateInput input);

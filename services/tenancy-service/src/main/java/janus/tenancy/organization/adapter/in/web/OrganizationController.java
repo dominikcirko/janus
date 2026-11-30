@@ -1,6 +1,9 @@
 package janus.tenancy.organization.adapter.in.web;
 
 import jakarta.validation.Valid;
+import janus.common.filters.AccessTokenAuthenticationFilter;
+import janus.common.security.token.VerifiedAccessToken;
+import janus.common.security.token.exception.InvalidAccessTokenException;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationRequest;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationResponse;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationStatusRequest;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,9 +42,19 @@ public class OrganizationController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<OrganizationResponse> createOrganization(@Valid @RequestBody OrganizationRequest request) {
+    public ResponseEntity<OrganizationResponse> createOrganization(
+            @Valid @RequestBody OrganizationRequest request,
+            @RequestAttribute(AccessTokenAuthenticationFilter.VERIFIED_ACCESS_TOKEN_ATTRIBUTE)
+            VerifiedAccessToken verifiedToken) {
+        UUID creatorUserId;
+        try {
+            creatorUserId = UUID.fromString(verifiedToken.subject());
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidAccessTokenException("Access token subject must be a user UUID", ex);
+        }
+
         var input = organizationWebMapper.toCreateInput(request);
-        var output = organizationUseCase.createOrganization(input);
+        var output = organizationUseCase.createOrganization(input, creatorUserId);
         var response = organizationWebMapper.toResponse(output);
 
         return ResponseEntity
