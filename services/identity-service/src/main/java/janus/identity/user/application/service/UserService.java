@@ -13,6 +13,7 @@ import janus.identity.user.application.port.usecase.model.UserOutput;
 import janus.identity.user.application.port.usecase.model.UserUpdateInput;
 import janus.identity.user.domain.type.UserStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
 public class UserService implements UserUseCase {
 
     private static final String USER = "User";
@@ -49,6 +51,7 @@ public class UserService implements UserUseCase {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
     @Transactional(readOnly = true)
     public UserOutput getUser(UUID userId) {
         return mapper.toOutput(findUser(userId));
@@ -64,6 +67,7 @@ public class UserService implements UserUseCase {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
     @Transactional
     public UserOutput updateUser(UUID userId, UserUpdateInput input) {
         validateUpdateInput(input);
