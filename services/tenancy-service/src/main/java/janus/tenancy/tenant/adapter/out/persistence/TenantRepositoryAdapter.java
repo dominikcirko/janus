@@ -6,6 +6,7 @@ import janus.tenancy.tenant.application.port.out.TenantRepository;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -33,6 +34,13 @@ public class TenantRepositoryAdapter implements TenantRepository {
     @Transactional(readOnly = true)
     public Optional<Tenant> findById(UUID id) {
         return repo.findById(id)
+                .map(mapper::toTenant);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Tenant> findByIdForUpdate(UUID id) {
+        return repo.findByIdForUpdate(id)
                 .map(mapper::toTenant);
     }
 

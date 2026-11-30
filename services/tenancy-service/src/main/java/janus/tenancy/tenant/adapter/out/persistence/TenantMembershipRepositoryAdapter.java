@@ -3,6 +3,8 @@ package janus.tenancy.tenant.adapter.out.persistence;
 import janus.tenancy.tenant.adapter.out.persistence.mapper.TenantMembershipPersistenceMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,18 @@ public class TenantMembershipRepositoryAdapter implements TenantMembershipReposi
     public Optional<TenantMembership> findById(UUID id) {
         return repo.findById(id)
                 .map(mapper::toMembership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> findTenantIdById(UUID id) {
+        return repo.findTenantIdById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByTenantIdAndRoleAndStatus(UUID tenantId, TenantRole role, TenantMembershipStatus status) {
+        return repo.countByTenantIdAndRoleAndStatus(tenantId, role, status);
     }
 
     @Override

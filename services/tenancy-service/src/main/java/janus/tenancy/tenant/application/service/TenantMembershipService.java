@@ -1,5 +1,6 @@
 package janus.tenancy.tenant.application.service;
 
+import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
@@ -14,6 +15,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdat
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.tenancy.tenant.domain.type.TenantRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,14 +33,17 @@ public class TenantMembershipService implements TenantMembershipUseCase {
 
     private final TenantMembershipRepository repository;
     private final TenantRepository tenantRepository;
+    private final TenantAccess tenantAccess;
     private final TenantMembershipMapper mapper;
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public TenantMembershipOutput createTenantMembership(UUID tenantId, TenantMembershipCreateInput input) {
         validateTenantId(tenantId);
         validateInput(input);
-        validateTenantExists(tenantId);
+        lockTenant(tenantId);
+        tenantAccess.requireMemberManagement(tenantId, null, input.role());
 
         if (repository.existsByTenantIdAndUserId(tenantId, input.userId())) {
             throw new ResourceAlreadyExistsException(TENANT_MEMBERSHIP, "userId", input.userId());
@@ -51,6 +56,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.canReadMembership(#membershipId, authentication)")
     @Transactional(readOnly = true)
     public TenantMembershipOutput getTenantMembership(UUID membershipId) {
         var membership = findTenantMembership(membershipId);
@@ -72,6 +78,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.canManageMembers(#tenantId, authentication)")
     @Transactional(readOnly = true)
     public List<TenantMembershipOutput> getTenantMemberships(UUID tenantId) {
         validateTenantId(tenantId);
@@ -83,11 +90,18 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public TenantMembershipOutput updateTenantMembership(UUID membershipId, TenantMembershipUpdateInput input) {
         validateUpdateInput(input);
 
+        var tenantId = findTenantId(membershipId);
+        lockTenant(tenantId);
         var membership = findTenantMembership(membershipId);
+        tenantAccess.requireMemberManagement(tenantId, membership.getRole(), input.role());
+        if (input.role() != TenantRole.OWNER) {
+            ensureActiveOwnerRemains(membership);
+        }
         var updatedMembership = mapper.toUpdatedTenantMembership(membership, input);
         var savedMembership = repository.save(updatedMembership);
 
@@ -95,13 +109,20 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public TenantMembershipOutput changeTenantMembershipStatus(UUID membershipId, TenantMembershipStatus status) {
         if (status == null) {
             throw new InvalidRequestException("Tenant membership status must not be null");
         }
 
+        var tenantId = findTenantId(membershipId);
+        lockTenant(tenantId);
         var membership = findTenantMembership(membershipId);
+        tenantAccess.requireMemberManagement(tenantId, membership.getRole(), membership.getRole());
+        if (status != TenantMembershipStatus.ACTIVE) {
+            ensureActiveOwnerRemains(membership);
+        }
         var updatedMembership = mapper.withUpdatedStatus(membership, status);
         var savedMembership = repository.save(updatedMembership);
 
@@ -109,9 +130,14 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public void deleteTenantMembership(UUID membershipId) {
-        findTenantMembership(membershipId);
+        var tenantId = findTenantId(membershipId);
+        lockTenant(tenantId);
+        var membership = findTenantMembership(membershipId);
+        tenantAccess.requireMemberManagement(tenantId, membership.getRole(), membership.getRole());
+        ensureActiveOwnerRemains(membership);
         repository.deleteById(membershipId);
     }
 
@@ -120,9 +146,22 @@ public class TenantMembershipService implements TenantMembershipUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException(TENANT_MEMBERSHIP, "id", membershipId));
     }
 
-    private void validateTenantExists(UUID tenantId) {
-        if (!tenantRepository.existsById(tenantId)) {
-            throw new ResourceNotFoundException(TENANT, "id", tenantId);
+    private UUID findTenantId(UUID membershipId) {
+        return repository.findTenantIdById(membershipId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT_MEMBERSHIP, "id", membershipId));
+    }
+
+    private void lockTenant(UUID tenantId) {
+        // Serialize membership changes before checking authority or counting active owners.
+        tenantRepository.findByIdForUpdate(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+    }
+
+    private void ensureActiveOwnerRemains(TenantMembership membership) {
+        if (membership.isActive() && membership.getRole() == TenantRole.OWNER
+                && repository.countByTenantIdAndRoleAndStatus(
+                        membership.getTenantId(), TenantRole.OWNER, TenantMembershipStatus.ACTIVE) <= 1) {
+            throw new ForbiddenException("The last active tenant owner cannot be removed, demoted or suspended");
         }
     }
 

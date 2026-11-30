@@ -1,6 +1,8 @@
 package janus.tenancy.tenant.application.port.out;
 
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantRole;
 
 import java.util.List;
 import java.util.Optional;
@@ -10,6 +12,8 @@ public interface TenantMembershipRepository {
 
     TenantMembership save(TenantMembership membership);
     Optional<TenantMembership> findById(UUID id);
+    Optional<UUID> findTenantIdById(UUID id);
+    long countByTenantIdAndRoleAndStatus(UUID tenantId, TenantRole role, TenantMembershipStatus status);
     Optional<TenantMembership> findByTenantIdAndUserId(UUID tenantId, UUID userId);
     List<TenantMembership> findAllByTenantId(UUID tenantId);
     boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);

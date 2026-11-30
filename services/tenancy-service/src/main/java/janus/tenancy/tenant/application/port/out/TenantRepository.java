@@ -10,6 +10,12 @@ public interface TenantRepository {
 
     Tenant save(Tenant tenant);
     Optional<Tenant> findById(UUID id);
+
+    /**
+     * Locks the tenant until the current transaction ends.
+     * Membership changes use this lock to protect the last active owner.
+     */
+    Optional<Tenant> findByIdForUpdate(UUID id);
     Optional<String> findIssuerById(UUID id);
     List<Tenant> findAllByOrganizationId(UUID organizationId);
     boolean existsById(UUID id);

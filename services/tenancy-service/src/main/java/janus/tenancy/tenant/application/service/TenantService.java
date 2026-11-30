@@ -4,15 +4,20 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
+import janus.tenancy.organization.application.service.OrganizationAccess;
 import janus.tenancy.tenant.application.mapper.TenantMapper;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantIssuerCacheInvalidator;
 import janus.tenancy.tenant.application.port.usecase.TenantUseCase;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantCreateInput;
+import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantEnvironment;
+import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantRole;
 import janus.tenancy.tenant.domain.type.TenantStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -31,6 +37,9 @@ public class TenantService implements TenantUseCase {
 
     private final TenantRepository repository;
     private final OrganizationRepository organizationRepository;
+    private final OrganizationAccess organizationAccess;
+    private final TenantMembershipRepository membershipRepository;
+    private final TenantAccess tenantAccess;
     private final TenantMapper mapper;
     private final TenantIssuerCacheInvalidator issuerCacheInvalidator;
 
@@ -53,10 +62,20 @@ public class TenantService implements TenantUseCase {
         var tenant = mapper.toTenant(organizationId, input);
         var savedTenant = repository.save(tenant);
 
+        var ownerMembership = TenantMembership.builder()
+                .tenantId(savedTenant.getId())
+                .userId(organizationAccess.currentUserId())
+                .role(TenantRole.OWNER)
+                .status(TenantMembershipStatus.ACTIVE)
+                .metadata(Map.of())
+                .build();
+        membershipRepository.save(ownerMembership);
+
         return mapper.toOutput(savedTenant);
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.canRead(#tenantId, authentication)")
     @Transactional(readOnly = true)
     public TenantOutput getTenant(UUID tenantId) {
         var tenant = findTenant(tenantId);
@@ -84,6 +103,7 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.canManageSettings(#tenantId, authentication)")
     @Transactional
     public TenantOutput updateTenant(UUID tenantId, TenantUpdateInput input) {
         validateUpdateInput(input);
@@ -101,6 +121,7 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.canManageSettings(#tenantId, authentication)")
     @Transactional
     public TenantOutput changeTenantStatus(UUID tenantId, TenantStatus status) {
         if (status == null) {
@@ -115,9 +136,12 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
+    @PreAuthorize("@tenantAccess.isOwner(#tenantId, authentication)")
     @Transactional
     public void deleteTenant(UUID tenantId) {
-        findTenant(tenantId);
+        repository.findByIdForUpdate(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+        tenantAccess.requireOwner(tenantId);
         repository.deleteById(tenantId);
         issuerCacheInvalidator.invalidate(tenantId);
     }
