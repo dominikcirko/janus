@@ -2,7 +2,10 @@ package janus.auth.config;
 
 import janus.auth.oauth2.authorization.adapter.out.http.IdentityServiceCredentialVerifier;
 import janus.auth.oauth2.authorization.application.port.out.UserCredentialVerifier;
+import janus.auth.registration.adapter.out.http.IdentityServiceUserRegistrar;
+import janus.auth.registration.application.port.out.UserRegistrar;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,17 +17,28 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
-public class IdentityServiceCredentialVerifierConfig {
+public class IdentityServiceClientConfig {
 
     @Bean
     private UserCredentialVerifier userCredentialVerifier(
+            @Qualifier("identityServiceRestClient") RestClient restClient) {
+        return new IdentityServiceCredentialVerifier(restClient);
+    }
+
+    @Bean
+    private UserRegistrar userRegistrar(@Qualifier("identityServiceRestClient") RestClient restClient) {
+        return new IdentityServiceUserRegistrar(restClient);
+    }
+
+    @Bean
+    private RestClient identityServiceRestClient(
             RestClient.Builder builder,
             @Value("${janus.security.identity-service-url}") String identityServiceUrl,
             @Value("${janus.security.credential-verification-service-token}") String serviceToken
     ) {
         if (identityServiceUrl.isBlank() || serviceToken.isBlank()) {
             throw new InvalidConfigurationException(
-                    "Credential verification requires an identity-service URL and service token"
+                    "Identity service calls require an identity-service URL and service token"
             );
         }
 
@@ -47,10 +61,9 @@ public class IdentityServiceCredentialVerifierConfig {
         var requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
 
-        var restClient = builder.baseUrl(baseUri.toString())
+        return builder.baseUrl(baseUri.toString())
                 .requestFactory(requestFactory)
                 .defaultHeaders(headers -> headers.setBearerAuth(serviceToken.strip()))
                 .build();
-        return new IdentityServiceCredentialVerifier(restClient);
     }
 }
