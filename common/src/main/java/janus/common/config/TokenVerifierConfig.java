@@ -4,6 +4,7 @@ import janus.common.JwksKeyProvider;
 import janus.common.cache.TenantIssuerCache;
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;
+import janus.common.tenancy.TenantRoleClient;
 import janus.common.filters.AccessTokenAuthenticationFilter;
 import janus.common.filters.TenantContextFilter;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,14 +32,22 @@ public class TokenVerifierConfig {
     }
 
     @Bean
-    private TenantIssuerClient tenantIssuerClient(RestClient.Builder builder,
-                                                  TokenVerifierProperties properties,
-                                                  TenantIssuerCache issuerCache) {
-        RestClient restClient = builder
+    private RestClient tenancyServiceRestClient(RestClient.Builder builder, TokenVerifierProperties properties) {
+        return builder
                 .baseUrl(properties.tenantIssuerServiceUrl().toString())
                 .defaultHeaders(headers -> headers.setBearerAuth(properties.tenantIssuerServiceToken()))
                 .build();
+    }
+
+    @Bean
+    private TenantIssuerClient tenantIssuerClient(
+            @Qualifier("tenancyServiceRestClient") RestClient restClient, TenantIssuerCache issuerCache) {
         return new TenantIssuerClient(restClient, issuerCache);
+    }
+
+    @Bean
+    private TenantRoleClient tenantRoleClient(@Qualifier("tenancyServiceRestClient") RestClient restClient) {
+        return new TenantRoleClient(restClient);
     }
 
     @Bean

@@ -12,6 +12,7 @@ import janus.auth.oauth2.common.RedirectUriParameters;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.common.type.ResponseType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ import java.util.regex.Pattern;
  */
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
 public class RegisteredClientService implements RegisteredClientUseCase {
 
     private static final int CLIENT_SECRET_SIZE_BYTES = 32;

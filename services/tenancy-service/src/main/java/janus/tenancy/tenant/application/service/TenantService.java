@@ -17,7 +17,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantEnvironment;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 import janus.tenancy.tenant.domain.type.TenantStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;

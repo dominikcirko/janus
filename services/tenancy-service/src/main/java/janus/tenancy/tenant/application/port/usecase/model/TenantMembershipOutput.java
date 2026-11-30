@@ -1,7 +1,7 @@
 package janus.tenancy.tenant.application.port.usecase.model;
 
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 
 import java.util.Map;
 import java.util.UUID;

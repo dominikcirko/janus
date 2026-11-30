@@ -8,7 +8,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreat
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 
 import java.util.Map;
 import java.util.UUID;

@@ -4,7 +4,7 @@ import janus.tenancy.tenant.adapter.out.persistence.mapper.TenantMembershipPersi
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

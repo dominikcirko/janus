@@ -1,6 +1,6 @@
 package janus.identity.user.application.port.out;
 
-import janus.identity.user.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 
 import java.util.Optional;
 import java.util.UUID;

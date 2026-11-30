@@ -2,7 +2,7 @@ package janus.tenancy.tenant.application.port.out;
 
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 
 import java.util.List;
 import java.util.Optional;

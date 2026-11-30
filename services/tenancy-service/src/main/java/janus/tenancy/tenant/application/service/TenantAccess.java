@@ -4,7 +4,7 @@ import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.domain.type.TenantPermission;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,13 +25,13 @@ public class TenantAccess {
 
     public boolean canManageSettings(UUID tenantId, Authentication authentication) {
         return findMembership(tenantId, authentication)
-                .map(membership -> membership.getRole().hasPermission(TenantPermission.MANAGE_SETTINGS))
+                .map(membership -> TenantPermission.MANAGE_SETTINGS.isGrantedTo(membership.getRole()))
                 .orElse(false);
     }
 
     public boolean canManageMembers(UUID tenantId, Authentication authentication) {
         return findMembership(tenantId, authentication)
-                .map(membership -> membership.getRole().hasPermission(TenantPermission.MANAGE_MEMBERS))
+                .map(membership -> TenantPermission.MANAGE_MEMBERS.isGrantedTo(membership.getRole()))
                 .orElse(false);
     }
 
@@ -62,7 +62,7 @@ public class TenantAccess {
         if (callerRole == TenantRole.OWNER) {
             return;
         }
-        if (!callerRole.hasPermission(TenantPermission.MANAGE_MEMBERS)
+        if (!TenantPermission.MANAGE_MEMBERS.isGrantedTo(callerRole)
                 || (currentRole != null && currentRole != TenantRole.MEMBER)
                 || requestedRole != TenantRole.MEMBER) {
             throw new ForbiddenException("Only tenant owners can manage admin or owner memberships");

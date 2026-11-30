@@ -1,4 +1,4 @@
-package janus.identity.user.domain.type;
+package janus.common.tenancy;
 
 public enum TenantRole {
     OWNER,

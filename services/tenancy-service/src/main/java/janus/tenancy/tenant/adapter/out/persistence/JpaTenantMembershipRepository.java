@@ -2,7 +2,7 @@ package janus.tenancy.tenant.adapter.out.persistence;
 
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantMembershipEntity;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
-import janus.tenancy.tenant.domain.type.TenantRole;
+import janus.common.tenancy.TenantRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

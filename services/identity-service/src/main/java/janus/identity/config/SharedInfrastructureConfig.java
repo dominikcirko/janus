@@ -5,7 +5,7 @@ import janus.common.config.ApiVersioningConfig;
 import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
-import janus.common.config.TokenVerifierProperties;
+import janus.common.tenancy.TenantRoleClient;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.security.InternalCredentialAuthenticationFilter;
@@ -18,24 +18,19 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
 @Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
 
     @Bean
-    private TenantRoleLookup tenantRoleLookup(RestClient.Builder builder, TokenVerifierProperties properties) {
-        var restClient = builder
-                .baseUrl(properties.tenantIssuerServiceUrl().toString())
-                .defaultHeaders(headers -> headers.setBearerAuth(properties.tenantIssuerServiceToken()))
-                .build();
-        return new TenancyServiceTenantRoleLookup(restClient);
+    private TenantRoleLookup tenantRoleLookup(TenantRoleClient tenantRoleClient) {
+        return new TenancyServiceTenantRoleLookup(tenantRoleClient);
     }
 
     @Bean
     private FilterRegistrationBean<InternalCredentialAuthenticationFilter> internalCredentialAuthenticationFilter(
-            @Value("${janus.security.credential-verification-service-token:}") String serviceToken) {
+            @Value("${janus.security.credential-verification-service-token}") String serviceToken) {
         var filter = new InternalCredentialAuthenticationFilter(serviceToken);
         var registration = new FilterRegistrationBean<>(filter);
         registration.addUrlPatterns(InternalAuthenticationController.PATH, InternalRegistrationController.PATH);

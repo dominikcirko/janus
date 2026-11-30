@@ -1,6 +1,6 @@
 package janus.tenancy.tenant.adapter.in.web;
 
-import janus.tenancy.tenant.adapter.in.web.dto.TenantRoleResponse;
+import janus.common.tenancy.dto.TenantRoleResponse;
 import janus.tenancy.tenant.adapter.in.web.security.InternalServiceAuthenticator;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import lombok.RequiredArgsConstructor;
