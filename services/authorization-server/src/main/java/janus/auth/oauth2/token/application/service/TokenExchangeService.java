@@ -5,6 +5,7 @@ import janus.auth.jose.jwt.application.port.in.usecase.TokenServiceUseCase;
 import janus.auth.jose.jwt.domain.model.TokenIssuanceContext;
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
+import janus.auth.oauth2.authorization.application.service.UserScopeValidator;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.client.application.service.ClientTenantResolver;
 import janus.auth.oauth2.common.type.CodeChallengeMethod;
@@ -55,6 +56,7 @@ public class TokenExchangeService implements TokenExchangeUseCase {
     private final RefreshTokenUseCase refreshTokenService;
     private final TokenServiceUseCase tokenService;
     private final TenantIssuerLookup tenantIssuerLookup;
+    private final UserScopeValidator userScopeValidator;
     private final TokenExchangeProperties properties;
     private final PlatformTransactionManager transactionManager;
 
@@ -93,7 +95,7 @@ public class TokenExchangeService implements TokenExchangeUseCase {
             case REFRESH_TOKEN -> refreshTokenService.rotate(input.refreshToken(), input.scope(), client);
             default -> throw new TokenException(TokenError.UNSUPPORTED_GRANT_TYPE, "Unsupported grant type");
         };
-        return grant.map(approvedGrant -> issueTokens(approvedGrant, client));
+        return grant.map(approvedGrant -> issueTokens(approvedGrant, client, grantType));
     }
 
     private TokenGrant exchangeAuthorizationCode(TokenInput input, RegisteredClient client) {
@@ -113,7 +115,16 @@ public class TokenExchangeService implements TokenExchangeUseCase {
         return new TokenGrant(grant.userId(), properties.audience(), grant.scopes(), refreshToken);
     }
 
-    private TokenOutput issueTokens(TokenGrant grant, RegisteredClient client) {
+    private TokenOutput issueTokens(TokenGrant grant, RegisteredClient client, GrantType grantType) {
+        try {
+            if (userScopeValidator.exceedsAllowedScopes(TenantContext.currentTenantId(), grant.userId(), grant.scopes())) {
+                var error = grantType == GrantType.REFRESH_TOKEN ? TokenError.INVALID_SCOPE : TokenError.INVALID_GRANT;
+                throw new TokenException(error, "Requested scopes exceed the user's current permissions");
+            }
+        } catch (InvalidRequestException ex) {
+            throw new TokenException(TokenError.INVALID_GRANT, ex.getMessage());
+        }
+
         String issuer = tenantIssuerLookup.getIssuer(TenantContext.currentTenantId());
         var context = new TokenIssuanceContext(issuer, grant.userId().toString(),
                 grant.audience(), properties.accessTokenLifetime(), Map.of());

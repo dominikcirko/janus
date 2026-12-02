@@ -23,4 +23,7 @@ public interface JpaTenantRepository extends JpaRepository<TenantEntity, UUID> {
 
     @Query("select tenant.issuer from TenantEntity tenant where tenant.id = :id")
     Optional<String> findIssuerById(@Param("id") UUID id);
+
+    @Query("select tenant.organization.id from TenantEntity tenant where tenant.id = :id")
+    Optional<UUID> findOrganizationIdById(@Param("id") UUID id);
 }

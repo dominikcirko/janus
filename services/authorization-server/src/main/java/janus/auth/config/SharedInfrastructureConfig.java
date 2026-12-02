@@ -1,11 +1,13 @@
 package janus.auth.config;
 
 import janus.auth.oauth2.client.adapter.out.persistence.HibernateClientTenantLookup;
+import janus.auth.oauth2.authorization.application.port.out.UserAuthorityLookup;
 import janus.auth.oauth2.token.application.port.out.TenantIssuerLookup;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.auth.oauth2.token.domain.exception.TokenException;
 import janus.common.security.token.TenantIssuerClient;
 import janus.common.security.token.exception.InvalidAccessTokenException;
+import janus.common.tenancy.UserAuthorityClient;
 import janus.common.TenantIdentifierResolver;
 import janus.common.config.ApiVersioningConfig;
 import janus.common.config.JpaAuditingConfig;
@@ -22,6 +24,11 @@ import org.springframework.context.annotation.Import;
 @EnableConfigurationProperties(TokenExchangeProperties.class)
 @Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
+
+    @Bean
+    private UserAuthorityLookup userAuthorityLookup(UserAuthorityClient client) {
+        return client::find;
+    }
 
     @Bean
     private TenantIssuerLookup tenantIssuerLookup(TenantIssuerClient client) {

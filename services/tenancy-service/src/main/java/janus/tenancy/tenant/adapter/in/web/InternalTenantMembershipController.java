@@ -1,6 +1,7 @@
 package janus.tenancy.tenant.adapter.in.web;
 
 import janus.common.tenancy.dto.TenantRoleResponse;
+import janus.common.tenancy.dto.UserAuthorityResponse;
 import janus.tenancy.tenant.adapter.in.web.security.InternalServiceAuthenticator;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import lombok.RequiredArgsConstructor;
@@ -40,5 +41,21 @@ public class InternalTenantMembershipController {
         return tenantMembershipUseCase.findActiveRole(tenantId, userId)
                 .map(role -> ResponseEntity.ok(new TenantRoleResponse(role)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping(value = "/{tenantId}/members/{userId}/authority", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<UserAuthorityResponse> getUserAuthority(
+            @PathVariable UUID tenantId,
+            @PathVariable UUID userId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        if (!authenticator.isAuthenticated(authorization)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                    .build();
+        }
+
+        var authority = tenantMembershipUseCase.getUserAuthority(tenantId, userId);
+        return ResponseEntity.ok(new UserAuthorityResponse(
+                authority.tenantRole().orElse(null), authority.organizationAdministrator()));
     }
 }

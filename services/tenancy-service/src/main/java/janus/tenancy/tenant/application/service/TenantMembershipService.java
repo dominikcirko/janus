@@ -14,6 +14,9 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutpu
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.common.tenancy.TenantRole;
+import janus.common.tenancy.UserAuthority;
+import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
+import janus.tenancy.organization.domain.type.OrganizationRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -33,6 +36,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
 
     private final TenantMembershipRepository repository;
     private final TenantRepository tenantRepository;
+    private final OrganizationMembershipRepository organizationMembershipRepository;
     private final TenantAccess tenantAccess;
     private final TenantMembershipMapper mapper;
 
@@ -75,6 +79,28 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         return repository.findByTenantIdAndUserId(tenantId, userId)
                 .filter(TenantMembership::isActive)
                 .map(TenantMembership::getRole);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserAuthority getUserAuthority(UUID tenantId, UUID userId) {
+        validateTenantId(tenantId);
+        if (userId == null) {
+            throw new InvalidRequestException("User id must not be null");
+        }
+
+        var organizationId = tenantRepository.findOrganizationIdById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+        var tenantRole = repository.findByTenantIdAndUserId(tenantId, userId)
+                .filter(TenantMembership::isActive)
+                .map(TenantMembership::getRole);
+        boolean organizationAdministrator = organizationMembershipRepository
+                .findByOrganizationIdAndUserId(organizationId, userId)
+                .map(membership -> membership.getRole() == OrganizationRole.ADMIN
+                        || membership.getRole() == OrganizationRole.OWNER)
+                .orElse(false);
+
+        return new UserAuthority(tenantRole, organizationAdministrator);
     }
 
     @Override

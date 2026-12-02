@@ -17,6 +17,7 @@ public interface TenantRepository {
      */
     Optional<Tenant> findByIdForUpdate(UUID id);
     Optional<String> findIssuerById(UUID id);
+    Optional<UUID> findOrganizationIdById(UUID id);
     List<Tenant> findAllByOrganizationId(UUID organizationId);
     boolean existsById(UUID id);
     boolean existsByOrganizationIdAndSlug(UUID organizationId, String slug);

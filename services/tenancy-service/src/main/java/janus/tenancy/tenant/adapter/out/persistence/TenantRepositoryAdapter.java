@@ -52,6 +52,12 @@ public class TenantRepositoryAdapter implements TenantRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<UUID> findOrganizationIdById(UUID id) {
+        return repo.findOrganizationIdById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Tenant> findAllByOrganizationId(UUID organizationId) {
         return repo.findAllByOrganizationId(organizationId)
                 .stream()

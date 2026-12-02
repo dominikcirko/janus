@@ -44,6 +44,7 @@ public class AuthorizationService implements AuthorizationUseCase {
     private final UserCredentialVerifier userCredentialVerifier;
     private final AuthorizationCodeRepository authorizationCodeRepository;
     private final AuthorizationMapper authorizationMapper;
+    private final UserScopeValidator userScopeValidator;
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Duration AUTHORIZATION_CODE_LIFETIME = Duration.ofMinutes(5);
@@ -101,6 +102,18 @@ public class AuthorizationService implements AuthorizationUseCase {
         }
         if (!approved) {
             throw new AuthorizationException(AuthorizationError.ACCESS_DENIED, "The user denied access",
+                    pendingAuthorization.redirectUri(), pendingAuthorization.state());
+        }
+
+        try {
+            if (userScopeValidator.exceedsAllowedScopes(pendingAuthorization.tenantId(), userId,
+                    pendingAuthorization.requestedScopes())) {
+                throw new AuthorizationException(AuthorizationError.INVALID_SCOPE,
+                        "Requested scopes exceed the user's permissions",
+                        pendingAuthorization.redirectUri(), pendingAuthorization.state());
+            }
+        } catch (InvalidRequestException ex) {
+            throw new AuthorizationException(AuthorizationError.INVALID_REQUEST, ex.getMessage(),
                     pendingAuthorization.redirectUri(), pendingAuthorization.state());
         }
 
