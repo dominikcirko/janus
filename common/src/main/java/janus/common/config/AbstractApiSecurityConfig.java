@@ -2,6 +2,7 @@ package janus.common.config;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.filters.VerifiedUserAuthenticationFilter;
+import janus.common.security.authorization.ScopeAccess;
 import janus.common.security.token.UserAuthorityResolver;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -19,6 +20,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Shares API security setup between services that explicitly enable it.
  */
 public abstract class AbstractApiSecurityConfig {
+
+    @Bean
+    protected ScopeAccess scopeAccess() {
+        return new ScopeAccess();
+    }
 
     @Bean
     protected DelegatingFilterProxyRegistrationBean apiSecurityFilterRegistration(TokenVerifierProperties properties) {

@@ -34,19 +34,22 @@ public class UserService implements UserUseCase {
     private final UserMapper mapper;
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_WRITE') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public UserOutput createUser(UserCreateInput input) {
         return userRegistrationUseCase.registerUser(input);
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_READ') and "
+            + "(hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name)")
     @Transactional(readOnly = true)
     public UserOutput getUser(UUID userId) {
         return mapper.toOutput(findUser(userId));
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_READ') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional(readOnly = true)
     public List<UserOutput> getUsers() {
         return repository.findAll()
@@ -56,7 +59,8 @@ public class UserService implements UserUseCase {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_WRITE') and "
+            + "(hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name)")
     @Transactional
     public UserOutput updateUser(UUID userId, UserUpdateInput input) {
         validateUpdateInput(input);
@@ -69,6 +73,7 @@ public class UserService implements UserUseCase {
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_WRITE') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public UserOutput changeUserStatus(UUID userId, UserStatus status) {
         if (status == null) {
@@ -83,6 +88,7 @@ public class UserService implements UserUseCase {
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'USERS_WRITE') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public void deleteUser(UUID userId) {
         findUser(userId);

@@ -17,6 +17,6 @@ public class ApiSecurityConfig extends AbstractApiSecurityConfig {
     @Bean
     private UserAuthorityResolver userAuthorityResolver() {
         // Organization roles are checked against the target organization, not granted globally.
-        return (verifiedToken, userId) -> List.of();
+        return (_, _) -> List.of();
     }
 }

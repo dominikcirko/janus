@@ -57,7 +57,8 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name")
+    @PreAuthorize("@scopeAccess.require(authentication, 'PASSWORDS_VERIFY') and "
+            + "(hasAnyRole('ADMIN', 'OWNER') or #userId.toString() == authentication.name)")
     @Transactional(readOnly = true)
     public boolean verifyPassword(UUID userId, String rawPassword) {
         if (userId == null) {
@@ -88,7 +89,8 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     @Override
-    @PreAuthorize("#userId.toString() == authentication.name")
+    @PreAuthorize("@scopeAccess.require(authentication, 'PASSWORDS_CHANGE') and "
+            + "#userId.toString() == authentication.name")
     @Transactional
     public void changePassword(UUID userId, String currentPassword, String newPassword) {
         if (userId == null) {
@@ -110,7 +112,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
+    @PreAuthorize("@scopeAccess.require(authentication, 'PASSWORDS_RESET') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public void resetPassword(UUID userId, String newPassword) {
         if (userId == null) {
