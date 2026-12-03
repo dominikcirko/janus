@@ -35,7 +35,8 @@ public class OrganizationService implements OrganizationUseCase {
     private final OrganizationMapper mapper;
 
     @Override
-    @PreAuthorize("#creatorUserId != null and #creatorUserId.toString() == authentication.name "
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_CREATE') and "
+            + "#creatorUserId != null and #creatorUserId.toString() == authentication.name "
             + "and @organizationAccess.canCreate(authentication)")
     @Transactional
     public OrganizationOutput createOrganization(OrganizationCreateInput input, UUID creatorUserId) {
@@ -62,7 +63,8 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ') and "
+            + "@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public OrganizationOutput getOrganization(UUID organizationId) {
         var organization = findOrganization(organizationId);
@@ -71,6 +73,7 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ')")
     @Transactional(readOnly = true)
     public List<OrganizationOutput> getOrganizations() {
         return repository.findAllByMemberUserId(organizationAccess.currentUserId())
@@ -80,7 +83,8 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canManageSettings(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE') and "
+            + "@organizationAccess.canManageSettings(#organizationId, authentication)")
     @Transactional
     public OrganizationOutput updateOrganization(UUID organizationId, OrganizationUpdateInput input) {
         validateUpdateInput(input);
@@ -98,7 +102,8 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canManageSettings(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE') and "
+            + "@organizationAccess.canManageSettings(#organizationId, authentication)")
     @Transactional
     public OrganizationOutput changeOrganizationStatus(UUID organizationId, OrganizationStatus status) {
         if (status == null) {
@@ -113,7 +118,8 @@ public class OrganizationService implements OrganizationUseCase {
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.isOwner(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE') and "
+            + "@organizationAccess.isOwner(#organizationId, authentication)")
     @Transactional
     public void deleteOrganization(UUID organizationId) {
         repository.findByIdForUpdate(organizationId)

@@ -56,6 +56,7 @@ public class RegisteredClientService implements RegisteredClientUseCase {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc7591#section-3.2.1">RFC 7591, Section 3.2.1</a>
      */
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'CLIENTS_WRITE') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional
     public RegisteredClientOutput registerClient(RegisteredClientCreateInput input) {
         validateRegistration(input);

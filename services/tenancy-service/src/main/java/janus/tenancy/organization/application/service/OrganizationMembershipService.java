@@ -35,6 +35,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     private final OrganizationMembershipMapper mapper;
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE')")
     @Transactional
     public OrganizationMembershipOutput createOrganizationMembership(UUID organizationId, OrganizationMembershipCreateInput input) {
         validateOrganizationId(organizationId);
@@ -53,7 +54,8 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canReadMembership(#membershipId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ') and "
+            + "@organizationAccess.canReadMembership(#membershipId, authentication)")
     @Transactional(readOnly = true)
     public OrganizationMembershipOutput getOrganizationMembership(UUID membershipId) {
         var membership = findOrganizationMembership(membershipId);
@@ -62,7 +64,8 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ') and "
+            + "@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId) {
         validateOrganizationId(organizationId);
@@ -74,6 +77,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE')")
     @Transactional
     public OrganizationMembershipOutput updateOrganizationMembership(UUID membershipId, OrganizationMembershipUpdateInput input) {
         validateUpdateInput(input);
@@ -92,6 +96,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     }
 
     @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE')")
     @Transactional
     public void deleteOrganizationMembership(UUID membershipId) {
         var organizationId = findOrganizationId(membershipId);

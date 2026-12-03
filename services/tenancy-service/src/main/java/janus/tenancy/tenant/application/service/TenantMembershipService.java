@@ -43,7 +43,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     private final TenantMembershipMapper mapper;
 
     @Override
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE')")
     @Transactional
     public TenantMembershipOutput createTenantMembership(UUID tenantId, TenantMembershipCreateInput input) {
         validateTenantId(tenantId);
@@ -62,7 +62,8 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.canReadMembership(#membershipId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
+            + "@tenantAccess.canReadMembership(#membershipId, authentication)")
     @Transactional(readOnly = true)
     public TenantMembershipOutput getTenantMembership(UUID membershipId) {
         var membership = findTenantMembership(membershipId);
@@ -107,7 +108,8 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.canManageMembers(#tenantId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
+            + "@tenantAccess.canManageMembers(#tenantId, authentication)")
     @Transactional(readOnly = true)
     public List<TenantMembershipOutput> getTenantMemberships(UUID tenantId) {
         validateTenantId(tenantId);
@@ -119,7 +121,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE')")
     @Transactional
     public TenantMembershipOutput updateTenantMembership(UUID membershipId, TenantMembershipUpdateInput input) {
         validateUpdateInput(input);
@@ -138,7 +140,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE')")
     @Transactional
     public TenantMembershipOutput changeTenantMembershipStatus(UUID membershipId, TenantMembershipStatus status) {
         if (status == null) {
@@ -159,7 +161,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     }
 
     @Override
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE')")
     @Transactional
     public void deleteTenantMembership(UUID membershipId) {
         var tenantId = findTenantId(membershipId);

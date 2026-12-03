@@ -44,7 +44,8 @@ public class TenantService implements TenantUseCase {
     private final TenantIssuerCacheInvalidator issuerCacheInvalidator;
 
     @Override
-    @PreAuthorize("@organizationAccess.canManageTenants(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE') and "
+            + "@organizationAccess.canManageTenants(#organizationId, authentication)")
     @Transactional
     public TenantOutput createTenant(UUID organizationId, TenantCreateInput input) {
         validateOrganizationId(organizationId);
@@ -75,7 +76,8 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.canRead(#tenantId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
+            + "@tenantAccess.canRead(#tenantId, authentication)")
     @Transactional(readOnly = true)
     public TenantOutput getTenant(UUID tenantId) {
         var tenant = findTenant(tenantId);
@@ -91,7 +93,8 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
-    @PreAuthorize("@organizationAccess.canRead(#organizationId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
+            + "@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
     public List<TenantOutput> getTenants(UUID organizationId) {
         validateOrganizationId(organizationId);
@@ -103,7 +106,8 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.canManageSettings(#tenantId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE') and "
+            + "@tenantAccess.canManageSettings(#tenantId, authentication)")
     @Transactional
     public TenantOutput updateTenant(UUID tenantId, TenantUpdateInput input) {
         validateUpdateInput(input);
@@ -121,7 +125,8 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.canManageSettings(#tenantId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE') and "
+            + "@tenantAccess.canManageSettings(#tenantId, authentication)")
     @Transactional
     public TenantOutput changeTenantStatus(UUID tenantId, TenantStatus status) {
         if (status == null) {
@@ -136,7 +141,8 @@ public class TenantService implements TenantUseCase {
     }
 
     @Override
-    @PreAuthorize("@tenantAccess.isOwner(#tenantId, authentication)")
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE') and "
+            + "@tenantAccess.isOwner(#tenantId, authentication)")
     @Transactional
     public void deleteTenant(UUID tenantId) {
         repository.findByIdForUpdate(tenantId)
