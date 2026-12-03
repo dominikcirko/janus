@@ -16,6 +16,7 @@ import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.UserAuthority;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
+import janus.tenancy.organization.application.port.out.OrganizationCreationPermissionRepository;
 import janus.tenancy.organization.domain.type.OrganizationRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,6 +38,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     private final TenantMembershipRepository repository;
     private final TenantRepository tenantRepository;
     private final OrganizationMembershipRepository organizationMembershipRepository;
+    private final OrganizationCreationPermissionRepository creationPermissionRepository;
     private final TenantAccess tenantAccess;
     private final TenantMembershipMapper mapper;
 
@@ -100,7 +102,8 @@ public class TenantMembershipService implements TenantMembershipUseCase {
                         || membership.getRole() == OrganizationRole.OWNER)
                 .orElse(false);
 
-        return new UserAuthority(tenantRole, organizationAdministrator);
+        return new UserAuthority(tenantRole, organizationAdministrator,
+                creationPermissionRepository.existsByUserId(userId));
     }
 
     @Override

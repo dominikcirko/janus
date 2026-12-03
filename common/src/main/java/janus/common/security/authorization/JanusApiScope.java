@@ -8,6 +8,7 @@ public enum JanusApiScope {
     PASSWORDS_CHANGE("passwords:change"),
     PASSWORDS_VERIFY("passwords:verify"),
     PASSWORDS_RESET("passwords:reset"),
+    ORGANIZATIONS_CREATE("organizations:create"),
     ORGANIZATIONS_READ("organizations:read"),
     ORGANIZATIONS_WRITE("organizations:write"),
     TENANTS_READ("tenants:read"),

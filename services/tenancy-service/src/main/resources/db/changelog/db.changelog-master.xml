@@ -6,6 +6,7 @@
 
     <include file="organization.xml" relativeToChangelogFile="true"/>
     <include file="organization-membership.xml" relativeToChangelogFile="true"/>
+    <include file="organization-creation-permission.xml" relativeToChangelogFile="true"/>
     <include file="tenant.xml" relativeToChangelogFile="true"/>
     <include file="tenant-membership.xml" relativeToChangelogFile="true"/>
 

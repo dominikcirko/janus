@@ -56,6 +56,7 @@ public class InternalTenantMembershipController {
 
         var authority = tenantMembershipUseCase.getUserAuthority(tenantId, userId);
         return ResponseEntity.ok(new UserAuthorityResponse(
-                authority.tenantRole().orElse(null), authority.organizationAdministrator()));
+                authority.tenantRole().orElse(null),
+                authority.organizationAdministrator(), authority.organizationCreator()));
     }
 }

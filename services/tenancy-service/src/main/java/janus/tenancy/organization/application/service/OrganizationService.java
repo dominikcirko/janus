@@ -35,7 +35,8 @@ public class OrganizationService implements OrganizationUseCase {
     private final OrganizationMapper mapper;
 
     @Override
-    @PreAuthorize("#creatorUserId != null and #creatorUserId.toString() == authentication.name")
+    @PreAuthorize("#creatorUserId != null and #creatorUserId.toString() == authentication.name "
+            + "and @organizationAccess.canCreate(authentication)")
     @Transactional
     public OrganizationOutput createOrganization(OrganizationCreateInput input, UUID creatorUserId) {
         validateCreateInput(input);

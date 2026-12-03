@@ -1,6 +1,7 @@
 package janus.tenancy.organization.application.service;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;
+import janus.tenancy.organization.application.port.out.OrganizationCreationPermissionRepository;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import janus.tenancy.organization.domain.type.OrganizationPermission;
@@ -18,6 +19,13 @@ import java.util.UUID;
 public class OrganizationAccess {
 
     private final OrganizationMembershipRepository membershipRepository;
+    private final OrganizationCreationPermissionRepository creationPermissionRepository;
+
+    public boolean canCreate(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof UUID userId
+                && creationPermissionRepository.existsByUserId(userId);
+    }
 
     public boolean canRead(UUID organizationId, Authentication authentication) {
         return findMembership(organizationId, authentication).isPresent();

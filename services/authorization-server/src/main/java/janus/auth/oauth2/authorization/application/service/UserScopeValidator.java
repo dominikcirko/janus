@@ -30,8 +30,7 @@ public class UserScopeValidator {
 
         var authority = userAuthorityLookup.find(tenantId, userId)
                 .orElseThrow(() -> new InvalidRequestException("Authorization tenant no longer exists"));
-        var allowedScopes = userScopePolicy.allowedScopes(
-                authority.tenantRole(), authority.organizationAdministrator());
+        var allowedScopes = userScopePolicy.allowedScopes(authority);
         return !allowedScopes.containsAll(requestedApiScopes);
     }
 }

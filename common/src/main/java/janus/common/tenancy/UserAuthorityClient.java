@@ -27,11 +27,12 @@ public final class UserAuthorityClient {
                     .retrieve()
                     .toEntity(UserAuthorityResponse.class);
             var body = response.getBody();
-            if (response.getStatusCode() != HttpStatus.OK || body == null || body.organizationAdministrator() == null) {
+            if (response.getStatusCode() != HttpStatus.OK || body == null
+                    || body.organizationAdministrator() == null || body.organizationCreator() == null) {
                 throw new InvalidServiceResponseException("Tenancy service did not return user authority");
             }
             return Optional.of(new UserAuthority(
-                    Optional.ofNullable(body.tenantRole()), body.organizationAdministrator()));
+                    Optional.ofNullable(body.tenantRole()), body.organizationAdministrator(), body.organizationCreator()));
         } catch (HttpClientErrorException.NotFound ex) {
             return Optional.empty();
         } catch (RestClientException ex) {
