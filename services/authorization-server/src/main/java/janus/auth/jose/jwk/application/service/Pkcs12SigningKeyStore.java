@@ -40,7 +40,7 @@ public class Pkcs12SigningKeyStore {
 
     private KeyStore keyStore;
 
-    public synchronized boolean containsAlias(String alias) {
+    synchronized boolean containsAlias(String alias) {
         try {
             return getOrInitializeKeyStore().containsAlias(alias);
         } catch (GeneralSecurityException e) {
@@ -48,7 +48,7 @@ public class Pkcs12SigningKeyStore {
         }
     }
 
-    public synchronized X509Certificate getCertificate(String alias) {
+    synchronized X509Certificate getCertificate(String alias) {
         return findCertificate(alias)
                 .orElseThrow(() -> new SigningKeyStoreException(
                         "Signing certificate not found: " + alias
@@ -83,7 +83,7 @@ public class Pkcs12SigningKeyStore {
         }
     }
 
-    public synchronized void storePrivateKey(
+    synchronized void storePrivateKey(
             String alias,
             PrivateKey privateKey,
             X509Certificate certificate

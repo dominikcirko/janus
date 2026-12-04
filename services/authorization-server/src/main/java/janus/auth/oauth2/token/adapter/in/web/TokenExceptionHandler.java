@@ -26,17 +26,17 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class TokenExceptionHandler {
 
     @ExceptionHandler(TokenException.class)
-    public ResponseEntity<TokenErrorResponse> handleTokenException(TokenException ex) {
+    ResponseEntity<TokenErrorResponse> handleTokenException(TokenException ex) {
         return errorResponse(ex.getHttpStatus(), ex.getErrorCode(), ex.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<TokenErrorResponse> handleMalformedRequest() {
+    ResponseEntity<TokenErrorResponse> handleMalformedRequest() {
         return errorResponse(HttpStatus.BAD_REQUEST, TokenError.INVALID_REQUEST.value(), "Malformed token request");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<TokenErrorResponse> handleUnexpectedException(Exception ex) {
+    ResponseEntity<TokenErrorResponse> handleUnexpectedException(Exception ex) {
         log.error("Token exchange failed", ex);
         return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "server_error", "Could not issue an access token");
     }

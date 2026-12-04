@@ -29,7 +29,7 @@ public class PublicJwkMapper {
         this.x5uBaseUrl = x5uBaseUrl;
     }
 
-    public RSAPublicJwk toPublicRSA(
+    RSAPublicJwk toPublicRSA(
             X509Certificate certificate,
             PublicKeyUse use,
             Set<KeyOperation> keyOps,
@@ -56,7 +56,7 @@ public class PublicJwkMapper {
         );
     }
 
-    public ECPublicJwk toPublicEC(
+    ECPublicJwk toPublicEC(
             X509Certificate certificate,
             PublicKeyUse use,
             Set<KeyOperation> keyOps,

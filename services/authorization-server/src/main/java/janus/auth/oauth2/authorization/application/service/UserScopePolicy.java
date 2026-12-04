@@ -15,7 +15,7 @@ import java.util.Set;
 @Service
 public class UserScopePolicy {
 
-    public Set<JanusApiScope> allowedScopes(UserAuthority authority) {
+    Set<JanusApiScope> allowedScopes(UserAuthority authority) {
         var scopes = EnumSet.copyOf(USER_SCOPES);
         if (authority.tenantRole()
                 .filter(role -> role == TenantRole.ADMIN || role == TenantRole.OWNER)

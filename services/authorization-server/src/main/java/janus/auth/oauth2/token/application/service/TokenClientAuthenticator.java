@@ -19,7 +19,7 @@ public class TokenClientAuthenticator {
     private final RegisteredClientRepository clientRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public RegisteredClient authenticate(String clientId, String clientSecret, ClientAuthenticationMethod method) {
+    RegisteredClient authenticate(String clientId, String clientSecret, ClientAuthenticationMethod method) {
         RegisteredClient client = clientRepository.findByClientId(clientId)
                 .orElseThrow(() -> new TokenException(TokenError.INVALID_CLIENT, "Invalid client credentials"));
         if (client.getAuthenticationMethod() != method) {

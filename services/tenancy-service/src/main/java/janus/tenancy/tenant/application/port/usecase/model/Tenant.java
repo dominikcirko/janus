@@ -19,7 +19,7 @@ public class Tenant {
     TenantStatus status;
     String issuer;
 
-    public boolean isActive() {
+    boolean isActive() {
         return status == TenantStatus.ACTIVE;
     }
 }

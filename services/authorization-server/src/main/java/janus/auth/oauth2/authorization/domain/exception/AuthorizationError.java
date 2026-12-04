@@ -24,11 +24,11 @@ public enum AuthorizationError {
         this.httpStatus = httpStatus;
     }
 
-    public String value() {
+    String value() {
         return value;
     }
 
-    public HttpStatus httpStatus() {
+    HttpStatus httpStatus() {
         return httpStatus;
     }
 }

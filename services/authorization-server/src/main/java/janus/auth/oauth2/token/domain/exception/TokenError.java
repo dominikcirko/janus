@@ -30,7 +30,7 @@ public enum TokenError {
         return value;
     }
 
-    public HttpStatus httpStatus() {
+    HttpStatus httpStatus() {
         return httpStatus;
     }
 }

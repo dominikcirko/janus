@@ -15,7 +15,7 @@ public class Organization {
     String slug;
     OrganizationStatus status;
 
-    public boolean isActive() {
+    boolean isActive() {
         return status == OrganizationStatus.ACTIVE;
     }
 }

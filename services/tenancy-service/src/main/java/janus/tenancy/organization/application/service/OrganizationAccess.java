@@ -55,7 +55,7 @@ public class OrganizationAccess {
                 .orElse(false);
     }
 
-    public void requireOwner(UUID organizationId) {
+    void requireOwner(UUID organizationId) {
         if (!isOwner(organizationId, SecurityContextHolder.getContext().getAuthentication())) {
             throw new ForbiddenException("Organization owner access is required");
         }

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class AuthorizationLoginExceptionHandler {
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class})
-    public ResponseEntity<Void> invalidRequest() {
+    ResponseEntity<Void> invalidRequest() {
         return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
     }
 }

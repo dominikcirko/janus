@@ -32,7 +32,7 @@ public class RegisteredClientExceptionHandler {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc7591#section-3.2.2">RFC 7591, Section 3.2.2</a>
      */
     @ExceptionHandler(RegisteredClientException.class)
-    public ResponseEntity<RegisteredClientErrorResponse> handleRegisteredClientException(
+    ResponseEntity<RegisteredClientErrorResponse> handleRegisteredClientException(
             RegisteredClientException ex) {
         log.warn("Client registration rejected: {}", ex.getMessage());
 
@@ -53,7 +53,7 @@ public class RegisteredClientExceptionHandler {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc7591#section-3.2.2">RFC 7591, Section 3.2.2</a>
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<RegisteredClientErrorResponse> handleValidationException(
+    ResponseEntity<RegisteredClientErrorResponse> handleValidationException(
             MethodArgumentNotValidException ex) {
         log.warn("Client registration validation failed: {}", ex.getMessage());
 
@@ -81,7 +81,7 @@ public class RegisteredClientExceptionHandler {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc7591#section-3.2.2">RFC 7591, Section 3.2.2</a>
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<RegisteredClientErrorResponse> handleMessageNotReadableException(
+    ResponseEntity<RegisteredClientErrorResponse> handleMessageNotReadableException(
             HttpMessageNotReadableException ex) {
         log.warn("Client registration request body could not be read: {}", ex.getMessage());
 

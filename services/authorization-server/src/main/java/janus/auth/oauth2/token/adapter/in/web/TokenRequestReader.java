@@ -18,7 +18,7 @@ public class TokenRequestReader {
 
     private static final String BASIC_PREFIX = "Basic ";
 
-    public TokenInput read(MultiValueMap<String, String> parameters, List<String> authorizationHeaders) {
+    TokenInput read(MultiValueMap<String, String> parameters, List<String> authorizationHeaders) {
         String grantType = readParameter(parameters, "grant_type");
         String code = readParameter(parameters, "code");
         String redirectUri = readParameter(parameters, "redirect_uri");

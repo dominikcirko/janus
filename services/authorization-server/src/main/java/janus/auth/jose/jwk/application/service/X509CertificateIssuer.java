@@ -29,7 +29,7 @@ import java.util.Date;
 @Component
 public class X509CertificateIssuer {
 
-    public X509Certificate issueSelfSigned(KeyPair keyPair, String signatureAlgorithm) {
+    X509Certificate issueSelfSigned(KeyPair keyPair, String signatureAlgorithm) {
         var issuer = new X500Name("CN=Janus Self-Signed Certificate, C=HR");
         var subject = issuer; //self-signed -> issuer == subject
 

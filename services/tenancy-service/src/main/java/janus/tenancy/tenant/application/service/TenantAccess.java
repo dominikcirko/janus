@@ -49,13 +49,13 @@ public class TenantAccess {
                 .orElse(false);
     }
 
-    public void requireOwner(UUID tenantId) {
+    void requireOwner(UUID tenantId) {
         if (!isOwner(tenantId, SecurityContextHolder.getContext().getAuthentication())) {
             throw new ForbiddenException("Tenant owner access is required");
         }
     }
 
-    public void requireMemberManagement(UUID tenantId, TenantRole currentRole, TenantRole requestedRole) {
+    void requireMemberManagement(UUID tenantId, TenantRole currentRole, TenantRole requestedRole) {
         var callerRole = findMembership(tenantId, SecurityContextHolder.getContext().getAuthentication())
                 .map(TenantMembership::getRole)
                 .orElseThrow(() -> new ForbiddenException("Tenant member management access is required"));
