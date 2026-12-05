@@ -3,6 +3,7 @@ package janus.auth.config;
 import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationConsentController;
 import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationController;
 import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationLoginController;
+import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationLogoutController;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -15,7 +16,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration(proxyBeanMethods = false)
-public class AuthorizationInteractionSecurityConfig {
+public class CsrfConfig {
 
     @Bean
     private HttpSessionCsrfTokenRepository authorizationCsrfTokenRepository() {
@@ -29,7 +30,7 @@ public class AuthorizationInteractionSecurityConfig {
     }
 
     /**
-     * Protects the cookie-backed login and consent flow against forged requests.
+     * Protects cookie-backed login, consent and logout against forged requests.
      *
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-10.12">RFC 6749, Section 10.12</a>
      */
@@ -47,7 +48,7 @@ public class AuthorizationInteractionSecurityConfig {
         });
         var registration = new FilterRegistrationBean<>(filter);
         registration.addUrlPatterns(AuthorizationController.PATH, AuthorizationLoginController.PATH,
-                AuthorizationConsentController.PATH);
+                AuthorizationConsentController.PATH, AuthorizationLogoutController.PATH);
         registration.setOrder(0);
         return registration;
     }

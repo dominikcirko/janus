@@ -91,6 +91,16 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         return Optional.of(new TokenGrant(grant.userId(), grant.audience(), scopes, replacement));
     }
 
+    @Override
+    public void revoke(String refreshToken, RegisteredClient client) {
+        repository.findByTokenHashForUpdate(hash(refreshToken)).ifPresent(token -> {
+            if (!token.grant().clientId().equals(client.getClientId())) {
+                throw new TokenException(TokenError.INVALID_CLIENT, "Token does not belong to the client");
+            }
+            repository.revokeFamily(token.familyId(), Instant.now());
+        });
+    }
+
     private Set<String> validateScopes(String scope, Set<String> grantedScopes, RegisteredClient client) {
         Set<String> scopes = grantedScopes;
         if (scope != null) {

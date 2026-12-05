@@ -14,4 +14,12 @@ public interface RefreshTokenUseCase {
      * Returns empty on reuse so the caller can commit family revocation before reporting an error.
      */
     Optional<TokenGrant> rotate(String refreshToken, String scope, RegisteredClient client);
+
+    /**
+     * Revokes the token's family under the same lock used for rotation.
+     * Unknown tokens are ignored; known tokens must belong to the client.
+     *
+     * @see <a href="https://datatracker.ietf.org/doc/html/rfc7009#section-2.1">RFC 7009, Section 2.1</a>
+     */
+    void revoke(String refreshToken, RegisteredClient client);
 }

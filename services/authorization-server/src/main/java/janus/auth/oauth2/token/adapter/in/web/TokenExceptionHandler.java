@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = TokenController.class)
+@RestControllerAdvice(assignableTypes = {TokenController.class, TokenRevocationController.class})
 public class TokenExceptionHandler {
 
     @ExceptionHandler(TokenException.class)
@@ -37,8 +37,8 @@ public class TokenExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<TokenErrorResponse> handleUnexpectedException(Exception ex) {
-        log.error("Token exchange failed", ex);
-        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "server_error", "Could not issue an access token");
+        log.error("OAuth token request failed", ex);
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "server_error", "Could not process the token request");
     }
 
     private ResponseEntity<TokenErrorResponse> errorResponse(HttpStatus status, String error, String description) {

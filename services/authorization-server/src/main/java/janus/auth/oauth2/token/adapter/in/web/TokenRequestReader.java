@@ -1,8 +1,9 @@
 package janus.auth.oauth2.token.adapter.in.web;
 
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
-import janus.auth.oauth2.token.adapter.in.web.dto.BasicClientCredentials;
+import janus.auth.oauth2.token.adapter.in.web.dto.ClientCredentials;
 import janus.auth.oauth2.token.application.port.usecase.model.TokenInput;
+import janus.auth.oauth2.token.application.port.usecase.model.TokenRevocationInput;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.auth.oauth2.token.domain.exception.TokenException;
 import org.springframework.stereotype.Component;
@@ -25,11 +26,26 @@ public class TokenRequestReader {
         String codeVerifier = readParameter(parameters, "code_verifier");
         String refreshToken = readParameter(parameters, "refresh_token");
         String scope = readParameter(parameters, "scope");
+        ClientCredentials credentials = readClientCredentials(parameters, authorizationHeaders);
+
+        return new TokenInput(grantType, code, redirectUri, codeVerifier, credentials.clientId(),
+                credentials.clientSecret(), credentials.authenticationMethod(), refreshToken, scope);
+    }
+
+    TokenRevocationInput readRevocation(MultiValueMap<String, String> parameters, List<String> authorizationHeaders) {
+        String token = readParameter(parameters, "token");
+        String tokenTypeHint = readParameter(parameters, "token_type_hint");
+        ClientCredentials credentials = readClientCredentials(parameters, authorizationHeaders);
+        return new TokenRevocationInput(token, tokenTypeHint, credentials.clientId(), credentials.clientSecret(),
+                credentials.authenticationMethod());
+    }
+
+    private ClientCredentials readClientCredentials(MultiValueMap<String, String> parameters,
+                                                  List<String> authorizationHeaders) {
         String clientId = readParameter(parameters, "client_id");
         String clientSecret = readParameter(parameters, "client_secret");
-        var authenticationMethod = ClientAuthenticationMethod.NONE;
 
-        BasicClientCredentials credentials = readBasicCredentials(authorizationHeaders);
+        ClientCredentials credentials = readBasicCredentials(authorizationHeaders);
         if (credentials != null) {
             if (clientSecret != null) {
                 throw new TokenException(TokenError.INVALID_REQUEST, "Only one client authentication method is allowed");
@@ -37,15 +53,12 @@ public class TokenRequestReader {
             if (clientId != null && !clientId.equals(credentials.clientId())) {
                 throw new TokenException(TokenError.INVALID_REQUEST, "Conflicting client identifiers");
             }
-            clientId = credentials.clientId();
-            clientSecret = credentials.clientSecret();
-            authenticationMethod = ClientAuthenticationMethod.CLIENT_SECRET_BASIC;
+            return credentials;
         } else if (clientSecret != null) {
             throw new TokenException(TokenError.INVALID_CLIENT, "Client secrets must be sent using HTTP Basic authentication");
         }
 
-        return new TokenInput(grantType, code, redirectUri, codeVerifier, clientId, clientSecret,
-                authenticationMethod, refreshToken, scope);
+        return new ClientCredentials(clientId, null, ClientAuthenticationMethod.NONE);
     }
 
     /**
@@ -77,7 +90,7 @@ public class TokenRequestReader {
      *
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-2.3.1">RFC 6749, Section 2.3.1</a>
      */
-    private BasicClientCredentials readBasicCredentials(List<String> authorizationHeaders) {
+    private ClientCredentials readBasicCredentials(List<String> authorizationHeaders) {
         if (authorizationHeaders.isEmpty()) {
             return null;
         }
@@ -99,7 +112,7 @@ public class TokenRequestReader {
             }
             String clientId = URLDecoder.decode(credentials.substring(0, separator), StandardCharsets.UTF_8);
             String clientSecret = URLDecoder.decode(credentials.substring(separator + 1), StandardCharsets.UTF_8);
-            return new BasicClientCredentials(clientId, clientSecret);
+            return new ClientCredentials(clientId, clientSecret, ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
         } catch (IllegalArgumentException ex) {
             throw new TokenException(TokenError.INVALID_CLIENT, "Invalid HTTP Basic credentials");
         }
