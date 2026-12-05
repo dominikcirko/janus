@@ -14,11 +14,13 @@ import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
 import org.hibernate.cfg.MultiTenancySettings;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({TokenExchangeProperties.class, LoginThrottleProperties.class})
@@ -26,7 +28,9 @@ import org.springframework.context.annotation.Import;
 public class SharedInfrastructureConfig {
 
     @Bean
-    private UserAuthorityLookup userAuthorityLookup(UserAuthorityClient client) {
+    private UserAuthorityLookup userAuthorityLookup(
+            @Qualifier("tenancyServiceRestClient") RestClient restClient) {
+        var client = new UserAuthorityClient(restClient);
         return client::find;
     }
 
