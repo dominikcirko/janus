@@ -3,6 +3,12 @@ spring:
     url: jdbc:postgresql://localhost:5433/janus_authorization_dev
     username: postgres
     password: postgres
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
 janus:
   issuer: ${JANUS_ISSUER}
   signing:

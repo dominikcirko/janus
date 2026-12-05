@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(TokenExchangeProperties.class)
+@EnableConfigurationProperties({TokenExchangeProperties.class, LoginThrottleProperties.class})
 @Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
 

@@ -10,8 +10,10 @@ import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,27 +28,25 @@ public class AuthorizationController {
 
     public static final String PATH = "/oauth2/authorize";
 
-    private static final int PENDING_AUTHORIZATION_TIMEOUT_SECONDS = 300; // 5 minutes
-
     private final AuthorizationUseCase authorizationUseCase;
     private final AuthorizationWebMapper authorizationWebMapper;
 
     @GetMapping
     public ResponseEntity<PendingAuthorizationResponse> authorize(
-            @RequestParam MultiValueMap<String, String> parameters, HttpServletRequest servletRequest) {
+            @RequestParam MultiValueMap<String, String> parameters, HttpServletRequest servletRequest,
+            @RequestAttribute("_csrf") CsrfToken csrfToken) {
         var request = readAuthorizationRequest(parameters);
         var pendingAuthorization = authorizationUseCase.authorize(authorizationWebMapper.toInput(request));
         var attempt = new AuthorizationAttempt(UUID.randomUUID(), pendingAuthorization, null);
 
         var session = servletRequest.getSession();
         synchronized (WebUtils.getSessionMutex(session)) {
-            session.setMaxInactiveInterval(PENDING_AUTHORIZATION_TIMEOUT_SECONDS);
             session.setAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE, attempt);
         }
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(new PendingAuthorizationResponse(attempt.id()));
+                .body(new PendingAuthorizationResponse(attempt.id(), csrfToken.getToken(), csrfToken.getHeaderName()));
     }
 
     private AuthorizationRequest readAuthorizationRequest(MultiValueMap<String, String> parameters) {
