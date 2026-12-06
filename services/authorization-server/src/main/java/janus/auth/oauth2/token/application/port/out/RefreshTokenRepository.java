@@ -21,4 +21,10 @@ public interface RefreshTokenRepository {
 
     boolean markConsumed(String tokenHash, Instant now);
     void revokeFamily(UUID familyId, Instant now);
+
+    /**
+     * Removes bounded batches of tokens from expired families, then empty families.
+     * Keeps consumed tokens in unexpired families for reuse detection.
+     */
+    void deleteExpiredFamilies(Instant cutoff, int batchSize);
 }
