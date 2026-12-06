@@ -7,6 +7,7 @@ import janus.auth.oauth2.authorization.adapter.out.persistence.entity.Authorizat
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,6 +37,16 @@ public class AuthorizationCodeRepositoryAdapter implements AuthorizationCodeRepo
     public boolean markConsumedIfValid(String codeHash, Instant now) {
         int consumedCodeCount = repo.markConsumedIfValid(codeHash, TenantContext.currentTenantId(), now);
         return consumedCodeCount == VALID_CODE_CONSUMED_COUNT;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteExpired(Instant cutoff, int batchSize) {
+        var tenantId = TenantContext.currentTenantId();
+        var ids = repo.findExpiredIds(tenantId, cutoff, PageRequest.of(0, batchSize));
+        if (!ids.isEmpty()) {
+            repo.deleteExpiredByIds(tenantId, cutoff, ids);
+        }
     }
 
     @Override
