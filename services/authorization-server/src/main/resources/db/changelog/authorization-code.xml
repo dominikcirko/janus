@@ -57,4 +57,12 @@
                           columnDataType="TIMESTAMP WITH TIME ZONE"/>
     </changeSet>
 
+    <changeSet id="004-add-authorization-code-cleanup-index" author="dominik">
+        <createIndex tableName="authorization_code" indexName="idx_authorization_code_cleanup">
+            <column name="tenant_id"/>
+            <column name="expires_at"/>
+            <column name="id"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>
