@@ -121,11 +121,11 @@ public class TenantIssuerClientIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {200, 204})
-    void testWhenResponseEmpty_thenRejectServiceResponse(int status) {
+    @EnumSource(value = HttpStatus.class, names = {"OK", "NO_CONTENT"})
+    void testWhenResponseEmpty_thenRejectServiceResponse(HttpStatus status) {
         server.expect(requestTo(TEST_ISSUER_ENDPOINT))
                 .andExpect(method(HttpMethod.GET))
-                .andRespond(withStatus(HttpStatus.valueOf(status)).contentType(MediaType.APPLICATION_JSON));
+                .andRespond(withStatus(status).contentType(MediaType.APPLICATION_JSON));
 
         var exception = assertThrows(InvalidServiceResponseException.class,
                 () -> tenantIssuerClient.getIssuer(TEST_TENANT_ID));

@@ -1,5 +1,6 @@
 package janus.common.security.token.testdata;
 
+import janus.common.security.token.VerifiedAccessToken;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -10,6 +11,7 @@ import java.security.PrivateKey;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Set;
 import java.util.UUID;
 
 public final class AccessTokenTestDataFactory {
@@ -27,6 +29,11 @@ public final class AccessTokenTestDataFactory {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private AccessTokenTestDataFactory() {
+    }
+
+    public static VerifiedAccessToken createVerifiedAccessToken() {
+        return new VerifiedAccessToken(TEST_ISSUER, TEST_SUBJECT, TEST_TENANT_ID, TEST_CLIENT_ID,
+                Set.of(TEST_AUDIENCE), Set.of("users:read", "users:write"));
     }
 
     public static ObjectNode createHeader() {

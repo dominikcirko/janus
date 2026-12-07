@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -80,7 +81,7 @@ public class ScopeAccessIntegrationTest {
                 .andExpect(jsonPath(SUCCESS_PATH).value(false))
                 .andExpect(jsonPath(ERROR_CODE_PATH).value("FORBIDDEN"))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Access denied"))
-                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(403));
+                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.FORBIDDEN.value()));
     }
 
     @Test
@@ -95,7 +96,7 @@ public class ScopeAccessIntegrationTest {
                 .andExpect(jsonPath(SUCCESS_PATH).value(false))
                 .andExpect(jsonPath(ERROR_CODE_PATH).value("INSUFFICIENT_SCOPE"))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Access token is missing required scope: users:read"))
-                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(403))
+                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.FORBIDDEN.value()))
                 .andExpect(jsonPath(REQUEST_PATH).value("/test-scopes/users/" + TEST_USER_ID));
     }
 
