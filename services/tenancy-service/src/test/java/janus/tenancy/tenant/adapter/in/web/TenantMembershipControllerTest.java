@@ -33,6 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(ApiVersioningConfig.class)
 public class TenantMembershipControllerTest {
 
+    private static final String TEST_METADATA_KEY = "department";
+
     private static final String TENANT_MEMBERSHIPS_ENDPOINT =
             "/api/v1/tenants/" + TEST_TENANT_ID + "/memberships";
     private static final String TENANT_MEMBERSHIP_ENDPOINT =
@@ -101,7 +103,7 @@ public class TenantMembershipControllerTest {
                 .andExpect(jsonPath(USER_ID_PATH).value(response.userId().toString()))
                 .andExpect(jsonPath(ROLE_PATH).value(response.role().name()))
                 .andExpect(jsonPath(STATUS_PATH).value(response.status().name()))
-                .andExpect(jsonPath(METADATA_DEPARTMENT_PATH).value(response.metadata().get("department")));
+                .andExpect(jsonPath(METADATA_DEPARTMENT_PATH).value(response.metadata().get(TEST_METADATA_KEY)));
     }
 
     @Test
@@ -143,7 +145,7 @@ public class TenantMembershipControllerTest {
                         .content(VALID_TENANT_MEMBERSHIP_UPDATE_REQUEST))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(ROLE_PATH).value(response.role().name()))
-                .andExpect(jsonPath(METADATA_DEPARTMENT_PATH).value(response.metadata().get("department")));
+                .andExpect(jsonPath(METADATA_DEPARTMENT_PATH).value(response.metadata().get(TEST_METADATA_KEY)));
     }
 
     @Test

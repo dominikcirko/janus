@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class JWTClaimsSetTest {
 
+    private static final String TEST_CUSTOM_CLAIM_NAME = "department";
+    private static final String TEST_CUSTOM_CLAIM_VALUE = "marketing";
+
     public static final String TEST_ISSUER = "test_issuer";
     public static final String TEST_SUBJECT = "test_subject";
     public static final String TEST_AUDIENCE = "test_audience";
@@ -52,13 +55,13 @@ public class JWTClaimsSetTest {
                 TEST_SUBJECT,
                 TEST_AUDIENCE,
                 TEST_TOKEN_LIFETIME,
-                Map.of("department", "marketing")
+                Map.of(TEST_CUSTOM_CLAIM_NAME, TEST_CUSTOM_CLAIM_VALUE)
         );
         var claimsSet = new JWTClaimsSet(context);
 
         var json = objectMapper.readTree(objectMapper.writeValueAsBytes(claimsSet));
 
-        assertEquals("marketing", json.get("department").asString());
+        assertEquals(TEST_CUSTOM_CLAIM_VALUE, json.get(TEST_CUSTOM_CLAIM_NAME).asString());
         assertFalse(json.has("customClaims"));
     }
 }

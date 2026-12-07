@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class X509CertificateIssuerTest {
 
+    private static final String RSA_CERTIFICATE_SIGNATURE_ALGORITHM = "SHA256withRSA";
+
     private static final String EXPECTED_DISTINGUISHED_NAME = "C=HR, CN=Janus Self-Signed Certificate";
     private static final Duration EXPECTED_VALIDITY = Duration.ofDays(3650).plusMinutes(5);
     private static final int DIGITAL_SIGNATURE_KEY_USAGE_INDEX = 0;
@@ -63,7 +65,7 @@ public class X509CertificateIssuerTest {
 
     private static Stream<Arguments> validCertificateInputs() {
         return Stream.of(
-                Arguments.of(SigningKeyPairGenerator.generateRsaKeyPair(), "SHA256withRSA"),
+                Arguments.of(SigningKeyPairGenerator.generateRsaKeyPair(), RSA_CERTIFICATE_SIGNATURE_ALGORITHM),
                 Arguments.of(SigningKeyPairGenerator.generateEcKeyPair(Curve.P256), "SHA256withECDSA"),
                 Arguments.of(SigningKeyPairGenerator.generateEcKeyPair(Curve.P384), "SHA384withECDSA"),
                 Arguments.of(SigningKeyPairGenerator.generateEcKeyPair(Curve.P521), "SHA512withECDSA")
@@ -80,7 +82,7 @@ public class X509CertificateIssuerTest {
                 CertificateIssuanceException.class,
                 () -> certificateIssuer.issueSelfSigned(
                         keyPair,
-                        "SHA256withRSA"
+                        RSA_CERTIFICATE_SIGNATURE_ALGORITHM
                 )
         );
 

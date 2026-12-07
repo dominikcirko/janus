@@ -34,6 +34,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class TenantServiceTest {
 
+    private static final String BLANK_VALUE = " ";
+
     private static final UUID TEST_ORGANIZATION_ID = OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
 
     @Mock
@@ -86,14 +88,14 @@ public class TenantServiceTest {
 
     @Test
     void testWhenTenantNameBlank_thenRejectCreation() {
-        var input = TenantTestDataFactory.createInputWithName(" ");
+        var input = TenantTestDataFactory.createInputWithName(BLANK_VALUE);
 
         assertCreationRejected(TEST_ORGANIZATION_ID, input);
     }
 
     @Test
     void testWhenTenantSlugBlank_thenRejectCreation() {
-        var input = TenantTestDataFactory.createInputWithSlug(" ");
+        var input = TenantTestDataFactory.createInputWithSlug(BLANK_VALUE);
 
         assertCreationRejected(TEST_ORGANIZATION_ID, input);
     }
@@ -107,7 +109,7 @@ public class TenantServiceTest {
 
     @Test
     void testWhenTenantIssuerBlank_thenRejectCreation() {
-        var input = TenantTestDataFactory.createInputWithIssuer(" ");
+        var input = TenantTestDataFactory.createInputWithIssuer(BLANK_VALUE);
 
         assertCreationRejected(TEST_ORGANIZATION_ID, input);
     }

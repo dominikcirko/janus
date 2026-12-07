@@ -40,6 +40,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({AccessTokenAuthenticationFilterTestConfig.class, GlobalExceptionHandler.class})
 public class AccessTokenAuthenticationFilterIntegrationTest {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String BEARER_SCHEME = "Bearer";
+    private static final String INVALID_ACCESS_TOKEN_CODE = "INVALID_ACCESS_TOKEN";
+    private static final String INVALID_SIGNATURE_MESSAGE = "Invalid JWT signature";
+
     private static final String TEST_ACCESS_TOKEN = "test-access-token";
     private static final String SUCCESS_PATH = "$.success";
     private static final String ERROR_CODE_PATH = "$.error.errorCode";
@@ -57,7 +62,7 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
     void testWhenTokenVerified_thenControllerReceivesVerifiedClaims() throws Exception {
         when(accessTokenVerifierMock.verify(TEST_ACCESS_TOKEN)).thenReturn(createVerifiedAccessToken());
 
-        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_ACCESS_TOKEN))
+        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + TEST_ACCESS_TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
@@ -74,10 +79,10 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
     void testWhenAuthorizationMissing_thenReturnUnauthorizedWithBearerChallenge() throws Exception {
         mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, BEARER_SCHEME))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath(SUCCESS_PATH).value(false))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_ACCESS_TOKEN"))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INVALID_ACCESS_TOKEN_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Bearer access token is required"))
                 .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.UNAUTHORIZED.value()))
                 .andExpect(jsonPath(REQUEST_PATH).value(VERIFIED_TOKEN_ENDPOINT));
@@ -88,10 +93,10 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
     @Test
     void testWhenAuthorizationHeadersDuplicated_thenReturnUnauthorized() throws Exception {
         mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_ACCESS_TOKEN, "Bearer another-token"))
+                        .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + TEST_ACCESS_TOKEN, "Bearer another-token"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_ACCESS_TOKEN"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, BEARER_SCHEME))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INVALID_ACCESS_TOKEN_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Only one Authorization header is allowed"));
 
         verifyNoInteractions(accessTokenVerifierMock);
@@ -100,13 +105,13 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
     @Test
     void testWhenVerificationRejectsToken_thenReturnUnauthorizedWithBearerChallenge() throws Exception {
         when(accessTokenVerifierMock.verify(TEST_ACCESS_TOKEN))
-                .thenThrow(new InvalidAccessTokenException("Invalid JWT signature"));
+                .thenThrow(new InvalidAccessTokenException(INVALID_SIGNATURE_MESSAGE));
 
-        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_ACCESS_TOKEN))
+        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + TEST_ACCESS_TOKEN))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_ACCESS_TOKEN"))
-                .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Invalid JWT signature"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, BEARER_SCHEME))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INVALID_ACCESS_TOKEN_CODE))
+                .andExpect(jsonPath(ERROR_MESSAGE_PATH).value(INVALID_SIGNATURE_MESSAGE))
                 .andExpect(request().attribute(VERIFIED_ACCESS_TOKEN_ATTRIBUTE, nullValue()));
     }
 
@@ -115,7 +120,7 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
         when(accessTokenVerifierMock.verify(TEST_ACCESS_TOKEN))
                 .thenThrow(new InvalidServiceResponseException("Issuer service unavailable"));
 
-        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_ACCESS_TOKEN))
+        mockMvc.perform(get(VERIFIED_TOKEN_ENDPOINT).header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + TEST_ACCESS_TOKEN))
                 .andExpect(status().isBadGateway())
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
                 .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_SERVICE_RESPONSE"))
@@ -127,7 +132,7 @@ public class AccessTokenAuthenticationFilterIntegrationTest {
     void testWhenControllerRejectsRequest_thenUseMvcErrorHandlingAndRemoveToken() throws Exception {
         when(accessTokenVerifierMock.verify(TEST_ACCESS_TOKEN)).thenReturn(createVerifiedAccessToken());
 
-        mockMvc.perform(get(CONTROLLER_ERROR_ENDPOINT).header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_ACCESS_TOKEN))
+        mockMvc.perform(get(CONTROLLER_ERROR_ENDPOINT).header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + TEST_ACCESS_TOKEN))
                 .andExpect(status().isBadRequest())
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
                 .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_REQUEST"))

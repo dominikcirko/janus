@@ -16,6 +16,8 @@ import java.util.UUID;
 
 public final class AccessTokenTestDataFactory {
 
+    private static final String JWT_SEPARATOR = ".";
+
     public static final String TEST_KID = "test-signing-key";
     public static final UUID TEST_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     public static final UUID OTHER_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
@@ -58,12 +60,12 @@ public final class AccessTokenTestDataFactory {
 
     public static String signToken(JsonNode header, JsonNode claims, PrivateKey privateKey)
             throws GeneralSecurityException {
-        String signingInput = encodeJson(header) + "." + encodeJson(claims);
+        String signingInput = encodeJson(header) + JWT_SEPARATOR + encodeJson(claims);
         var signer = Signature.getInstance("SHA256withECDSAinP1363Format");
         signer.initSign(privateKey);
         signer.update(signingInput.getBytes(StandardCharsets.US_ASCII));
 
-        return signingInput + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(signer.sign());
+        return signingInput + JWT_SEPARATOR + Base64.getUrlEncoder().withoutPadding().encodeToString(signer.sign());
     }
 
     public static String encodeJson(JsonNode value) {

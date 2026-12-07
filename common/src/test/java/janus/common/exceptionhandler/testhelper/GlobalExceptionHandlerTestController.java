@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class GlobalExceptionHandlerTestController {
 
+    private static final String SENSITIVE_INTERNAL_MESSAGE = "Sensitive internal message";
+
     public static final String JANUS_EXCEPTION_ENDPOINT = "/test-errors/janus-exception";
     public static final String REQUEST_VALIDATION_ENDPOINT = "/test-errors/request-validation";
     public static final String TYPE_MISMATCH_ENDPOINT = "/test-errors/type-mismatch";
@@ -45,11 +47,11 @@ public class GlobalExceptionHandlerTestController {
 
     @GetMapping(NULL_POINTER_EXCEPTION_ENDPOINT)
     public void throwNullPointerException() {
-        throw new NullPointerException("Sensitive internal message");
+        throw new NullPointerException(SENSITIVE_INTERNAL_MESSAGE);
     }
 
     @GetMapping(UNEXPECTED_EXCEPTION_ENDPOINT)
     public void throwUnexpectedException() {
-        throw new IllegalStateException("Sensitive internal message");
+        throw new IllegalStateException(SENSITIVE_INTERNAL_MESSAGE);
     }
 }

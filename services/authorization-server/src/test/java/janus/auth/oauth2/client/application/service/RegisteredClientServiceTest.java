@@ -36,6 +36,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class RegisteredClientServiceTest {
 
+    private static final String EMPTY_VALUE = "";
+
     @Mock
     private RegisteredClientRepository registeredClientRepositoryMock;
     @Mock
@@ -147,7 +149,7 @@ public class RegisteredClientServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "",
+            EMPTY_VALUE,
             "ftp://client.example.com",
             "https:/client",
             "https://client example.com"
@@ -159,7 +161,7 @@ public class RegisteredClientServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "",
+            EMPTY_VALUE,
             "openid  profile",
             "openid\tprofile",
             "open\"id"

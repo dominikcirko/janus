@@ -18,6 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class RegisteredClientMapperTest {
 
+    private static final String TEST_SCOPE = "openid profile";
+    private static final String OPENID_SCOPE = "openid";
+    private static final String PROFILE_SCOPE = "profile";
+
     private static final String TEST_CLIENT_ID = "test-client-id";
     private static final String TEST_CLIENT_SECRET = "test-client-secret";
     private static final String TEST_CLIENT_SECRET_HASH = "test-client-secret-hash";
@@ -40,7 +44,7 @@ public class RegisteredClientMapperTest {
                 Set.of(ResponseType.CODE),
                 TEST_CLIENT_NAME,
                 TEST_CLIENT_URI,
-                "openid profile",
+                TEST_SCOPE,
                 TEST_DESCRIPTION
         );
 
@@ -55,7 +59,7 @@ public class RegisteredClientMapperTest {
         assertEquals(ClientStatus.ACTIVE, result.getStatus());
         assertEquals(TEST_CLIENT_SECRET_HASH, result.getClientSecretHash());
         assertEquals(input.grantTypes(), result.getGrantTypes());
-        assertEquals(Set.of("openid", "profile"), result.getScopes());
+        assertEquals(Set.of(OPENID_SCOPE, PROFILE_SCOPE), result.getScopes());
         assertEquals(input.responseTypes(), result.getResponseTypes());
         assertEquals(TEST_CLIENT_URI, result.getClientUri());
         assertEquals(TEST_DESCRIPTION, result.getDescription());
@@ -92,7 +96,7 @@ public class RegisteredClientMapperTest {
                 .authenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .clientSecretExpiresAt(TEST_CLIENT_SECRET_EXPIRES_AT)
                 .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE))
-                .scopes(Set.of("profile", "openid"))
+                .scopes(Set.of(PROFILE_SCOPE, OPENID_SCOPE))
                 .responseTypes(Set.of(ResponseType.CODE))
                 .clientUri(TEST_CLIENT_URI)
                 .description(TEST_DESCRIPTION)
@@ -112,7 +116,7 @@ public class RegisteredClientMapperTest {
         assertEquals(Set.of(ResponseType.CODE), result.responseTypes());
         assertEquals(TEST_CLIENT_NAME, result.clientName());
         assertEquals(TEST_CLIENT_URI, result.clientUri());
-        assertEquals("openid profile", result.scope());
+        assertEquals(TEST_SCOPE, result.scope());
         assertEquals(TEST_DESCRIPTION, result.description());
     }
 

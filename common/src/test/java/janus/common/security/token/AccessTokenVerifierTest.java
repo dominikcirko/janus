@@ -54,6 +54,33 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class AccessTokenVerifierTest {
 
+    private static final String TYPE_HEADER = "typ";
+    private static final String USERS_READ_SCOPE = "users:read";
+    private static final String USERS_WRITE_SCOPE = "users:write";
+    private static final String BLANK_VALUE = " ";
+    private static final String JSON_NULL = "null";
+    private static final String JSON_EMPTY_ARRAY = "[]";
+    private static final String JSON_NUMBER = "42";
+    private static final String JSON_STRING = "\"text\"";
+    private static final String ALGORITHM_HEADER = "alg";
+    private static final String KEY_ID_HEADER = "kid";
+    private static final String ISSUER_CLAIM = "iss";
+    private static final String SUBJECT_CLAIM = "sub";
+    private static final String CLIENT_ID_CLAIM = "client_id";
+    private static final String TOKEN_ID_CLAIM = "jti";
+    private static final String AUDIENCE_CLAIM = "aud";
+    private static final String ISSUED_AT_CLAIM = "iat";
+    private static final String EXPIRATION_CLAIM = "exp";
+    private static final String SCOPE_CLAIM = "scope";
+    private static final String JWT_SEPARATOR_PATTERN = "\\.";
+    private static final String JWT_SEPARATOR = ".";
+    private static final String INVALID_SIGNATURE_MESSAGE = "Invalid JWT signature";
+    private static final String OTHER_KID = "other-key";
+    private static final String OTHER_AUDIENCE = "another-api";
+    private static final String JSON_EMPTY_STRING = "\"\"";
+    private static final String JSON_BLANK_STRING = "\" \"";
+    private static final String TENANT_ID_CLAIM = "tenant_id";
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private static KeyPair signingKeyPair;
@@ -95,21 +122,21 @@ public class AccessTokenVerifierTest {
     @ParameterizedTest
     @ValueSource(strings = {"at+jwt", "application/at+jwt"})
     void testWhenSignedAccessTokenValid_thenReturnVerifiedClaims(String type) throws Exception {
-        header.put("typ", type);
+        header.put(TYPE_HEADER, type);
         trustSigningKeyAndIssuer();
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         var result = accessTokenVerifier.verify(token);
 
         assertEquals(new VerifiedAccessToken(TEST_ISSUER, TEST_SUBJECT, TEST_TENANT_ID, TEST_CLIENT_ID,
-                Set.of(TEST_AUDIENCE), Set.of("users:read", "users:write")), result);
+                Set.of(TEST_AUDIENCE), Set.of(USERS_READ_SCOPE, USERS_WRITE_SCOPE)), result);
         verify(jwksKeyProviderMock).getKey(TEST_KID);
         verify(tenantIssuerClientMock).getIssuer(TEST_TENANT_ID);
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {" ", "a", "a.b", "a.b.c.d", ".a.b", "a..b", "a.b.",
+    @ValueSource(strings = {BLANK_VALUE, "a", "a.b", "a.b.c.d", ".a.b", "a..b", "a.b.",
             "*.e30.AA", "e30.*.AA", "e30.e30.*", "ew.e30.AA", "e30.ew.AA"})
     void testWhenTokenMalformed_thenRejectBeforeExternalLookups(String token) {
         assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
@@ -118,7 +145,7 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"null", "[]", "42", "\"text\""})
+    @ValueSource(strings = {JSON_NULL, JSON_EMPTY_ARRAY, JSON_NUMBER, JSON_STRING})
     void testWhenHeaderNotObject_thenRejectToken(String json) throws Exception {
         var token = signToken(OBJECT_MAPPER.readTree(json), claims, signingKeyPair.getPrivate());
 
@@ -128,7 +155,7 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"null", "[]", "42", "\"text\""})
+    @ValueSource(strings = {JSON_NULL, JSON_EMPTY_ARRAY, JSON_NUMBER, JSON_STRING})
     void testWhenPayloadNotObject_thenRejectToken(String json) throws Exception {
         var token = signToken(header, OBJECT_MAPPER.readTree(json), signingKeyPair.getPrivate());
 
@@ -138,7 +165,7 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"typ", "alg", "kid"})
+    @ValueSource(strings = {TYPE_HEADER, ALGORITHM_HEADER, KEY_ID_HEADER})
     void testWhenRequiredHeaderMissing_thenRejectToken(String name) throws Exception {
         header.remove(name);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
@@ -160,7 +187,7 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"iss", "sub", "client_id", "jti", "aud", "iat", "exp"})
+    @ValueSource(strings = {ISSUER_CLAIM, SUBJECT_CLAIM, CLIENT_ID_CLAIM, TOKEN_ID_CLAIM, AUDIENCE_CLAIM, ISSUED_AT_CLAIM, EXPIRATION_CLAIM})
     void testWhenRequiredClaimMissing_thenRejectToken(String name) throws Exception {
         claims.remove(name);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
@@ -182,31 +209,31 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sub", "scope"})
+    @ValueSource(strings = {SUBJECT_CLAIM, SCOPE_CLAIM})
     void testWhenPayloadChangedAfterSigning_thenRejectSignature(String name) throws Exception {
         trustSigningKey();
-        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split("\\.");
+        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split(JWT_SEPARATOR_PATTERN);
         claims.put(name, "tampered");
         parts[1] = encodeJson(claims);
 
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(".", parts)));
+                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
 
-        assertEquals("Invalid JWT signature", exception.getMessage());
+        assertEquals(INVALID_SIGNATURE_MESSAGE, exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
     }
 
     @Test
     void testWhenHeaderChangedAfterSigning_thenRejectSignature() throws Exception {
-        when(jwksKeyProviderMock.getKey("other-key")).thenReturn((ECPublicKey) signingKeyPair.getPublic());
-        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split("\\.");
-        header.put("kid", "other-key");
+        when(jwksKeyProviderMock.getKey(OTHER_KID)).thenReturn((ECPublicKey) signingKeyPair.getPublic());
+        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split(JWT_SEPARATOR_PATTERN);
+        header.put(KEY_ID_HEADER, OTHER_KID);
         parts[0] = encodeJson(header);
 
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(".", parts)));
+                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
 
-        assertEquals("Invalid JWT signature", exception.getMessage());
+        assertEquals(INVALID_SIGNATURE_MESSAGE, exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
     }
 
@@ -218,7 +245,7 @@ public class AccessTokenVerifierTest {
         var exception = assertThrows(InvalidAccessTokenException.class,
                 () -> accessTokenVerifier.verify(token));
 
-        assertEquals("Invalid JWT signature", exception.getMessage());
+        assertEquals(INVALID_SIGNATURE_MESSAGE, exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
     }
 
@@ -226,11 +253,11 @@ public class AccessTokenVerifierTest {
     @ValueSource(ints = {63, 65})
     void testWhenSignatureLengthInvalid_thenRejectToken(int length) throws Exception {
         trustSigningKey();
-        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split("\\.");
+        var parts = signToken(header, claims, signingKeyPair.getPrivate()).split(JWT_SEPARATOR_PATTERN);
         parts[2] = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[length]);
 
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(".", parts)));
+                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
 
         assertEquals("ES256 signature must be 64 bytes", exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
@@ -250,17 +277,17 @@ public class AccessTokenVerifierTest {
     @Test
     void testWhenAudienceArrayIncludesApi_thenReturnAllAudiences() throws Exception {
         trustSigningKeyAndIssuer();
-        claims.putArray("aud").add("another-api").add(TEST_AUDIENCE);
+        claims.putArray(AUDIENCE_CLAIM).add(OTHER_AUDIENCE).add(TEST_AUDIENCE);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
-        assertEquals(Set.of("another-api", TEST_AUDIENCE), accessTokenVerifier.verify(token).audiences());
+        assertEquals(Set.of(OTHER_AUDIENCE, TEST_AUDIENCE), accessTokenVerifier.verify(token).audiences());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"\"another-api\"", "\"janus-api/other\"", "\"JANUS-API\"", "[\"another-api\"]"})
     void testWhenAudienceDoesNotMatchApi_thenRejectToken(String json) throws Exception {
         trustSigningKey();
-        claims.set("aud", OBJECT_MAPPER.readTree(json));
+        claims.set(AUDIENCE_CLAIM, OBJECT_MAPPER.readTree(json));
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         var exception = assertThrows(InvalidAccessTokenException.class,
@@ -271,10 +298,10 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"null", "\"\"", "\" \"", "[]", "42", "{}",
+    @ValueSource(strings = {JSON_NULL, JSON_EMPTY_STRING, JSON_BLANK_STRING, JSON_EMPTY_ARRAY, JSON_NUMBER, "{}",
             "[\"janus-api\", 42]", "[\"janus-api\", \"\"]", "[\"janus-api\", null]"})
     void testWhenAudienceMalformed_thenRejectToken(String json) throws Exception {
-        claims.set("aud", OBJECT_MAPPER.readTree(json));
+        claims.set(AUDIENCE_CLAIM, OBJECT_MAPPER.readTree(json));
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
@@ -284,10 +311,10 @@ public class AccessTokenVerifierTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {" ", "not-a-uuid"})
+    @ValueSource(strings = {BLANK_VALUE, "not-a-uuid"})
     void testWhenTenantIdInvalid_thenRejectToken(String tenantId) throws Exception {
         trustSigningKey();
-        claims.put("tenant_id", tenantId);
+        claims.put(TENANT_ID_CLAIM, tenantId);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
@@ -298,7 +325,7 @@ public class AccessTokenVerifierTest {
     @Test
     void testWhenTenantIdMissing_thenRejectToken() throws Exception {
         trustSigningKey();
-        claims.remove("tenant_id");
+        claims.remove(TENANT_ID_CLAIM);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
@@ -309,7 +336,7 @@ public class AccessTokenVerifierTest {
     @Test
     void testWhenIssuerDoesNotBelongToTokenTenant_thenRejectToken() throws Exception {
         trustSigningKey();
-        claims.put("tenant_id", OTHER_TENANT_ID.toString());
+        claims.put(TENANT_ID_CLAIM, OTHER_TENANT_ID.toString());
         when(tenantIssuerClientMock.getIssuer(OTHER_TENANT_ID)).thenReturn("https://other-tenant.example.com");
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
@@ -385,8 +412,8 @@ public class AccessTokenVerifierTest {
     @ParameterizedTest
     @ValueSource(longs = {-1, 0})
     void testWhenExpiryNotAfterIssuance_thenRejectToken(long offset) throws Exception {
-        claims.put("iat", TEST_NOW.getEpochSecond());
-        claims.put("exp", TEST_NOW.getEpochSecond() + offset);
+        claims.put(ISSUED_AT_CLAIM, TEST_NOW.getEpochSecond());
+        claims.put(EXPIRATION_CLAIM, TEST_NOW.getEpochSecond() + offset);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         var exception = assertThrows(InvalidAccessTokenException.class,
@@ -400,9 +427,9 @@ public class AccessTokenVerifierTest {
     @NullAndEmptySource
     void testWhenScopeMissingOrEmpty_thenReturnNoScopes(String scope) throws Exception {
         trustSigningKeyAndIssuer();
-        claims.remove("scope");
+        claims.remove(SCOPE_CLAIM);
         if (scope != null) {
-            claims.put("scope", scope);
+            claims.put(SCOPE_CLAIM, scope);
         }
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
@@ -412,28 +439,28 @@ public class AccessTokenVerifierTest {
     @Test
     void testWhenScopesRepeated_thenReturnDistinctScopes() throws Exception {
         trustSigningKeyAndIssuer();
-        claims.put("scope", "users:read users:write users:read");
+        claims.put(SCOPE_CLAIM, "users:read users:write users:read");
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
-        assertEquals(Set.of("users:read", "users:write"), accessTokenVerifier.verify(token).scopes());
+        assertEquals(Set.of(USERS_READ_SCOPE, USERS_WRITE_SCOPE), accessTokenVerifier.verify(token).scopes());
     }
 
     @Test
     void testWhenScopeContainsAllowedPunctuation_thenPreserveScopeName() throws Exception {
         trustSigningKeyAndIssuer();
         String scope = "!#[]~+/:%";
-        claims.put("scope", scope);
+        claims.put(SCOPE_CLAIM, scope);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         assertEquals(Set.of(scope), accessTokenVerifier.verify(token).scopes());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {" ", " users:read", "users:read ", "users:read  users:write",
+    @ValueSource(strings = {BLANK_VALUE, " users:read", "users:read ", "users:read  users:write",
             "users:\tread", "users:\nread", "users:\"read", "users:\\read", "usérs:read", "users:\u007fread"})
     void testWhenScopeNamesMalformed_thenRejectToken(String scope) throws Exception {
         trustSigningKeyAndIssuer();
-        claims.put("scope", scope);
+        claims.put(SCOPE_CLAIM, scope);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         var exception = assertThrows(InvalidAccessTokenException.class,
@@ -443,10 +470,10 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"null", "42", "[]"})
+    @ValueSource(strings = {JSON_NULL, JSON_NUMBER, JSON_EMPTY_ARRAY})
     void testWhenScopeNotString_thenRejectToken(String json) throws Exception {
         trustSigningKeyAndIssuer();
-        claims.set("scope", OBJECT_MAPPER.readTree(json));
+        claims.set(SCOPE_CLAIM, OBJECT_MAPPER.readTree(json));
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
         var exception = assertThrows(InvalidAccessTokenException.class,
@@ -465,25 +492,25 @@ public class AccessTokenVerifierTest {
     }
 
     private static Stream<Arguments> invalidHeaderClaims() {
-        var invalidTypes = Stream.of("typ", "alg", "kid")
-                .flatMap(name -> Stream.of("null", "\"\"", "\" \"", "42")
+        var invalidTypes = Stream.of(TYPE_HEADER, ALGORITHM_HEADER, KEY_ID_HEADER)
+                .flatMap(name -> Stream.of(JSON_NULL, JSON_EMPTY_STRING, JSON_BLANK_STRING, JSON_NUMBER)
                         .map(json -> Arguments.of(name, json)));
         return Stream.concat(invalidTypes, Stream.of(
-                Arguments.of("typ", "\"JWT\""),
-                Arguments.of("alg", "\"none\""),
-                Arguments.of("alg", "\"HS256\""),
-                Arguments.of("alg", "\"es256\"")));
+                Arguments.of(TYPE_HEADER, "\"JWT\""),
+                Arguments.of(ALGORITHM_HEADER, "\"none\""),
+                Arguments.of(ALGORITHM_HEADER, "\"HS256\""),
+                Arguments.of(ALGORITHM_HEADER, "\"es256\"")));
     }
 
     private static Stream<Arguments> invalidRequiredTextClaims() {
-        return Stream.of("iss", "sub", "client_id", "jti")
-                .flatMap(name -> Stream.of("null", "\"\"", "\" \"", "42")
+        return Stream.of(ISSUER_CLAIM, SUBJECT_CLAIM, CLIENT_ID_CLAIM, TOKEN_ID_CLAIM)
+                .flatMap(name -> Stream.of(JSON_NULL, JSON_EMPTY_STRING, JSON_BLANK_STRING, JSON_NUMBER)
                         .map(json -> Arguments.of(name, json)));
     }
 
     private static Stream<Arguments> invalidTimestampClaims() {
-        return Stream.of("iat", "exp", "nbf")
-                .flatMap(name -> Stream.of("null", "1.5", "\"1800000000\"", "9223372036854775808")
+        return Stream.of(ISSUED_AT_CLAIM, EXPIRATION_CLAIM, "nbf")
+                .flatMap(name -> Stream.of(JSON_NULL, "1.5", "\"1800000000\"", "9223372036854775808")
                         .map(json -> Arguments.of(name, json)));
     }
 }

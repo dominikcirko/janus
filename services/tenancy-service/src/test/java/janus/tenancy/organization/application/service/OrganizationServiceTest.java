@@ -31,6 +31,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class OrganizationServiceTest {
 
+    private static final String BLANK_VALUE = " ";
+
     @Mock
     private OrganizationRepository organizationRepositoryMock;
     @Mock
@@ -71,14 +73,14 @@ public class OrganizationServiceTest {
 
     @Test
     void testWhenOrganizationNameBlank_thenRejectCreation() {
-        var input = OrganizationTestDataFactory.createInputWithName(" ");
+        var input = OrganizationTestDataFactory.createInputWithName(BLANK_VALUE);
 
         assertCreationRejected(input);
     }
 
     @Test
     void testWhenOrganizationSlugBlank_thenRejectCreation() {
-        var input = OrganizationTestDataFactory.createInputWithSlug(" ");
+        var input = OrganizationTestDataFactory.createInputWithSlug(BLANK_VALUE);
 
         assertCreationRejected(input);
     }

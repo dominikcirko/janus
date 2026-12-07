@@ -29,6 +29,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class TokenServiceTest {
 
+    private static final String TEST_CUSTOM_CLAIM_NAME = "department";
+    private static final String TEST_CUSTOM_CLAIM_VALUE = "marketing";
+
     public static final String TEST_ISSUER = "test_issuer";
     public static final String TEST_SUBJECT = "test_subject";
     public static final String TEST_AUDIENCE = "test_audience";
@@ -68,7 +71,7 @@ public class TokenServiceTest {
                 TEST_SUBJECT,
                 TEST_AUDIENCE,
                 TEST_TOKEN_LIFETIME,
-                Map.of("department", "marketing")
+                Map.of(TEST_CUSTOM_CLAIM_NAME, TEST_CUSTOM_CLAIM_VALUE)
         );
         when(jwksServiceMock.getActivePublicSigningJwk(Algorithm.ES256))
                 .thenReturn(publicJwkMock);
@@ -102,7 +105,7 @@ public class TokenServiceTest {
         assertEquals(TEST_ISSUER, payload.get("iss").asString());
         assertEquals(TEST_SUBJECT, payload.get("sub").asString());
         assertEquals(TEST_AUDIENCE, payload.get("aud").asString());
-        assertEquals("marketing", payload.get("department").asString());
+        assertEquals(TEST_CUSTOM_CLAIM_VALUE, payload.get(TEST_CUSTOM_CLAIM_NAME).asString());
         verify(jwksServiceMock).getActivePublicSigningJwk(Algorithm.ES256);
         verify(keyStoreMock).getPrivateKey(TEST_KID);
     }

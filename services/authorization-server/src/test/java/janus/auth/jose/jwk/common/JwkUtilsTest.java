@@ -18,6 +18,8 @@ import static org.mockito.Mockito.when;
 
 public class JwkUtilsTest {
 
+    private static final String ENCODING_FAILURE_MESSAGE = "Encoding failed";
+
 
     @ParameterizedTest
     @CsvSource({
@@ -58,7 +60,7 @@ public class JwkUtilsTest {
     @Test
     void testWhenCertificateEncodingError_thenWrapException() throws CertificateEncodingException {
         var certificate = mock(X509Certificate.class);
-        var cause = new CertificateEncodingException("Encoding failed");
+        var cause = new CertificateEncodingException(ENCODING_FAILURE_MESSAGE);
         when(certificate.getEncoded()).thenThrow(cause);
         var expectedMessage = "Could not encode certificate for JWK x5c";
 
@@ -111,7 +113,7 @@ public class JwkUtilsTest {
     void testWhenCertificateEncodingErrorDuringThumbprint_thenWrapException()
             throws CertificateEncodingException {
         var certificate = mock(X509Certificate.class);
-        var cause = new CertificateEncodingException("Encoding failed");
+        var cause = new CertificateEncodingException(ENCODING_FAILURE_MESSAGE);
         when(certificate.getEncoded()).thenThrow(cause);
         var digestAlgorithm = "SHA-256";
         var expectedMessage = "Could not calculate certificate thumbprint using " + digestAlgorithm;

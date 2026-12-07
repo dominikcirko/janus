@@ -40,6 +40,7 @@ public class PublicJwkMapperTest {
 
     private static final String X5U_BASE_URL = "https://janus.example.com/x509";
     private static final String TEST_KID = "kid1";
+    private static final String EXPECTED_CERTIFICATE_URL = X5U_BASE_URL + "/" + TEST_KID + ".pem";
     private static final Set<KeyOperation> TEST_KEY_OPERATIONS = Set.of(KeyOperation.VERIFY);
     private static final byte[] CERTIFICATE_DER = "abc".getBytes(StandardCharsets.US_ASCII);
     private static final String ENCODED_CERTIFICATE = "YWJj";
@@ -83,7 +84,7 @@ public class PublicJwkMapperTest {
                 TEST_KEY_OPERATIONS,
                 Algorithm.RS256,
                 TEST_KID,
-                X5U_BASE_URL + "/" + TEST_KID + ".pem",
+                EXPECTED_CERTIFICATE_URL,
                 List.of(ENCODED_CERTIFICATE),
                 SHA_1_CERTIFICATE_THUMBPRINT,
                 SHA_256_CERTIFICATE_THUMBPRINT,
@@ -120,7 +121,7 @@ public class PublicJwkMapperTest {
                 TEST_KEY_OPERATIONS,
                 algorithm,
                 TEST_KID,
-                X5U_BASE_URL + "/" + TEST_KID + ".pem",
+                EXPECTED_CERTIFICATE_URL,
                 List.of(ENCODED_CERTIFICATE),
                 SHA_1_CERTIFICATE_THUMBPRINT,
                 SHA_256_CERTIFICATE_THUMBPRINT,

@@ -15,11 +15,13 @@ import java.util.UUID;
 
 public final class TenantMembershipTestDataFactory {
 
+    private static final String TEST_METADATA_KEY = "department";
+
     public static final UUID TEST_MEMBERSHIP_ID = UUID.fromString("48e78ffc-0659-4b86-8a6c-771ddfd9b9be");
     public static final UUID TEST_USER_ID = UUID.fromString("e047c87c-b89f-4516-91a8-991658f5aaca");
 
-    private static final Map<String, Object> TEST_METADATA = Map.of("department", "engineering");
-    private static final Map<String, Object> UPDATED_METADATA = Map.of("department", "platform");
+    private static final Map<String, Object> TEST_METADATA = Map.of(TEST_METADATA_KEY, "engineering");
+    private static final Map<String, Object> UPDATED_METADATA = Map.of(TEST_METADATA_KEY, "platform");
 
     private TenantMembershipTestDataFactory() {
     }

@@ -34,6 +34,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
 
+    private static final String BLANK_VALUE = " ";
+
     @Mock
     private UserRepository userRepositoryMock;
     @Mock
@@ -79,12 +81,12 @@ public class UserServiceTest {
 
     @Test
     void testWhenUserEmailBlank_thenRejectCreation() {
-        assertCreationRejected(UserTestDataFactory.createInputWithEmail(" "));
+        assertCreationRejected(UserTestDataFactory.createInputWithEmail(BLANK_VALUE));
     }
 
     @Test
     void testWhenUserPasswordBlank_thenRejectCreation() {
-        assertCreationRejected(UserTestDataFactory.createInputWithPassword(" "));
+        assertCreationRejected(UserTestDataFactory.createInputWithPassword(BLANK_VALUE));
     }
 
     @Test

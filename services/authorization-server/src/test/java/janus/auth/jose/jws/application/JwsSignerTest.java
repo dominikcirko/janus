@@ -37,6 +37,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class JwsSignerTest {
 
+    private static final String REQUIRED_FIELDS_MESSAGE = "Required JWS fields must not be null";
+
     @Mock
     private JwsHeader headerMock;
     @Mock
@@ -168,7 +170,7 @@ public class JwsSignerTest {
         JwsHeader header = mock(JwsHeader.class);
         PublicJwk jwk = mock(ECPublicJwk.class);
         PrivateKey privateKey = mock(PrivateKey.class);
-        var expectedMessage = "Required JWS fields must not be null";
+        var expectedMessage = REQUIRED_FIELDS_MESSAGE;
 
         return Stream.of(
             Arguments.of(null, jwk, TEST_PAYLOAD, privateKey, expectedMessage),
@@ -185,7 +187,7 @@ public class JwsSignerTest {
     @MethodSource("invalidRequiredSigningFields")
     void testWhenRequiredSigningFieldNull_thenThrow(JwsHeader header, PublicJwk jwk){
         var signer = new JwsSigner(new ObjectMapper());
-        var expectedMessage = "Required JWS fields must not be null";
+        var expectedMessage = REQUIRED_FIELDS_MESSAGE;
 
         var exception = assertThrows(
                 JwsSigningException.class,

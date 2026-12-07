@@ -35,6 +35,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({ScopeAccessTestConfig.class, MethodSecurityExceptionHandler.class, GlobalExceptionHandler.class})
 public class ScopeAccessIntegrationTest {
 
+    private static final String MEMBER_AUTHORITY = "ROLE_MEMBER";
+    private static final String USERS_READ_AUTHORITY = "SCOPE_users:read";
+    private static final String FORBIDDEN_ERROR_CODE = "FORBIDDEN";
+    private static final String USERS_READ_SCOPE_CHALLENGE = "Bearer error=\"insufficient_scope\", scope=\"users:read\"";
+    private static final String INSUFFICIENT_SCOPE_ERROR_CODE = "INSUFFICIENT_SCOPE";
+    private static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
+    private static final String USERS_WRITE_AUTHORITY = "SCOPE_users:write";
+    private static final String PASSWORDS_RESET_AUTHORITY = "SCOPE_passwords:reset";
+
     private static final UUID TEST_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID OTHER_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
@@ -54,7 +63,7 @@ public class ScopeAccessIntegrationTest {
 
     @Test
     void testWhenMemberHasReadScope_thenAllowOwnProfile() throws Exception {
-        authenticate("ROLE_MEMBER", "SCOPE_users:read");
+        authenticate(MEMBER_AUTHORITY, USERS_READ_AUTHORITY);
 
         mockMvc.perform(get(PROFILE_ENDPOINT, TEST_USER_ID))
                 .andExpect(status().isOk())
@@ -64,7 +73,7 @@ public class ScopeAccessIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "OWNER"})
     void testWhenAdministratorHasReadScope_thenAllowOtherProfile(String role) throws Exception {
-        authenticate("ROLE_" + role, "SCOPE_users:read");
+        authenticate("ROLE_" + role, USERS_READ_AUTHORITY);
 
         mockMvc.perform(get(PROFILE_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isOk())
@@ -73,28 +82,28 @@ public class ScopeAccessIntegrationTest {
 
     @Test
     void testWhenMemberHasReadScope_thenDenyOtherProfileWithoutScopeChallenge() throws Exception {
-        authenticate("ROLE_MEMBER", "SCOPE_users:read");
+        authenticate(MEMBER_AUTHORITY, USERS_READ_AUTHORITY);
 
         mockMvc.perform(get(PROFILE_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
                 .andExpect(jsonPath(SUCCESS_PATH).value(false))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("FORBIDDEN"))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(FORBIDDEN_ERROR_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Access denied"))
                 .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.FORBIDDEN.value()));
     }
 
     @Test
     void testWhenMemberLacksReadScope_thenDenyOwnProfileWithScopeChallenge() throws Exception {
-        authenticate("ROLE_MEMBER");
+        authenticate(MEMBER_AUTHORITY);
 
         mockMvc.perform(get(PROFILE_ENDPOINT, TEST_USER_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE,
-                        "Bearer error=\"insufficient_scope\", scope=\"users:read\""))
+                        USERS_READ_SCOPE_CHALLENGE))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath(SUCCESS_PATH).value(false))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INSUFFICIENT_SCOPE"))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INSUFFICIENT_SCOPE_ERROR_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Access token is missing required scope: users:read"))
                 .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.FORBIDDEN.value()))
                 .andExpect(jsonPath(REQUEST_PATH).value("/test-scopes/users/" + TEST_USER_ID));
@@ -102,40 +111,40 @@ public class ScopeAccessIntegrationTest {
 
     @Test
     void testWhenAdministratorHasOnlyWriteScope_thenDenyProfileWithReadScopeChallenge() throws Exception {
-        authenticate("ROLE_ADMIN", "SCOPE_users:write");
+        authenticate(ADMIN_AUTHORITY, USERS_WRITE_AUTHORITY);
 
         mockMvc.perform(get(PROFILE_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE,
-                        "Bearer error=\"insufficient_scope\", scope=\"users:read\""))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INSUFFICIENT_SCOPE"));
+                        USERS_READ_SCOPE_CHALLENGE))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INSUFFICIENT_SCOPE_ERROR_CODE));
     }
 
     @Test
     void testWhenAdministratorLacksResetScope_thenReturnPasswordResetScopeChallenge() throws Exception {
-        authenticate("ROLE_ADMIN", "SCOPE_users:write");
+        authenticate(ADMIN_AUTHORITY, USERS_WRITE_AUTHORITY);
 
         mockMvc.perform(post(PASSWORD_RESET_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE,
                         "Bearer error=\"insufficient_scope\", scope=\"passwords:reset\""))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("INSUFFICIENT_SCOPE"))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(INSUFFICIENT_SCOPE_ERROR_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value("Access token is missing required scope: passwords:reset"));
     }
 
     @Test
     void testWhenMemberHasResetScope_thenDenyResetWithoutScopeChallenge() throws Exception {
-        authenticate("ROLE_MEMBER", "SCOPE_passwords:reset");
+        authenticate(MEMBER_AUTHORITY, PASSWORDS_RESET_AUTHORITY);
 
         mockMvc.perform(post(PASSWORD_RESET_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
-                .andExpect(jsonPath(ERROR_CODE_PATH).value("FORBIDDEN"));
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(FORBIDDEN_ERROR_CODE));
     }
 
     @Test
     void testWhenAdministratorHasResetScope_thenAllowReset() throws Exception {
-        authenticate("ROLE_ADMIN", "SCOPE_passwords:reset");
+        authenticate(ADMIN_AUTHORITY, PASSWORDS_RESET_AUTHORITY);
 
         mockMvc.perform(post(PASSWORD_RESET_ENDPOINT, OTHER_USER_ID))
                 .andExpect(status().isOk());

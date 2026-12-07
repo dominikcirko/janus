@@ -18,6 +18,8 @@ import java.util.UUID;
 
 public final class UserTestDataFactory {
 
+    private static final String TEST_METADATA_KEY = "department";
+
     public static final UUID TEST_USER_ID = UUID.fromString("bf9ceae3-8e1a-485b-98ca-1f611f6faaf4");
     public static final String TEST_EMAIL = "user@example.com";
     public static final String TEST_PASSWORD = "test-password";
@@ -29,7 +31,7 @@ public final class UserTestDataFactory {
     private static final String TEST_GIVEN_NAME = "Test";
     private static final String TEST_FAMILY_NAME = "User";
     private static final String TEST_PICTURE_URI = "https://example.com/user.png";
-    private static final Map<String, Object> TEST_USER_METADATA = Map.of("department", "engineering");
+    private static final Map<String, Object> TEST_USER_METADATA = Map.of(TEST_METADATA_KEY, "engineering");
     private static final Map<String, Object> TEST_SYSTEM_METADATA = Map.of("source", "janus");
 
     private UserTestDataFactory() {
@@ -95,7 +97,7 @@ public final class UserTestDataFactory {
                 "Updated",
                 "Name",
                 "https://example.com/updated-user.png",
-                Map.of("department", "security")
+                Map.of(TEST_METADATA_KEY, "security")
         );
     }
 

@@ -38,14 +38,18 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 public class TenantIssuerClientIntegrationTest {
 
+    private static final String INVALID_RESPONSE_MESSAGE = "Tenant issuer response must be a JSON object";
+
     private static final String TEST_BASE_URL = "http://tenancy.example.com";
+    private static final String ISSUER_ENDPOINT_TEMPLATE = TEST_BASE_URL + "/internal/tenants/%s/issuer";
+    private static final String ISSUER_RESPONSE_TEMPLATE = "{\"issuer\":\"%s\"}";
     private static final String TEST_ISSUER_ENDPOINT =
-            TEST_BASE_URL + "/internal/tenants/" + TEST_TENANT_ID + "/issuer";
+            ISSUER_ENDPOINT_TEMPLATE.formatted(TEST_TENANT_ID);
     private static final String OTHER_ISSUER_ENDPOINT =
-            TEST_BASE_URL + "/internal/tenants/" + OTHER_TENANT_ID + "/issuer";
+            ISSUER_ENDPOINT_TEMPLATE.formatted(OTHER_TENANT_ID);
     private static final String OTHER_ISSUER = "https://other-tenant.example.com";
-    private static final String VALID_ISSUER_RESPONSE = "{\"issuer\":\"" + TEST_ISSUER + "\"}";
-    private static final String OTHER_ISSUER_RESPONSE = "{\"issuer\":\"" + OTHER_ISSUER + "\"}";
+    private static final String VALID_ISSUER_RESPONSE = ISSUER_RESPONSE_TEMPLATE.formatted(TEST_ISSUER);
+    private static final String OTHER_ISSUER_RESPONSE = ISSUER_RESPONSE_TEMPLATE.formatted(OTHER_ISSUER);
 
     private MockRestServiceServer server;
     private ConcurrentMapCache cache;
@@ -130,7 +134,7 @@ public class TenantIssuerClientIntegrationTest {
         var exception = assertThrows(InvalidServiceResponseException.class,
                 () -> tenantIssuerClient.getIssuer(TEST_TENANT_ID));
 
-        assertEquals("Tenant issuer response must be a JSON object", exception.getMessage());
+        assertEquals(INVALID_RESPONSE_MESSAGE, exception.getMessage());
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getHttpStatus());
         assertNull(cache.get(TEST_TENANT_ID.toString()));
     }
@@ -145,7 +149,7 @@ public class TenantIssuerClientIntegrationTest {
         var exception = assertThrows(InvalidServiceResponseException.class,
                 () -> tenantIssuerClient.getIssuer(TEST_TENANT_ID));
 
-        assertEquals("Tenant issuer response must be a JSON object", exception.getMessage());
+        assertEquals(INVALID_RESPONSE_MESSAGE, exception.getMessage());
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getHttpStatus());
         assertNull(cache.get(TEST_TENANT_ID.toString()));
     }
