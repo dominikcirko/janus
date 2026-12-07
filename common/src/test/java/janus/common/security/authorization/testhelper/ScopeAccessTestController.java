@@ -11,8 +11,9 @@ import java.util.UUID;
 @RestController
 public class ScopeAccessTestController {
 
-    public static final String PROFILE_ENDPOINT = "/test-scopes/users/{userId}";
-    public static final String PASSWORD_RESET_ENDPOINT = "/test-scopes/users/{userId}/password/reset";
+    public static final String PATH = "/test-scopes";
+    public static final String PROFILE_ENDPOINT = PATH + "/users/{userId}";
+    public static final String PASSWORD_RESET_ENDPOINT = PATH + "/users/{userId}/password/reset";
 
     @GetMapping(PROFILE_ENDPOINT)
     @PreAuthorize("@scopeAccess.require(authentication, 'USERS_READ') and "

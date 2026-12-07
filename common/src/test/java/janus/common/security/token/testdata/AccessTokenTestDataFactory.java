@@ -23,6 +23,8 @@ public final class AccessTokenTestDataFactory {
     public static final UUID OTHER_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     public static final String TEST_ISSUER = "https://tenant.example.com";
     public static final String TEST_SUBJECT = "00000000-0000-0000-0000-000000000003";
+    public static final UUID TEST_USER_ID = UUID.fromString(TEST_SUBJECT);
+    public static final UUID OTHER_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000004");
     public static final String TEST_CLIENT_ID = "test-client";
     public static final String TEST_AUDIENCE = "janus-api";
     public static final Instant TEST_NOW = Instant.ofEpochSecond(1_800_000_000L);
@@ -38,8 +40,11 @@ public final class AccessTokenTestDataFactory {
     }
 
     public static VerifiedAccessToken createVerifiedAccessToken(UUID tenantId) {
-        return new VerifiedAccessToken(TEST_ISSUER, TEST_SUBJECT, tenantId, TEST_CLIENT_ID,
-                Set.of(TEST_AUDIENCE), Set.of("users:read", "users:write"));
+        return createVerifiedAccessToken(tenantId, TEST_SUBJECT, Set.of("users:read", "users:write"));
+    }
+
+    public static VerifiedAccessToken createVerifiedAccessToken(UUID tenantId, String subject, Set<String> scopes) {
+        return new VerifiedAccessToken(TEST_ISSUER, subject, tenantId, TEST_CLIENT_ID, Set.of(TEST_AUDIENCE), scopes);
     }
 
     public static ObjectNode createHeader() {
