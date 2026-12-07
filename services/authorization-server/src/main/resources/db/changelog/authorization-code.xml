@@ -58,8 +58,7 @@
     </changeSet>
 
     <changeSet id="004-add-authorization-code-cleanup-index" author="dominik">
-        <createIndex tableName="authorization_code" indexName="idx_authorization_code_cleanup">
-            <column name="tenant_id"/>
+        <createIndex tableName="authorization_code" indexName="idx_authorization_code_expiry">
             <column name="expires_at"/>
             <column name="id"/>
         </createIndex>

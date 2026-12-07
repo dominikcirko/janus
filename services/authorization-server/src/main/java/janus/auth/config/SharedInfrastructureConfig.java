@@ -20,10 +20,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({TokenExchangeProperties.class, LoginThrottleProperties.class})
+@EnableConfigurationProperties({TokenExchangeProperties.class, LoginThrottleProperties.class, TokenCleanupProperties.class})
+@EnableScheduling
 @Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
 

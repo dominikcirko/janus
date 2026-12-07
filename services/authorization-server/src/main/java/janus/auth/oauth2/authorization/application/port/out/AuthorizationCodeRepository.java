@@ -10,5 +10,4 @@ public interface AuthorizationCodeRepository {
     void save(AuthorizationCodeGrant grant);
     Optional<AuthorizationCodeGrant> findByCodeHash(String codeHash);
     boolean markConsumedIfValid(String codeHash, Instant now);
-    void deleteExpired(Instant cutoff, int batchSize);
 }

@@ -42,6 +42,9 @@ janus:
     namespace: ${JANUS_CACHE_NAMESPACE}
     tenant-issuer-ttl: ${JANUS_TENANT_ISSUER_CACHE_TTL}
   oauth2:
+    cleanup:
+      interval: ${JANUS_TOKEN_CLEANUP_INTERVAL}
+      batch-size: ${JANUS_TOKEN_CLEANUP_BATCH_SIZE}
     login:
       max-attempts: ${JANUS_LOGIN_MAX_ATTEMPTS}
       attempt-window: ${JANUS_LOGIN_ATTEMPT_WINDOW}

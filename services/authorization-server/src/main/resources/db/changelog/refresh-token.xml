@@ -40,8 +40,7 @@
     </changeSet>
 
     <changeSet id="002-add-refresh-token-cleanup-index" author="dominik">
-        <createIndex tableName="refresh_token" indexName="idx_refresh_token_cleanup">
-            <column name="tenant_id"/>
+        <createIndex tableName="refresh_token" indexName="idx_refresh_token_family_tokens">
             <column name="family_id"/>
             <column name="id"/>
         </createIndex>

@@ -42,8 +42,7 @@ public class HibernateClientTenantLookup implements ClientTenantLookup, CurrentT
                                 select client.tenantId
                                 from RegisteredClientEntity client
                                 where client.clientId = :clientId
-                                """,
-                                UUID.class
+                                """, UUID.class
                         )
                         .setParameter("clientId", clientId)
                         .uniqueResultOptional();
