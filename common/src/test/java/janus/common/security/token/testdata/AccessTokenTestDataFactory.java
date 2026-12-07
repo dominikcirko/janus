@@ -34,7 +34,11 @@ public final class AccessTokenTestDataFactory {
     }
 
     public static VerifiedAccessToken createVerifiedAccessToken() {
-        return new VerifiedAccessToken(TEST_ISSUER, TEST_SUBJECT, TEST_TENANT_ID, TEST_CLIENT_ID,
+        return createVerifiedAccessToken(TEST_TENANT_ID);
+    }
+
+    public static VerifiedAccessToken createVerifiedAccessToken(UUID tenantId) {
+        return new VerifiedAccessToken(TEST_ISSUER, TEST_SUBJECT, tenantId, TEST_CLIENT_ID,
                 Set.of(TEST_AUDIENCE), Set.of("users:read", "users:write"));
     }
 
