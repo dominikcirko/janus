@@ -140,7 +140,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordMatches_thenReturnTrue() {
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(true);
@@ -173,7 +173,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordDoesNotMatchHash_thenReturnFalse() {
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(false);
@@ -187,7 +187,7 @@ public class PasswordCredentialServiceTest {
     @ValueSource(strings = {TEST_PASSWORD, BLANK_VALUE + TEST_PASSWORD + BLANK_VALUE})
     void testWhenActiveUserPasswordMatches_thenAuthenticateWithNormalizedEmailAndUnchangedPassword(String password) {
         var user = UserTestDataFactory.createActiveUser();
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(user));
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(password, TEST_PASSWORD_HASH)).thenReturn(true);
@@ -234,7 +234,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenAuthenticationPasswordDoesNotMatch_thenReturnEmpty() {
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.findByEmail(TEST_EMAIL))
                 .thenReturn(Optional.of(UserTestDataFactory.createActiveUser()));
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
@@ -279,7 +279,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenPasswordChangeValid_thenHashAndSaveNewPassword() {
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(true);
@@ -299,7 +299,7 @@ public class PasswordCredentialServiceTest {
 
     @Test
     void testWhenCurrentPasswordInvalid_thenRejectPasswordChange() {
-        var credential = UserTestDataFactory.createPasswordCredential();
+        var credential = UserTestDataFactory.createPasswordCredential(TEST_USER_ID);
         when(userRepositoryMock.existsById(TEST_USER_ID)).thenReturn(true);
         when(passwordCredentialRepositoryMock.findByUserId(TEST_USER_ID)).thenReturn(Optional.of(credential));
         when(passwordEncoderMock.matches(TEST_PASSWORD, TEST_PASSWORD_HASH)).thenReturn(false);

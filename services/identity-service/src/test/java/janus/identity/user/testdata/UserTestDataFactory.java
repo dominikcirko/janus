@@ -1,7 +1,5 @@
 package janus.identity.user.testdata;
 
-import janus.identity.user.adapter.in.web.dto.PasswordChangeRequest;
-import janus.identity.user.adapter.in.web.dto.PasswordVerificationRequest;
 import janus.identity.user.adapter.in.web.dto.UserRequest;
 import janus.identity.user.adapter.in.web.dto.UserResponse;
 import janus.identity.user.adapter.in.web.dto.UserUpdateRequest;
@@ -245,20 +243,12 @@ public final class UserTestDataFactory {
         );
     }
 
-    public static PasswordCredential createPasswordCredential() {
+    public static PasswordCredential createPasswordCredential(UUID userId) {
         return PasswordCredential.builder()
-                .userId(TEST_USER_ID)
+                .userId(userId)
                 .passwordHash(TEST_PASSWORD_HASH)
                 .passwordChangedAt(Instant.parse("2026-11-01T12:00:00Z"))
                 .mustChangePassword(true)
                 .build();
-    }
-
-    public static PasswordVerificationRequest createPasswordVerificationRequest() {
-        return new PasswordVerificationRequest(TEST_PASSWORD);
-    }
-
-    public static PasswordChangeRequest createPasswordChangeRequest() {
-        return new PasswordChangeRequest(TEST_PASSWORD, TEST_NEW_PASSWORD);
     }
 }
