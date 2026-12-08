@@ -6,40 +6,47 @@ import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.identity.user.application.mapper.UserMapper;
 import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
+import janus.identity.user.application.port.usecase.UserRegistrationUseCase;
 import janus.identity.user.application.port.usecase.model.User;
-import janus.identity.user.application.port.usecase.model.UserCreateInput;
 import janus.identity.user.application.port.usecase.model.UserOutput;
 import janus.identity.user.domain.type.UserStatus;
 import janus.identity.user.testdata.UserTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static janus.identity.user.testdata.UserTestDataFactory.TEST_EMAIL;
-import static janus.identity.user.testdata.UserTestDataFactory.TEST_PASSWORD;
 import static janus.identity.user.testdata.UserTestDataFactory.TEST_USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
 
-    private static final String BLANK_VALUE = " ";
-
     @Mock
     private UserRepository userRepositoryMock;
     @Mock
     private PasswordCredentialUseCase passwordCredentialUseCaseMock;
+    @Mock
+    private UserRegistrationUseCase userRegistrationUseCaseMock;
     @Mock
     private UserMapper userMapperMock;
     @Mock
@@ -55,53 +62,35 @@ public class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepositoryMock, passwordCredentialUseCaseMock, userMapperMock);
+        userService = new UserService(userRepositoryMock, passwordCredentialUseCaseMock,
+                userRegistrationUseCaseMock, userMapperMock);
     }
 
     @Test
-    void testWhenUserInputValid_thenSaveUserAndPasswordCredential() {
-        var input = UserTestDataFactory.createInputWithEmail(" User@Example.COM ");
-        when(userRepositoryMock.existsByEmail(TEST_EMAIL)).thenReturn(false);
-        when(userMapperMock.toUser(input, TEST_EMAIL)).thenReturn(mappedUserMock);
-        when(userRepositoryMock.save(mappedUserMock)).thenReturn(savedUserMock);
-        when(savedUserMock.getId()).thenReturn(TEST_USER_ID);
-        when(userMapperMock.toOutput(savedUserMock)).thenReturn(outputMock);
+    void testWhenUserInputValid_thenDelegateToRegistration() {
+        var input = UserTestDataFactory.createValidInput();
+        when(userRegistrationUseCaseMock.registerUser(same(input))).thenReturn(outputMock);
 
         var result = userService.createUser(input);
 
         assertSame(outputMock, result);
-        verify(passwordCredentialUseCaseMock)
-                .createPasswordCredential(TEST_USER_ID, TEST_PASSWORD, false);
+        verify(userRegistrationUseCaseMock).registerUser(same(input));
+        verifyNoMoreInteractions(userRegistrationUseCaseMock);
+        verifyNoInteractions(userRepositoryMock, passwordCredentialUseCaseMock, userMapperMock);
     }
 
-    @Test
-    void testWhenUserInputNull_thenRejectCreation() {
-        assertCreationRejected(null);
-    }
-
-    @Test
-    void testWhenUserEmailBlank_thenRejectCreation() {
-        assertCreationRejected(UserTestDataFactory.createInputWithEmail(BLANK_VALUE));
-    }
-
-    @Test
-    void testWhenUserPasswordBlank_thenRejectCreation() {
-        assertCreationRejected(UserTestDataFactory.createInputWithPassword(BLANK_VALUE));
-    }
-
-    @Test
-    void testWhenUserMetadataNull_thenRejectCreation() {
-        assertCreationRejected(UserTestDataFactory.createInputWithMetadata(null));
-    }
-
-    @Test
-    void testWhenUserEmailAlreadyExists_thenRejectCreation() {
+    @ParameterizedTest
+    @MethodSource("registrationFailures")
+    void testWhenRegistrationFails_thenPropagateFailureWithoutOtherWrites(RuntimeException failure) {
         var input = UserTestDataFactory.createValidInput();
-        when(userRepositoryMock.existsByEmail(TEST_EMAIL)).thenReturn(true);
+        when(userRegistrationUseCaseMock.registerUser(same(input))).thenThrow(failure);
 
-        assertThrows(ResourceAlreadyExistsException.class, () -> userService.createUser(input));
+        var exception = assertThrows(RuntimeException.class, () -> userService.createUser(input));
 
-        verifyNoInteractions(userMapperMock, passwordCredentialUseCaseMock);
+        assertSame(failure, exception);
+        verify(userRegistrationUseCaseMock).registerUser(same(input));
+        verifyNoMoreInteractions(userRegistrationUseCaseMock);
+        verifyNoInteractions(userRepositoryMock, userMapperMock, passwordCredentialUseCaseMock);
     }
 
     @Test
@@ -134,6 +123,15 @@ public class UserServiceTest {
     }
 
     @Test
+    void testWhenNoUsersExist_thenReturnEmptyList() {
+        when(userRepositoryMock.findAll()).thenReturn(List.of());
+
+        assertEquals(List.of(), userService.getUsers());
+
+        verifyNoInteractions(userMapperMock);
+    }
+
+    @Test
     void testWhenUserUpdateValid_thenSaveUpdatedUser() {
         var input = UserTestDataFactory.createValidUpdateInput();
         when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
@@ -151,6 +149,18 @@ public class UserServiceTest {
         assertThrows(InvalidRequestException.class, () -> userService.updateUser(TEST_USER_ID, null));
 
         verifyNoInteractions(userRepositoryMock, userMapperMock);
+    }
+
+    @Test
+    void testWhenUpdatedUserMissing_thenRejectWithoutMappingOrSaving() {
+        var input = UserTestDataFactory.createValidUpdateInput();
+        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> userService.updateUser(TEST_USER_ID, input));
+
+        verify(userRepositoryMock).findById(TEST_USER_ID);
+        verifyNoMoreInteractions(userRepositoryMock);
+        verifyNoInteractions(userMapperMock);
     }
 
     @Test
@@ -182,17 +192,55 @@ public class UserServiceTest {
     }
 
     @Test
+    void testWhenStatusChangedForMissingUser_thenRejectWithoutMappingOrSaving() {
+        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> userService.changeUserStatus(TEST_USER_ID, UserStatus.SUSPENDED));
+
+        verify(userRepositoryMock).findById(TEST_USER_ID);
+        verifyNoMoreInteractions(userRepositoryMock);
+        verifyNoInteractions(userMapperMock);
+    }
+
+    @Test
     void testWhenUserExists_thenDeleteUserAndPasswordCredential() {
         when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
 
         userService.deleteUser(TEST_USER_ID);
 
-        verify(passwordCredentialUseCaseMock).deletePasswordCredential(TEST_USER_ID);
-        verify(userRepositoryMock).deleteById(TEST_USER_ID);
+        var order = inOrder(userRepositoryMock, passwordCredentialUseCaseMock);
+        order.verify(userRepositoryMock).findById(TEST_USER_ID);
+        order.verify(passwordCredentialUseCaseMock).deletePasswordCredential(TEST_USER_ID);
+        order.verify(userRepositoryMock).deleteById(TEST_USER_ID);
     }
 
-    private void assertCreationRejected(UserCreateInput input) {
-        assertThrows(InvalidRequestException.class, () -> userService.createUser(input));
-        verifyNoInteractions(userRepositoryMock, passwordCredentialUseCaseMock, userMapperMock);
+    @Test
+    void testWhenDeletedUserMissing_thenDoNotDeleteUserOrCredential() {
+        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> userService.deleteUser(TEST_USER_ID));
+
+        verify(userRepositoryMock).findById(TEST_USER_ID);
+        verifyNoMoreInteractions(userRepositoryMock);
+        verifyNoInteractions(passwordCredentialUseCaseMock);
+    }
+
+    @Test
+    void testWhenCredentialDeletionFails_thenDoNotDeleteUser() {
+        var failure = new DataAccessResourceFailureException("Credential deletion failed");
+        when(userRepositoryMock.findById(TEST_USER_ID)).thenReturn(Optional.of(userMock));
+        doThrow(failure).when(passwordCredentialUseCaseMock).deletePasswordCredential(TEST_USER_ID);
+
+        var exception = assertThrows(DataAccessResourceFailureException.class,
+                () -> userService.deleteUser(TEST_USER_ID));
+
+        assertSame(failure, exception);
+        verify(userRepositoryMock, never()).deleteById(TEST_USER_ID);
+    }
+
+    private static Stream<RuntimeException> registrationFailures() {
+        return Stream.of(new InvalidRequestException("User input must not be null"),
+                new ResourceAlreadyExistsException("User", "email", TEST_EMAIL));
     }
 }
