@@ -129,8 +129,12 @@ public final class UserTestDataFactory {
     }
 
     public static User createActiveUser() {
+        return createActiveUser(TEST_USER_ID);
+    }
+
+    public static User createActiveUser(UUID userId) {
         return User.builder()
-                .id(TEST_USER_ID)
+                .id(userId)
                 .status(UserStatus.ACTIVE)
                 .email(TEST_EMAIL)
                 .emailVerified(true)
@@ -144,7 +148,11 @@ public final class UserTestDataFactory {
     }
 
     public static UserOutput createActiveOutput() {
-        var user = createActiveUser();
+        return createActiveOutput(TEST_USER_ID);
+    }
+
+    public static UserOutput createActiveOutput(UUID userId) {
+        var user = createActiveUser(userId);
 
         return new UserOutput(
                 user.getId(),
