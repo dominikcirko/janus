@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static janus.common.exceptionhandler.testhelper.GlobalExceptionHandlerTestController.JANUS_EXCEPTION_ENDPOINT;
@@ -14,13 +17,17 @@ import static janus.common.exceptionhandler.testhelper.GlobalExceptionHandlerTes
 import static janus.common.exceptionhandler.testhelper.GlobalExceptionHandlerTestController.REQUEST_VALIDATION_ENDPOINT;
 import static janus.common.exceptionhandler.testhelper.GlobalExceptionHandlerTestController.TYPE_MISMATCH_ENDPOINT;
 import static janus.common.exceptionhandler.testhelper.GlobalExceptionHandlerTestController.UNEXPECTED_EXCEPTION_ENDPOINT;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(GlobalExceptionHandlerTestController.class)
 @Import(GlobalExceptionHandler.class)
+@TestPropertySource(properties = "app.debug=false")
 public class GlobalExceptionHandlerTest {
 
     private static final String SUCCESS_PATH = "$.success";
@@ -102,6 +109,36 @@ public class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(TYPE_MISMATCH_ERROR_CODE))
                 .andExpect(jsonPath(ERROR_MESSAGE_PATH).value(TYPE_MISMATCH_ERROR_MESSAGE));
+    }
+
+    @Test
+    void testWhenRequestMethodUnsupported_thenPreserveStatusAndAllowedMethods() throws Exception {
+        mockMvc.perform(get(REQUEST_VALIDATION_ENDPOINT))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string(HttpHeaders.ALLOW, HttpMethod.POST.name()))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath(SUCCESS_PATH).value(false))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(HttpStatus.METHOD_NOT_ALLOWED.name()))
+                .andExpect(jsonPath(ERROR_MESSAGE_PATH).value(HttpStatus.METHOD_NOT_ALLOWED.getReasonPhrase()))
+                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.METHOD_NOT_ALLOWED.value()))
+                .andExpect(jsonPath(REQUEST_PATH).value(REQUEST_VALIDATION_ENDPOINT))
+                .andExpect(jsonPath(DEBUG_MESSAGE_PATH).doesNotExist());
+    }
+
+    @Test
+    void testWhenContentTypeUnsupported_thenPreserveStatusAndSupportedMediaTypes() throws Exception {
+        mockMvc.perform(post(REQUEST_VALIDATION_ENDPOINT)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content(BLANK_NAME_REQUEST))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(header().string(HttpHeaders.ACCEPT, containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath(SUCCESS_PATH).value(false))
+                .andExpect(jsonPath(ERROR_CODE_PATH).value(HttpStatus.UNSUPPORTED_MEDIA_TYPE.name()))
+                .andExpect(jsonPath(ERROR_MESSAGE_PATH).value(HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase()))
+                .andExpect(jsonPath(ERROR_STATUS_CODE_PATH).value(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value()))
+                .andExpect(jsonPath(REQUEST_PATH).value(REQUEST_VALIDATION_ENDPOINT))
+                .andExpect(jsonPath(DEBUG_MESSAGE_PATH).doesNotExist());
     }
 
     @Test

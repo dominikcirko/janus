@@ -8,6 +8,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -91,6 +94,25 @@ public class GlobalExceptionHandler {
         ApiResponse<Void> response = ApiResponse.error(errorDetails, request.getRequestURI());
 
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler({HttpRequestMethodNotSupportedException.class, HttpMediaTypeNotSupportedException.class})
+    public ResponseEntity<ApiResponse<Void>> handleUnsupportedRequest(
+            ErrorResponse ex,
+            HttpServletRequest request) {
+        log.warn("Unsupported HTTP request: {}", ex.getBody().getDetail());
+
+        var status = HttpStatus.valueOf(ex.getStatusCode().value());
+        var errorDetails = ErrorDetails.builder()
+                .errorCode(status.name())
+                .message(status.getReasonPhrase())
+                .statusCode(status.value())
+                .debugMessage(debugMode ? ex.toString() : null)
+                .build();
+
+        ApiResponse<Void> response = ApiResponse.error(errorDetails, request.getRequestURI());
+
+        return new ResponseEntity<>(response, ex.getHeaders(), status);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
