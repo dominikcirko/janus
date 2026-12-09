@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.util.List;
 import java.util.Map;
@@ -41,12 +42,14 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class TenantServiceTest {
 
     private static final String BLANK_VALUE = " ";
+    private static final String ISSUER = "https://issuer.example.test/tenants/production";
 
     private static final UUID TEST_ORGANIZATION_ID = OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
 
@@ -203,6 +206,40 @@ public class TenantServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> tenantService.getTenant(TEST_TENANT_ID));
 
         verifyNoInteractions(tenantMapperMock);
+    }
+
+    @Test
+    void testWhenIssuerExists_thenReturnProjectionWithoutLoadingTenant() {
+        when(tenantRepositoryMock.findIssuerById(TEST_TENANT_ID)).thenReturn(Optional.of(ISSUER));
+
+        assertEquals(ISSUER, tenantService.getIssuer(TEST_TENANT_ID));
+
+        verify(tenantRepositoryMock).findIssuerById(TEST_TENANT_ID);
+        verifyNoMoreInteractions(tenantRepositoryMock);
+        verifyNoInteractions(tenantMapperMock, tenantMembershipRepositoryMock, organizationRepositoryMock,
+                organizationAccessMock, tenantAccessMock, issuerCacheInvalidatorMock);
+    }
+
+    @Test
+    void testWhenIssuerProjectionMissing_thenRejectIssuerLookup() {
+        when(tenantRepositoryMock.findIssuerById(TEST_TENANT_ID)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> tenantService.getIssuer(TEST_TENANT_ID));
+
+        verifyNoInteractions(tenantMapperMock, tenantMembershipRepositoryMock, organizationRepositoryMock,
+                organizationAccessMock, tenantAccessMock, issuerCacheInvalidatorMock);
+    }
+
+    @Test
+    void testWhenIssuerProjectionLookupFails_thenPropagateFailure() {
+        var failure = new DataAccessResourceFailureException("Issuer storage is unavailable");
+        when(tenantRepositoryMock.findIssuerById(TEST_TENANT_ID)).thenThrow(failure);
+
+        assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
+                () -> tenantService.getIssuer(TEST_TENANT_ID)));
+
+        verifyNoInteractions(tenantMapperMock, tenantMembershipRepositoryMock, organizationRepositoryMock,
+                organizationAccessMock, tenantAccessMock, issuerCacheInvalidatorMock);
     }
 
     @Test
