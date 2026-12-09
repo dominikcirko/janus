@@ -37,6 +37,7 @@ import static org.mockito.Mockito.when;
 public class RegisteredClientServiceTest {
 
     private static final String EMPTY_VALUE = "";
+    private static final int CLIENT_SECRET_SIZE_BYTES = 32;
 
     @Mock
     private RegisteredClientRepository registeredClientRepositoryMock;
@@ -85,7 +86,7 @@ public class RegisteredClientServiceTest {
                 same(savedClientMock),
                 eq(clientSecretCaptor.getValue())
         );
-        assertEquals(32,
+        assertEquals(CLIENT_SECRET_SIZE_BYTES,
                 Base64.getUrlDecoder().decode(clientSecretCaptor.getValue()).length);
         assertSame(outputMock, result);
     }
