@@ -1,6 +1,8 @@
 package janus.tenancy.organization.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.filters.AccessTokenAuthenticationFilter;
+import janus.common.security.token.VerifiedAccessToken;
 import janus.tenancy.organization.adapter.in.web.mapper.OrganizationWebMapper;
 import janus.tenancy.organization.application.port.usecase.OrganizationUseCase;
 import janus.tenancy.organization.domain.type.OrganizationStatus;
@@ -15,7 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_USER_ID;
 import static janus.tenancy.organization.testdata.OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -68,15 +72,18 @@ public class OrganizationControllerTest {
 
     @Test
     void testWhenOrganizationRequestValid_thenCreateOrganization() throws Exception {
+        var verifiedToken = mock(VerifiedAccessToken.class);
+        when(verifiedToken.subject()).thenReturn(TEST_USER_ID.toString());
         var request = OrganizationTestDataFactory.createValidRequest();
         var input = OrganizationTestDataFactory.createValidInput();
         var output = OrganizationTestDataFactory.createActiveOutput();
         var response = OrganizationTestDataFactory.createActiveResponse();
         when(organizationWebMapperMock.toCreateInput(request)).thenReturn(input);
-        when(organizationUseCaseMock.createOrganization(input)).thenReturn(output);
+        when(organizationUseCaseMock.createOrganization(input, TEST_USER_ID)).thenReturn(output);
         when(organizationWebMapperMock.toResponse(output)).thenReturn(response);
 
         mockMvc.perform(post(ORGANIZATIONS_ENDPOINT)
+                        .requestAttr(AccessTokenAuthenticationFilter.VERIFIED_ACCESS_TOKEN_ATTRIBUTE, verifiedToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_ORGANIZATION_REQUEST))
                 .andExpect(status().isCreated())

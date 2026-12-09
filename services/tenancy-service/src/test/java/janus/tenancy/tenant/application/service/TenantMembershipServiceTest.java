@@ -1,18 +1,22 @@
 package janus.tenancy.tenant.application.service;
 
+import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.common.tenancy.TenantRole;
+import janus.tenancy.organization.application.port.out.OrganizationCreationPermissionRepository;
+import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory;
-import janus.tenancy.tenant.testdata.TenantTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +33,8 @@ import static janus.tenancy.tenant.testdata.TenantTestDataFactory.TEST_TENANT_ID
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -36,10 +42,21 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class TenantMembershipServiceTest {
 
+    private static final long LAST_OWNER_COUNT = 1L;
+    private static final long MULTIPLE_OWNER_COUNT = 2L;
+
     @Mock
     private TenantMembershipRepository tenantMembershipRepositoryMock;
     @Mock
     private TenantRepository tenantRepositoryMock;
+    @Mock
+    private OrganizationMembershipRepository organizationMembershipRepositoryMock;
+    @Mock
+    private OrganizationCreationPermissionRepository creationPermissionRepositoryMock;
+    @Mock
+    private TenantAccess tenantAccessMock;
+    @Mock
+    private Tenant tenantMock;
     @Mock
     private TenantMembershipMapper tenantMembershipMapperMock;
     @Mock
@@ -58,6 +75,9 @@ public class TenantMembershipServiceTest {
         tenantMembershipService = new TenantMembershipService(
                 tenantMembershipRepositoryMock,
                 tenantRepositoryMock,
+                organizationMembershipRepositoryMock,
+                creationPermissionRepositoryMock,
+                tenantAccessMock,
                 tenantMembershipMapperMock
         );
     }
@@ -65,7 +85,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenTenantMembershipInputValid_thenSaveMembership() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(true);
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
         when(tenantMembershipMapperMock.toTenantMembership(TEST_TENANT_ID, input))
                 .thenReturn(mappedTenantMembershipMock);
         when(tenantMembershipRepositoryMock.save(mappedTenantMembershipMock))
@@ -111,7 +131,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenTenantDoesNotExist_thenRejectCreation() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(false);
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -124,7 +144,7 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenUserAlreadyBelongsToTenant_thenRejectCreation() {
         var input = TenantMembershipTestDataFactory.createValidInput();
-        when(tenantRepositoryMock.existsById(TEST_TENANT_ID)).thenReturn(true);
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
         when(tenantMembershipRepositoryMock.existsByTenantIdAndUserId(TEST_TENANT_ID, TEST_USER_ID))
                 .thenReturn(true);
 
@@ -180,6 +200,8 @@ public class TenantMembershipServiceTest {
     @Test
     void testWhenTenantMembershipUpdateValid_thenSaveUpdatedMembership() {
         var input = TenantMembershipTestDataFactory.createValidUpdateInput();
+        stubExistingMembership();
+        when(tenantMembershipMock.getRole()).thenReturn(TenantRole.MEMBER);
         when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(tenantMembershipMock));
         when(tenantMembershipMapperMock.toUpdatedTenantMembership(tenantMembershipMock, input))
@@ -214,6 +236,8 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipStatusValid_thenSaveChangedStatus() {
+        stubExistingMembership();
+        when(tenantMembershipMock.getRole()).thenReturn(TenantRole.MEMBER);
         when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(tenantMembershipMock));
         when(tenantMembershipMapperMock.withUpdatedStatus(tenantMembershipMock, TenantMembershipStatus.SUSPENDED))
@@ -242,12 +266,76 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipExists_thenDeleteMembership() {
+        stubExistingMembership();
+        when(tenantMembershipMock.getRole()).thenReturn(TenantRole.MEMBER);
         when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(tenantMembershipMock));
 
         tenantMembershipService.deleteTenantMembership(TEST_MEMBERSHIP_ID);
 
+        var deletionOrder = inOrder(tenantRepositoryMock, tenantAccessMock, tenantMembershipRepositoryMock);
+        deletionOrder.verify(tenantRepositoryMock).findByIdForUpdate(TEST_TENANT_ID);
+        deletionOrder.verify(tenantAccessMock).requireMemberManagement(
+                TEST_TENANT_ID, TenantRole.MEMBER, TenantRole.MEMBER);
+        deletionOrder.verify(tenantMembershipRepositoryMock).deleteById(TEST_MEMBERSHIP_ID);
+    }
+
+    @Test
+    void testWhenLastActiveOwnerDeleted_thenRejectDeletion() {
+        stubActiveOwnerMembership(LAST_OWNER_COUNT);
+
+        assertThrows(ForbiddenException.class,
+                () -> tenantMembershipService.deleteTenantMembership(TEST_MEMBERSHIP_ID));
+
+        verify(tenantMembershipRepositoryMock, never()).deleteById(TEST_MEMBERSHIP_ID);
+        verifyNoInteractions(tenantMembershipMapperMock);
+    }
+
+    @Test
+    void testWhenLastActiveOwnerDemoted_thenRejectUpdate() {
+        stubActiveOwnerMembership(LAST_OWNER_COUNT);
+        var input = TenantMembershipTestDataFactory.createValidUpdateInput();
+
+        assertThrows(ForbiddenException.class,
+                () -> tenantMembershipService.updateTenantMembership(TEST_MEMBERSHIP_ID, input));
+
+        verifyNoInteractions(tenantMembershipMapperMock);
+    }
+
+    @Test
+    void testWhenLastActiveOwnerSuspended_thenRejectStatusChange() {
+        stubActiveOwnerMembership(LAST_OWNER_COUNT);
+
+        assertThrows(ForbiddenException.class, () -> tenantMembershipService.changeTenantMembershipStatus(
+                TEST_MEMBERSHIP_ID, TenantMembershipStatus.SUSPENDED));
+
+        verifyNoInteractions(tenantMembershipMapperMock);
+    }
+
+    @Test
+    void testWhenAnotherActiveOwnerRemains_thenDeleteOwnerMembership() {
+        stubActiveOwnerMembership(MULTIPLE_OWNER_COUNT);
+
+        tenantMembershipService.deleteTenantMembership(TEST_MEMBERSHIP_ID);
+
         verify(tenantMembershipRepositoryMock).deleteById(TEST_MEMBERSHIP_ID);
+    }
+
+    private void stubExistingMembership() {
+        when(tenantMembershipRepositoryMock.findTenantIdById(TEST_MEMBERSHIP_ID))
+                .thenReturn(Optional.of(TEST_TENANT_ID));
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
+    }
+
+    private void stubActiveOwnerMembership(long ownerCount) {
+        stubExistingMembership();
+        when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
+                .thenReturn(Optional.of(tenantMembershipMock));
+        when(tenantMembershipMock.isActive()).thenReturn(true);
+        when(tenantMembershipMock.getRole()).thenReturn(TenantRole.OWNER);
+        when(tenantMembershipMock.getTenantId()).thenReturn(TEST_TENANT_ID);
+        when(tenantMembershipRepositoryMock.countByTenantIdAndRoleAndStatus(
+                TEST_TENANT_ID, TenantRole.OWNER, TenantMembershipStatus.ACTIVE)).thenReturn(ownerCount);
     }
 
     private void assertCreationRejected(UUID tenantId, TenantMembershipCreateInput input) {

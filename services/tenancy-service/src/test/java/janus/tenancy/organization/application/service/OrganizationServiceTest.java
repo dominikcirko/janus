@@ -1,29 +1,38 @@
 package janus.tenancy.organization.application.service;
 
+import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.organization.application.mapper.OrganizationMapper;
+import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
 import janus.tenancy.organization.application.port.usecase.model.Organization;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationCreateInput;
+import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationOutput;
+import janus.tenancy.organization.domain.type.OrganizationRole;
 import janus.tenancy.organization.domain.type.OrganizationStatus;
 import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
 
+import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_USER_ID;
 import static janus.tenancy.organization.testdata.OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -35,6 +44,10 @@ public class OrganizationServiceTest {
 
     @Mock
     private OrganizationRepository organizationRepositoryMock;
+    @Mock
+    private OrganizationMembershipRepository organizationMembershipRepositoryMock;
+    @Mock
+    private OrganizationAccess organizationAccessMock;
     @Mock
     private OrganizationMapper organizationMapperMock;
     @Mock
@@ -50,7 +63,8 @@ public class OrganizationServiceTest {
 
     @BeforeEach
     void setUp() {
-        organizationService = new OrganizationService(organizationRepositoryMock, organizationMapperMock);
+        organizationService = new OrganizationService(organizationRepositoryMock,
+                organizationMembershipRepositoryMock, organizationAccessMock, organizationMapperMock);
     }
 
     @Test
@@ -59,11 +73,20 @@ public class OrganizationServiceTest {
         when(organizationRepositoryMock.existsBySlug(input.slug())).thenReturn(false);
         when(organizationMapperMock.toOrganization(same(input))).thenReturn(mappedOrganizationMock);
         when(organizationRepositoryMock.save(mappedOrganizationMock)).thenReturn(savedOrganizationMock);
+        when(savedOrganizationMock.getId()).thenReturn(TEST_ORGANIZATION_ID);
         when(organizationMapperMock.toOutput(savedOrganizationMock)).thenReturn(outputMock);
 
-        var result = organizationService.createOrganization(input);
+        var result = organizationService.createOrganization(input, TEST_USER_ID);
 
         assertSame(outputMock, result);
+        var membershipCaptor = ArgumentCaptor.forClass(OrganizationMembership.class);
+        var creationOrder = inOrder(organizationRepositoryMock, organizationMembershipRepositoryMock);
+        creationOrder.verify(organizationRepositoryMock).save(mappedOrganizationMock);
+        creationOrder.verify(organizationMembershipRepositoryMock).save(membershipCaptor.capture());
+        var ownerMembership = membershipCaptor.getValue();
+        assertEquals(TEST_ORGANIZATION_ID, ownerMembership.getOrganizationId());
+        assertEquals(TEST_USER_ID, ownerMembership.getUserId());
+        assertEquals(OrganizationRole.OWNER, ownerMembership.getRole());
     }
 
     @Test
@@ -92,7 +115,7 @@ public class OrganizationServiceTest {
 
         assertThrows(
                 ResourceAlreadyExistsException.class,
-                () -> organizationService.createOrganization(input)
+                () -> organizationService.createOrganization(input, TEST_USER_ID)
         );
 
         verifyNoInteractions(organizationMapperMock);
@@ -122,8 +145,10 @@ public class OrganizationServiceTest {
     }
 
     @Test
-    void testWhenOrganizationsExist_thenReturnOrganizations() {
-        when(organizationRepositoryMock.findAll()).thenReturn(List.of(organizationMock));
+    void testWhenOrganizationsExist_thenReturnCurrentUsersOrganizations() {
+        when(organizationAccessMock.currentUserId()).thenReturn(TEST_USER_ID);
+        when(organizationRepositoryMock.findAllByMemberUserId(TEST_USER_ID))
+                .thenReturn(List.of(organizationMock));
         when(organizationMapperMock.toOutput(organizationMock)).thenReturn(outputMock);
 
         var result = organizationService.getOrganizations();
@@ -192,16 +217,40 @@ public class OrganizationServiceTest {
 
     @Test
     void testWhenOrganizationExists_thenDeleteOrganization() {
-        when(organizationRepositoryMock.findById(TEST_ORGANIZATION_ID))
+        when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(organizationMock));
 
         organizationService.deleteOrganization(TEST_ORGANIZATION_ID);
 
-        verify(organizationRepositoryMock).deleteById(TEST_ORGANIZATION_ID);
+        var deletionOrder = inOrder(organizationRepositoryMock, organizationAccessMock);
+        deletionOrder.verify(organizationRepositoryMock).findByIdForUpdate(TEST_ORGANIZATION_ID);
+        deletionOrder.verify(organizationAccessMock).requireOwner(TEST_ORGANIZATION_ID);
+        deletionOrder.verify(organizationRepositoryMock).deleteById(TEST_ORGANIZATION_ID);
+    }
+
+    @Test
+    void testWhenCreatorUserIdNull_thenRejectCreation() {
+        var input = OrganizationTestDataFactory.createValidInput();
+
+        assertThrows(InvalidRequestException.class, () -> organizationService.createOrganization(input, null));
+
+        verifyNoInteractions(organizationRepositoryMock, organizationMembershipRepositoryMock,
+                organizationMapperMock);
+    }
+
+    @Test
+    void testWhenCallerIsNotOwner_thenRejectDeletion() {
+        when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
+                .thenReturn(Optional.of(organizationMock));
+        doThrow(ForbiddenException.class).when(organizationAccessMock).requireOwner(TEST_ORGANIZATION_ID);
+
+        assertThrows(ForbiddenException.class, () -> organizationService.deleteOrganization(TEST_ORGANIZATION_ID));
+
+        verify(organizationRepositoryMock, never()).deleteById(TEST_ORGANIZATION_ID);
     }
 
     private void assertCreationRejected(OrganizationCreateInput input) {
-        assertThrows(InvalidRequestException.class, () -> organizationService.createOrganization(input));
+        assertThrows(InvalidRequestException.class, () -> organizationService.createOrganization(input, TEST_USER_ID));
         verifyNoInteractions(organizationRepositoryMock, organizationMapperMock);
     }
 }

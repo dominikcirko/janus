@@ -1,32 +1,44 @@
 package janus.tenancy.tenant.application.service;
 
+import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.common.tenancy.TenantRole;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
+import janus.tenancy.organization.application.service.OrganizationAccess;
 import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import janus.tenancy.tenant.application.mapper.TenantMapper;
-import janus.tenancy.tenant.application.port.out.TenantRepository;
 import janus.tenancy.tenant.application.port.out.TenantIssuerCacheInvalidator;
+import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
+import janus.tenancy.tenant.application.port.out.TenantRepository;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantCreateInput;
+import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantOutput;
+import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.tenancy.tenant.domain.type.TenantStatus;
 import janus.tenancy.tenant.testdata.TenantTestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory.TEST_USER_ID;
 import static janus.tenancy.tenant.testdata.TenantTestDataFactory.TEST_TENANT_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -42,6 +54,12 @@ public class TenantServiceTest {
     private TenantRepository tenantRepositoryMock;
     @Mock
     private OrganizationRepository organizationRepositoryMock;
+    @Mock
+    private OrganizationAccess organizationAccessMock;
+    @Mock
+    private TenantMembershipRepository tenantMembershipRepositoryMock;
+    @Mock
+    private TenantAccess tenantAccessMock;
     @Mock
     private TenantMapper tenantMapperMock;
     @Mock
@@ -59,8 +77,8 @@ public class TenantServiceTest {
 
     @BeforeEach
     void setUp() {
-        tenantService = new TenantService(tenantRepositoryMock, organizationRepositoryMock, tenantMapperMock,
-                issuerCacheInvalidatorMock);
+        tenantService = new TenantService(tenantRepositoryMock, organizationRepositoryMock, organizationAccessMock,
+                tenantMembershipRepositoryMock, tenantAccessMock, tenantMapperMock, issuerCacheInvalidatorMock);
     }
 
     @Test
@@ -69,11 +87,23 @@ public class TenantServiceTest {
         when(organizationRepositoryMock.existsById(TEST_ORGANIZATION_ID)).thenReturn(true);
         when(tenantMapperMock.toTenant(TEST_ORGANIZATION_ID, input)).thenReturn(mappedTenantMock);
         when(tenantRepositoryMock.save(mappedTenantMock)).thenReturn(savedTenantMock);
+        when(savedTenantMock.getId()).thenReturn(TEST_TENANT_ID);
+        when(organizationAccessMock.currentUserId()).thenReturn(TEST_USER_ID);
         when(tenantMapperMock.toOutput(savedTenantMock)).thenReturn(outputMock);
 
         var result = tenantService.createTenant(TEST_ORGANIZATION_ID, input);
 
         assertSame(outputMock, result);
+        var membershipCaptor = ArgumentCaptor.forClass(TenantMembership.class);
+        var creationOrder = inOrder(tenantRepositoryMock, tenantMembershipRepositoryMock);
+        creationOrder.verify(tenantRepositoryMock).save(mappedTenantMock);
+        creationOrder.verify(tenantMembershipRepositoryMock).save(membershipCaptor.capture());
+        var ownerMembership = membershipCaptor.getValue();
+        assertEquals(TEST_TENANT_ID, ownerMembership.getTenantId());
+        assertEquals(TEST_USER_ID, ownerMembership.getUserId());
+        assertEquals(TenantRole.OWNER, ownerMembership.getRole());
+        assertEquals(TenantMembershipStatus.ACTIVE, ownerMembership.getStatus());
+        assertEquals(Map.of(), ownerMembership.getMetadata());
     }
 
     @Test
@@ -250,11 +280,26 @@ public class TenantServiceTest {
 
     @Test
     void testWhenTenantExists_thenDeleteTenant() {
-        when(tenantRepositoryMock.findById(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
 
         tenantService.deleteTenant(TEST_TENANT_ID);
 
-        verify(tenantRepositoryMock).deleteById(TEST_TENANT_ID);
+        var deletionOrder = inOrder(tenantRepositoryMock, tenantAccessMock, issuerCacheInvalidatorMock);
+        deletionOrder.verify(tenantRepositoryMock).findByIdForUpdate(TEST_TENANT_ID);
+        deletionOrder.verify(tenantAccessMock).requireOwner(TEST_TENANT_ID);
+        deletionOrder.verify(tenantRepositoryMock).deleteById(TEST_TENANT_ID);
+        deletionOrder.verify(issuerCacheInvalidatorMock).invalidate(TEST_TENANT_ID);
+    }
+
+    @Test
+    void testWhenCallerIsNotOwner_thenRejectDeletion() {
+        when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
+        doThrow(ForbiddenException.class).when(tenantAccessMock).requireOwner(TEST_TENANT_ID);
+
+        assertThrows(ForbiddenException.class, () -> tenantService.deleteTenant(TEST_TENANT_ID));
+
+        verify(tenantRepositoryMock, never()).deleteById(TEST_TENANT_ID);
+        verifyNoInteractions(issuerCacheInvalidatorMock);
     }
 
     private void assertCreationRejected(UUID organizationId, TenantCreateInput input) {
