@@ -40,7 +40,7 @@ import java.util.Map;
 import static janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory.TEST_USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@DataJpaTest
+@DataJpaTest(useDefaultFilters = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         TenantService.class,

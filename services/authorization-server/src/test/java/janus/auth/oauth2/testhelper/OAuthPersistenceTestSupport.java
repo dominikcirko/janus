@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.repository.config.BootstrapMode;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -22,7 +23,8 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-@DataJpaTest(useDefaultFilters = false, showSql = false, properties = {
+// Match the application's lazy repository initialization; DataJpaTest otherwise overrides it.
+@DataJpaTest(useDefaultFilters = false, bootstrapMode = BootstrapMode.LAZY, showSql = false, properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml"
 })

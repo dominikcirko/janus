@@ -1,7 +1,7 @@
 package janus.identity.user.application.service;
 
-import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
+import janus.common.TenantContext;
 import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.identity.user.adapter.out.persistence.JpaPasswordCredentialRepository;
@@ -11,6 +11,7 @@ import janus.identity.user.adapter.out.persistence.UserRepositoryAdapter;
 import janus.identity.user.adapter.out.persistence.mapper.PasswordCredentialPersistenceMapperImpl;
 import janus.identity.user.adapter.out.persistence.mapper.UserPersistenceMapperImpl;
 import janus.identity.user.application.mapper.UserMapperImpl;
+import janus.identity.user.application.service.testhelper.UserPersistenceTestConfig;
 import janus.identity.user.domain.type.UserStatus;
 import janus.identity.user.testdata.UserTestDataFactory;
 import org.junit.jupiter.api.Test;
@@ -18,16 +19,27 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.repository.config.BootstrapMode;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DataJpaTest
+@DataJpaTest(useDefaultFilters = false, bootstrapMode = BootstrapMode.LAZY)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Import({
         UserService.class,
+        UserRegistrationService.class,
         PasswordCredentialService.class,
         UserRepositoryAdapter.class,
         PasswordCredentialRepositoryAdapter.class,
@@ -36,9 +48,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         UserMapperImpl.class,
         PasswordEncodingConfig.class,
         JpaAuditingConfig.class,
+        UserPersistenceTestConfig.class,
         TestcontainersConfiguration.class
 })
 public class UserServiceIntegrationTest {
+
+    private static final UUID TEST_TENANT_ID = UUID.fromString("1553b51f-5509-4eba-aed2-a2ede039bc4b");
+    private static final String UNNORMALIZED_EMAIL = " User@Example.COM ";
 
     @Autowired
     private UserService userService;
@@ -53,23 +69,28 @@ public class UserServiceIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private EntityManager entityManager;
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void testWhenUserInputValid_thenPersistUserAndPasswordCredential() {
-        var input = UserTestDataFactory.createInputWithEmail(" User@Example.COM ");
+        var input = UserTestDataFactory.createInputWithEmail(UNNORMALIZED_EMAIL);
 
-        var result = userService.createUser(input);
-        entityManager.flush();
-        entityManager.clear();
+        TenantContext.callWithTenant(TEST_TENANT_ID, () -> {
+            var transaction = new TransactionTemplate(transactionManager);
+            var result = transaction.execute(_ -> userService.createUser(input));
 
-        var persistedUser = userRepository.findById(result.id()).orElseThrow();
-        var persistedCredential = passwordCredentialRepository.findById(result.id()).orElseThrow();
+            transaction.executeWithoutResult(_ -> {
+                var persistedUser = userRepository.findById(result.id()).orElseThrow();
+                var persistedCredential = passwordCredentialRepository.findById(result.id()).orElseThrow();
 
-        assertEquals(UserTestDataFactory.TEST_EMAIL, persistedUser.getEmail());
-        assertEquals(UserStatus.PENDING_ACTIVATION, persistedUser.getStatus());
-        assertEquals(input.userMetadata(), persistedUser.getUserMetadata());
-        assertTrue(passwordEncoder.matches(input.password(), persistedCredential.getPasswordHash()));
-        assertFalse(persistedCredential.isMustChangePassword());
+                assertEquals(TEST_TENANT_ID, persistedUser.getTenantId());
+                assertEquals(UserTestDataFactory.TEST_EMAIL, persistedUser.getEmail());
+                assertEquals(UserStatus.PENDING_ACTIVATION, persistedUser.getStatus());
+                assertEquals(input.userMetadata(), persistedUser.getUserMetadata());
+                assertTrue(passwordEncoder.matches(input.password(), persistedCredential.getPasswordHash()));
+                assertFalse(persistedCredential.isMustChangePassword());
+            });
+            return null;
+        });
     }
 }
