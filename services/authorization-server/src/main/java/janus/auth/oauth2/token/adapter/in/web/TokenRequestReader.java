@@ -78,7 +78,7 @@ public class TokenRequestReader {
             throw new TokenException(TokenError.INVALID_REQUEST, name + " must appear only once");
         }
         String value = values.getFirst();
-        if (value.isEmpty()) {
+        if (value == null || value.isEmpty()) {
             return null;
         }
         return value;
