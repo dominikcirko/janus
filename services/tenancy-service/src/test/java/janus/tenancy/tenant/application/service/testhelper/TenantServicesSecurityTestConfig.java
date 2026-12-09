@@ -6,11 +6,11 @@ import janus.tenancy.tenant.application.service.TenantAccess;
 import janus.tenancy.tenant.application.service.TenantMembershipService;
 import janus.tenancy.tenant.application.service.TenantService;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
-@Configuration(proxyBeanMethods = false)
+@TestConfiguration(proxyBeanMethods = false)
 @EnableMethodSecurity
 @Import({TenantService.class, TenantMembershipService.class, TenantAccess.class, OrganizationAccess.class})
 public class TenantServicesSecurityTestConfig {
