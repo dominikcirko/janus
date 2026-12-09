@@ -27,7 +27,8 @@ public interface RefreshTokenPersistenceMapper {
     @Mapping(target = "scope", expression = "java(String.join(\" \", grant.scopes()))")
     RefreshTokenFamilyEntity toFamily(RefreshTokenGrant grant);
 
-    @Mapping(target = "scopes", expression = "java(Set.copyOf(Arrays.asList(entity.getScope().split(\" \"))))")
+    @Mapping(target = "scopes", expression = "java(entity.getScope().isEmpty() ? Set.of() : "
+            + "Set.copyOf(Arrays.asList(entity.getScope().split(\" \"))))")
     RefreshTokenGrant toGrant(RefreshTokenFamilyEntity entity);
 
     @Mapping(target = "familyId", source = "family.id")

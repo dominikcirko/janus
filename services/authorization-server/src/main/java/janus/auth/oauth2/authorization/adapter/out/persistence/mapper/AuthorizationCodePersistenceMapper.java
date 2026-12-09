@@ -20,6 +20,7 @@ public interface AuthorizationCodePersistenceMapper {
 
     @Mapping(target = "attemptId", source = "id")
     @Mapping(target = "redirectUri", expression = "java(URI.create(entity.getRedirectUri()))")
-    @Mapping(target = "scopes", expression = "java(Set.copyOf(Arrays.asList(entity.getScope().split(\" \"))))")
+    @Mapping(target = "scopes", expression = "java(entity.getScope().isEmpty() ? Set.of() : "
+            + "Set.copyOf(Arrays.asList(entity.getScope().split(\" \"))))")
     AuthorizationCodeGrant toGrant(AuthorizationCodeEntity entity);
 }
