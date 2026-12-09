@@ -22,7 +22,13 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -36,7 +42,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(IdentityApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@Testcontainers
 public class IdentityApplicationIntegrationTest {
+
+    @Container
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(
+            DockerImageName.parse(IdentityApplicationTestConfig.REDIS_IMAGE))
+            .withExposedPorts(IdentityApplicationTestConfig.REDIS_PORT);
 
     private static final String LOOPBACK_BASE = "http://127.0.0.1:";
     private static final String EMAIL = "identity-user@example.test";
@@ -63,6 +75,11 @@ public class IdentityApplicationIntegrationTest {
     private HttpClient transport;
     private RestTestClient http;
     private UUID tenantId;
+
+    @DynamicPropertySource
+    static void applicationProperties(DynamicPropertyRegistry registry) {
+        IdentityApplicationTestConfig.registerProperties(registry, REDIS);
+    }
 
     @BeforeEach
     void setUpClient() {

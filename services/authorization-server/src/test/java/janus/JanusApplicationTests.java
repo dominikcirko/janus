@@ -31,8 +31,11 @@ import janus.common.security.authorization.JanusApiScope;
 import janus.testhelper.OAuthApplicationTestConfig;
 import janus.testhelper.OAuthServiceStub;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,15 +49,23 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -76,7 +87,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(OAuthApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@Testcontainers
 public class JanusApplicationTests {
+
+    @Container
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(
+            DockerImageName.parse(OAuthApplicationTestConfig.REDIS_IMAGE))
+            .withExposedPorts(OAuthApplicationTestConfig.REDIS_PORT);
+    @TempDir
+    private static Path signingDirectory;
+    @AutoClose
+    private static OAuthServiceStub serviceStub;
 
     private static final String LOOPBACK_BASE = "http://127.0.0.1:";
     private static final String CLIENT_NAME = "OAuth flow client";
@@ -127,8 +148,6 @@ public class JanusApplicationTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
-    private OAuthServiceStub serviceStub;
-    @Autowired
     private JdbcClient jdbc;
 
     private HttpClient transport;
@@ -139,6 +158,17 @@ public class JanusApplicationTests {
     private PendingAuthorizationResponse pending;
     private ResponseCookie sessionCookie;
     private String csrf;
+
+    @BeforeAll
+    static void startServiceStub() throws IOException {
+        serviceStub = new OAuthServiceStub();
+    }
+
+    @DynamicPropertySource
+    static void applicationProperties(DynamicPropertyRegistry registry) {
+        // Servlet filters bind their settings before bean-based property registrars run.
+        OAuthApplicationTestConfig.registerProperties(registry, REDIS, serviceStub, signingDirectory);
+    }
 
     @BeforeEach
     void setUpBrowser() {

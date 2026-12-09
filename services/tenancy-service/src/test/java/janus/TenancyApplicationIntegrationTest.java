@@ -29,9 +29,15 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -45,7 +51,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TenancyApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@Testcontainers
 public class TenancyApplicationIntegrationTest {
+
+    @Container
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(
+            DockerImageName.parse(TenancyApplicationTestConfig.REDIS_IMAGE))
+            .withExposedPorts(TenancyApplicationTestConfig.REDIS_PORT);
 
     private static final String LOOPBACK_BASE = "http://127.0.0.1:";
     private static final String ORGANIZATION_NAME = "Startup organization";
@@ -74,6 +86,11 @@ public class TenancyApplicationIntegrationTest {
 
     private HttpClient transport;
     private RestTestClient http;
+
+    @DynamicPropertySource
+    static void applicationProperties(DynamicPropertyRegistry registry) {
+        TenancyApplicationTestConfig.registerProperties(registry, REDIS);
+    }
 
     @BeforeEach
     void setUpClient() {
