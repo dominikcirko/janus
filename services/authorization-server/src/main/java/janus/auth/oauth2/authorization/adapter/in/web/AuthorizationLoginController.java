@@ -40,13 +40,14 @@ public class AuthorizationLoginController {
             throw new InvalidRequestException("Missing, expired, or completed authorization attempt");
         }
 
+        var sessionMutex = WebUtils.getSessionMutex(session);
         loginAttemptLimiter.checkAllowed(attempt.pendingAuthorization().tenantId(), request.email());
         var userId = authorizationUseCase.verifyUser(attempt.pendingAuthorization(), request.email(), request.password());
         if (userId.isEmpty()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore()).build();
         }
 
-        synchronized (WebUtils.getSessionMutex(session)) {
+        synchronized (sessionMutex) {
             if (servletRequest.getSession(false) == null
                     || session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE) != attempt) {
                 throw new InvalidRequestException("Authorization attempt changed during login");
