@@ -3,6 +3,7 @@ package janus.auth.oauth2.token.testdata;
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.token.application.port.usecase.model.TokenInput;
+import janus.auth.oauth2.token.application.port.usecase.model.TokenRevocationInput;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +53,23 @@ public final class TokenTestDataFactory {
     public static TokenInput createRefreshInputWithToken(String refreshToken) {
         return new TokenInput(GrantType.REFRESH_TOKEN.value(), null, null, null,
                 TEST_CLIENT_ID, null, NONE, refreshToken, null);
+    }
+
+    public static TokenInput createRefreshInputWithScope(String scope) {
+        return new TokenInput(GrantType.REFRESH_TOKEN.value(), null, null, null,
+                TEST_CLIENT_ID, null, NONE, TEST_REFRESH_TOKEN, scope);
+    }
+
+    public static TokenRevocationInput createRevocationInputWithToken(String token) {
+        return new TokenRevocationInput(token, null, TEST_CLIENT_ID, null, NONE);
+    }
+
+    public static TokenRevocationInput createRevocationInputWithClientId(String clientId) {
+        return new TokenRevocationInput(TEST_REFRESH_TOKEN, null, clientId, null, NONE);
+    }
+
+    public static TokenRevocationInput createRevocationInputWithAuthenticationMethod(ClientAuthenticationMethod method) {
+        return new TokenRevocationInput(TEST_REFRESH_TOKEN, null, TEST_CLIENT_ID, null, method);
     }
 
     public static TokenInput createInputWithAuthenticationMethod(ClientAuthenticationMethod method) {

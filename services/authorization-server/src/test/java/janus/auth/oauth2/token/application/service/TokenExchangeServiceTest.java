@@ -63,6 +63,7 @@ import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.createInputW
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.createInputWithGrantType;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.createInputWithRedirectUri;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.createRefreshInputWithToken;
+import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.createRefreshInputWithScope;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -89,6 +90,9 @@ public class TokenExchangeServiceTest {
     private static final String TEST_AUDIENCE = "janus-api";
     private static final String TEST_ISSUER = "https://authorization.example.com/tenant";
     private static final String TEST_ACCESS_TOKEN = "test-access-token";
+    private static final String TOKEN_TYPE = "Bearer";
+    private static final String REFRESH_AUDIENCE = "original-refresh-audience";
+    private static final String REPLACEMENT_REFRESH_TOKEN = "replacement-refresh-token";
     private static final String TEST_CODE_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
     private static final String HASH_ALGORITHM = "SHA-256";
     private static final String VERIFIER_CHARACTER = "v";
@@ -160,7 +164,7 @@ public class TokenExchangeServiceTest {
 
         var output = service.exchange(input);
 
-        assertEquals(new TokenOutput(TEST_ACCESS_TOKEN, "Bearer", ACCESS_LIFETIME.toSeconds(), SCOPES, TEST_REFRESH_TOKEN), output);
+        assertEquals(new TokenOutput(TEST_ACCESS_TOKEN, TOKEN_TYPE, ACCESS_LIFETIME.toSeconds(), SCOPES, TEST_REFRESH_TOKEN), output);
         var contextCaptor = ArgumentCaptor.forClass(TokenIssuanceContext.class);
         verify(tokenServiceMock).issueAccessJwt(contextCaptor.capture(), eq(TEST_CLIENT_ID), eq(SCOPES));
         assertEquals(new TokenIssuanceContext(TEST_ISSUER, TEST_USER_ID.toString(), TEST_AUDIENCE,
@@ -367,6 +371,27 @@ public class TokenExchangeServiceTest {
 
         verify(transactionManagerMock).rollback(transactionStatusMock);
         verify(transactionManagerMock, never()).commit(any());
+    }
+
+    @Test
+    void testWhenRefreshRotationSucceeds_thenPreserveGrantAudienceScopesAndReplacementToken() {
+        stubClientAuthentication();
+        var requestedScope = JanusApiScope.PASSWORDS_RESET.value();
+        var approvedGrant = new TokenGrant(TEST_USER_ID, REFRESH_AUDIENCE, SCOPES, REPLACEMENT_REFRESH_TOKEN);
+        when(refreshTokenServiceMock.rotate(TEST_REFRESH_TOKEN, requestedScope, client)).thenReturn(Optional.of(approvedGrant));
+        stubIssuance();
+
+        var output = service.exchange(createRefreshInputWithScope(requestedScope));
+
+        assertEquals(new TokenOutput(TEST_ACCESS_TOKEN, TOKEN_TYPE, ACCESS_LIFETIME.toSeconds(),
+                SCOPES, REPLACEMENT_REFRESH_TOKEN), output);
+        var contextCaptor = ArgumentCaptor.forClass(TokenIssuanceContext.class);
+        verify(tokenServiceMock).issueAccessJwt(contextCaptor.capture(), eq(TEST_CLIENT_ID), eq(SCOPES));
+        assertEquals(REFRESH_AUDIENCE, contextCaptor.getValue().audience());
+        assertEquals(TEST_USER_ID.toString(), contextCaptor.getValue().subject());
+        verify(refreshTokenServiceMock, never()).issueInitial(any(), any(), any());
+        verifyNoInteractions(codeRepositoryMock);
+        verify(transactionManagerMock).commit(transactionStatusMock);
     }
 
     @Test
