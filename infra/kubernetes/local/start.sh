@@ -12,6 +12,7 @@ for tool in docker minikube kubectl helm; do
 done
 
 : "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
+: "${JANUS_POSTGRES_PASSWORD:?JANUS_POSTGRES_PASSWORD must be set}"
 
 if ! docker info >/dev/null 2>&1; then
     printf 'Docker must be running and accessible to the current user.\n' >&2
@@ -34,6 +35,33 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" wait nodes \
 
 kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
     --filename="${script_dir}/../namespaces.yaml"
+
+postgres_password_data="$(printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        create secret generic janus-postgres \
+        --from-file=password=/dev/stdin --dry-run=client --output=jsonpath='{.data.password}')"
+stored_postgres_password_data="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+    get secret/janus-postgres --ignore-not-found --output=jsonpath='{.data.password}')"
+
+if [[ -n "${stored_postgres_password_data}" && \
+    "${stored_postgres_password_data}" != "${postgres_password_data}" ]]; then
+    printf 'JANUS_POSTGRES_PASSWORD differs from the existing PostgreSQL Secret.\n' >&2
+    printf 'Rotate the database password and update its Secret before changing this value.\n' >&2
+    exit 1
+fi
+
+printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        create secret generic janus-postgres \
+        --from-file=password=/dev/stdin --dry-run=client --output=yaml |
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+
+helm upgrade --install janus-postgres "${script_dir}/../postgres" \
+    --kube-context="${JANUS_CLUSTER_PROFILE}" \
+    --namespace=janus \
+    --values="${script_dir}/../postgres/values-local.yaml" \
+    --wait \
+    --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
 printf '%s' "${JANUS_REDIS_PASSWORD}" |
     kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
@@ -83,8 +111,12 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi
 kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=janus
 kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus get kafka/janus-kafka \
     --output='jsonpath={range .status.listeners[*]}{.name}{": "}{.bootstrapServers}{"\n"}{end}'
-redis_host="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
+cluster_ip="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
 redis_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
     get service/janus-redis --output=jsonpath='{.spec.ports[0].nodePort}')"
+postgres_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+    get service/janus-postgres --output=jsonpath='{.spec.ports[0].nodePort}')"
 printf 'Redis internal: janus-redis.janus.svc:6379\nRedis local: %s:%s\n' \
-    "${redis_host}" "${redis_port}"
+    "${cluster_ip}" "${redis_port}"
+printf 'PostgreSQL internal: janus-postgres.janus.svc:5432\nPostgreSQL local: %s:%s\n' \
+    "${cluster_ip}" "${postgres_port}"

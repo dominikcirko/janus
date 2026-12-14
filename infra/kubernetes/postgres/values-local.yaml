@@ -1,0 +1,28 @@
+image: postgres:18.4-alpine
+port: 5432
+username: postgres
+database: postgres
+
+databases:
+  - janus_authorization_dev
+  - janus_identity_dev
+  - janus_tenancy_dev
+
+auth:
+  existingSecret: janus-postgres
+  passwordKey: password
+
+storage:
+  size: 5Gi
+  storageClass: standard
+
+service:
+  nodePort: 30432
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi

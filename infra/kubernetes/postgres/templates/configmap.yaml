@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-init
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+data:
+  init-databases.sql: |
+    {{- range (required "databases must be configured" .Values.databases) }}
+    CREATE DATABASE "{{ . | replace "\"" "\"\"" }}";
+    {{- end }}
