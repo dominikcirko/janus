@@ -1,0 +1,85 @@
+{{- $image := printf "%s:%s" (required "image must be configured" .Values.image) (required "imageTag must be configured" .Values.imageTag) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  replicas: {{ required "replicas must be configured" .Values.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Release.Name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        config-checksum: {{ include (print .Template.BasePath "/configmap.yaml") . | sha256sum | quote }}
+      labels:
+        app.kubernetes.io/name: {{ .Release.Name }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: janus
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      {{- if .Values.persistence.enabled }}
+      initContainers:
+        - name: signing-key-permissions
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ required "imagePullPolicy must be configured" .Values.imagePullPolicy }}
+          command: [chown, "10001:10001", {{ required "persistence.mountPath must be configured" .Values.persistence.mountPath | quote }}]
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: signing-keys
+              mountPath: {{ .Values.persistence.mountPath }}
+      {{- end }}
+      containers:
+        - name: {{ .Release.Name }}
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+          env:
+            {{- range $name, $secret := required "secretEnv must be configured" .Values.secretEnv }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required (printf "secretEnv.%s.name must be configured" $name) $secret.name }}
+                  key: {{ required (printf "secretEnv.%s.key must be configured" $name) $secret.key }}
+            {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            {{- toYamlPretty (required "resources must be configured" .Values.resources) | nindent 12 }}
+          {{- if .Values.persistence.enabled }}
+          volumeMounts:
+            - name: signing-keys
+              mountPath: {{ .Values.persistence.mountPath }}
+          {{- end }}
+      {{- if .Values.persistence.enabled }}
+      volumes:
+        - name: signing-keys
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-signing-keys
+      {{- end }}

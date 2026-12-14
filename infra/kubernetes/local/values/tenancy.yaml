@@ -1,0 +1,11 @@
+image: janus/tenancy-service
+
+env:
+  JANUS_TENANCY_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_tenancy_dev
+  JANUS_TENANCY_DATABASE_USERNAME: postgres
+  JANUS_TENANCY_AUDIENCE: janus-api
+
+secretEnv:
+  JANUS_TENANCY_DATABASE_PASSWORD:
+    name: janus-postgres
+    key: password

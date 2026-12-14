@@ -1,0 +1,14 @@
+image: janus/identity-service
+
+env:
+  JANUS_IDENTITY_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_identity_dev
+  JANUS_IDENTITY_DATABASE_USERNAME: postgres
+  JANUS_IDENTITY_AUDIENCE: janus-api
+
+secretEnv:
+  JANUS_IDENTITY_DATABASE_PASSWORD:
+    name: janus-postgres
+    key: password
+  JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN:
+    name: janus-credential-verification
+    key: token

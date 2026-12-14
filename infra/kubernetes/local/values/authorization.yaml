@@ -1,0 +1,34 @@
+image: janus/authorization-server
+
+env:
+  JANUS_AUTHORIZATION_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_authorization_dev
+  JANUS_AUTHORIZATION_DATABASE_USERNAME: postgres
+  JANUS_AUTHORIZATION_AUDIENCE: janus-api
+  JANUS_IDENTITY_SERVICE_URL: http://identity-service:8080
+  JANUS_SIGNING_KEYSTORE_PATH: /var/lib/janus/signing.p12
+  JANUS_ACCESS_TOKEN_AUDIENCE: janus-api
+  JANUS_ACCESS_TOKEN_LIFETIME: 5m
+  JANUS_REFRESH_TOKEN_LIFETIME: 7d
+  JANUS_REFRESH_TOKEN_FAMILY_LIFETIME: 30d
+  JANUS_TOKEN_CLEANUP_INTERVAL: 5m
+  JANUS_TOKEN_CLEANUP_BATCH_SIZE: "500"
+  JANUS_LOGIN_MAX_ATTEMPTS: "5"
+  JANUS_LOGIN_ATTEMPT_WINDOW: 5m
+  SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+
+secretEnv:
+  JANUS_AUTHORIZATION_DATABASE_PASSWORD:
+    name: janus-postgres
+    key: password
+  JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN:
+    name: janus-credential-verification
+    key: token
+  JANUS_SIGNING_KEYSTORE_PASSWORD:
+    name: janus-signing-keystore
+    key: password
+
+persistence:
+  enabled: true
+  mountPath: /var/lib/janus
+  size: 1Gi
+  storageClass: standard

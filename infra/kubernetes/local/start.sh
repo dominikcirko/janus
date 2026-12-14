@@ -16,9 +16,12 @@ check_requirements() {
         fi
     done
 
-    # Require both passwords before creating any cluster resources.
+    # Require the passwords and service tokens before creating any cluster resources.
     : "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
     : "${JANUS_POSTGRES_PASSWORD:?JANUS_POSTGRES_PASSWORD must be set}"
+    : "${JANUS_TENANT_ISSUER_SERVICE_TOKEN:?JANUS_TENANT_ISSUER_SERVICE_TOKEN must be set}"
+    : "${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN:?JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN must be set}"
+    : "${JANUS_SIGNING_KEYSTORE_PASSWORD:?JANUS_SIGNING_KEYSTORE_PASSWORD must be set}"
 
     # Minikube runs its nodes in Docker, so the daemon must be accessible.
     if ! docker info >/dev/null 2>&1; then
@@ -48,6 +51,19 @@ start_cluster() {
         --filename="${script_dir}/../namespaces.yaml"
 }
 
+apply_secret() {
+    local name="$1"
+    local key="$2"
+    local value="$3"
+
+    # Send the value through stdin so it is not exposed in command arguments.
+    printf '%s' "${value}" |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            create secret generic "${name}" \
+            --from-file="${key}=/dev/stdin" --dry-run=client --output=yaml |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+}
+
 deploy_postgres() {
     local postgres_password_data
     local stored_postgres_password_data
@@ -68,18 +84,14 @@ deploy_postgres() {
         exit 1
     fi
 
-    # Pass the password through stdin so it is not exposed in command arguments.
-    printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
-        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-            create secret generic janus-postgres \
-            --from-file=password=/dev/stdin --dry-run=client --output=yaml |
-        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+    # Store the verified password before installing PostgreSQL.
+    apply_secret janus-postgres password "${JANUS_POSTGRES_PASSWORD}"
 
     # Install or update PostgreSQL and wait until it is ready.
     helm upgrade --install janus-postgres "${script_dir}/../postgres" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/../postgres/values-local.yaml" \
+        --values="${script_dir}/values/postgres.yaml" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 }
@@ -88,11 +100,7 @@ deploy_redis() {
     local redis_secret_version
 
     # Create or update the password Secret before deploying Redis.
-    printf '%s' "${JANUS_REDIS_PASSWORD}" |
-        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-            create secret generic janus-redis \
-            --from-file=password=/dev/stdin --dry-run=client --output=yaml |
-        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+    apply_secret janus-redis password "${JANUS_REDIS_PASSWORD}"
 
     # Put the Secret version in the pod template so a password change restarts Redis.
     redis_secret_version="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
@@ -101,7 +109,7 @@ deploy_redis() {
     helm upgrade --install janus-redis "${script_dir}/../redis" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/../redis/values-local.yaml" \
+        --values="${script_dir}/values/redis.yaml" \
         --set-string "auth.secretVersion=${redis_secret_version}" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
@@ -113,7 +121,7 @@ deploy_kafka() {
         --version="${JANUS_STRIMZI_CHART_VERSION}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=strimzi \
-        --values="${script_dir}/../strimzi/values-local.yaml" \
+        --values="${script_dir}/values/strimzi.yaml" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
@@ -126,7 +134,7 @@ deploy_kafka() {
     helm upgrade --install janus-kafka "${script_dir}/../kafka" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/../kafka/values-local.yaml" \
+        --values="${script_dir}/values/kafka.yaml" \
         --wait \
         --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
 
@@ -137,6 +145,83 @@ deploy_kafka() {
     kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafkatopics \
         --selector=strimzi.io/cluster=janus-kafka \
         --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+}
+
+create_service_secrets() {
+    local keystore_password_data
+    local stored_keystore_password_data
+
+    # The signing keystore survives restarts. Its Secret must keep the password
+    # that opens the existing file until the keystore itself has been rekeyed.
+    keystore_password_data="$(printf '%s' "${JANUS_SIGNING_KEYSTORE_PASSWORD}" |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            create secret generic janus-signing-keystore \
+            --from-file=password=/dev/stdin --dry-run=client --output=jsonpath='{.data.password}')"
+    stored_keystore_password_data="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get secret/janus-signing-keystore --ignore-not-found --output=jsonpath='{.data.password}')"
+
+    if [[ -n "${stored_keystore_password_data}" && \
+        "${stored_keystore_password_data}" != "${keystore_password_data}" ]]; then
+        printf 'JANUS_SIGNING_KEYSTORE_PASSWORD differs from the existing keystore Secret.\n' >&2
+        printf 'Change the persisted keystore password and update its Secret before changing this value.\n' >&2
+        exit 1
+    fi
+
+    # Give the services the credentials they already use for internal calls and signing.
+    apply_secret janus-tenant-issuer token "${JANUS_TENANT_ISSUER_SERVICE_TOKEN}"
+    apply_secret janus-credential-verification token "${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN}"
+    apply_secret janus-signing-keystore password "${JANUS_SIGNING_KEYSTORE_PASSWORD}"
+}
+
+deploy_services() {
+    local project_dir
+    local chart_dir="${script_dir}/../services"
+    local image_tag
+    local service
+    local public_url
+
+    project_dir="$(cd "${script_dir}/../../.." && pwd)"
+
+    # Give each run a new image tag so changed application code replaces the old pods.
+    image_tag="local-$(date +%s)"
+    for service in tenancy-service identity-service authorization-server; do
+        docker build \
+            --file="${project_dir}/services/${service}/Dockerfile" \
+            --tag="janus/${service}:${image_tag}" \
+            "${project_dir}"
+        minikube image load --profile="${JANUS_CLUSTER_PROFILE}" --daemon=true \
+            "janus/${service}:${image_tag}"
+    done
+
+    # Use Minikube's address for browser-facing issuer and certificate URLs.
+    public_url="http://$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}"):${JANUS_AUTHORIZATION_NODE_PORT}"
+
+    # Reuse the chart, with shared settings followed by each service's own settings.
+    helm upgrade --install tenancy-service "${chart_dir}" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        --values="${script_dir}/values/services.yaml" \
+        --values="${script_dir}/values/tenancy.yaml" \
+        --set-string "imageTag=${image_tag}" \
+        --set "service.nodePort=${JANUS_TENANCY_NODE_PORT}" \
+        --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+
+    helm upgrade --install identity-service "${chart_dir}" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        --values="${script_dir}/values/services.yaml" \
+        --values="${script_dir}/values/identity.yaml" \
+        --set-string "imageTag=${image_tag}" \
+        --set "service.nodePort=${JANUS_IDENTITY_NODE_PORT}" \
+        --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+
+    helm upgrade --install authorization-server "${chart_dir}" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        --values="${script_dir}/values/services.yaml" \
+        --values="${script_dir}/values/authorization.yaml" \
+        --set-string "imageTag=${image_tag}" \
+        --set "service.nodePort=${JANUS_AUTHORIZATION_NODE_PORT}" \
+        --set-string "env.JANUS_ISSUER=${public_url}" \
+        --set-string "env.JANUS_X5U_BASE_URL=${public_url}/certs" \
+        --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 }
 
 show_connections() {
@@ -161,6 +246,9 @@ show_connections() {
         "${cluster_ip}" "${redis_port}"
     printf 'PostgreSQL internal: janus-postgres.janus.svc:5432\nPostgreSQL local: %s:%s\n' \
         "${cluster_ip}" "${postgres_port}"
+    printf 'Authorization: http://%s:%s\n' "${cluster_ip}" "${JANUS_AUTHORIZATION_NODE_PORT}"
+    printf 'Identity: http://%s:%s\n' "${cluster_ip}" "${JANUS_IDENTITY_NODE_PORT}"
+    printf 'Tenancy: http://%s:%s\n' "${cluster_ip}" "${JANUS_TENANCY_NODE_PORT}"
 }
 
 # Set up the cluster and its services in order, then show how to connect.
@@ -169,4 +257,6 @@ start_cluster
 deploy_postgres
 deploy_redis
 deploy_kafka
+create_service_secrets
+deploy_services
 show_connections

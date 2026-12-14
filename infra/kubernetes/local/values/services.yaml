@@ -1,0 +1,37 @@
+replicas: 1
+imagePullPolicy: Never
+
+service:
+  port: 8080
+
+env:
+  SPRING_PROFILES_ACTIVE: dev
+  SPRING_DOCKER_COMPOSE_ENABLED: "false"
+  JANUS_REDIS_HOST: janus-redis
+  JANUS_REDIS_PORT: "6379"
+  JANUS_REDIS_CONNECT_TIMEOUT: 2s
+  JANUS_REDIS_TIMEOUT: 2s
+  JANUS_CACHE_NAMESPACE: janus-local
+  JANUS_TENANT_ISSUER_CACHE_TTL: 5m
+  JANUS_TENANT_ISSUER_SERVICE_URL: http://tenancy-service:8080
+  JANUS_JWKS_URI: http://authorization-server:8080/oauth2/jwks
+  JANUS_SECURITY_CLOCK_SKEW_SECONDS: "30"
+
+secretEnv:
+  JANUS_REDIS_PASSWORD:
+    name: janus-redis
+    key: password
+  JANUS_TENANT_ISSUER_SERVICE_TOKEN:
+    name: janus-tenant-issuer
+    key: token
+
+persistence:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 768Mi
