@@ -1,0 +1,13 @@
+{{- range (required "nodePools must be configured" .Values.nodePools) }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    strimzi.io/cluster: {{ $.Release.Name }}
+    app.kubernetes.io/part-of: janus
+spec:
+  {{- toYamlPretty .spec | nindent 2 }}
+{{- end }}

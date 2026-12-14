@@ -1,0 +1,70 @@
+kafka:
+  version: 4.2.2
+  listeners:
+    - name: internal
+      port: 9092
+      type: internal
+      tls: false
+    - name: local
+      port: 9094
+      type: nodeport
+      tls: false
+      configuration:
+        preferredNodePortAddressType: InternalIP
+        bootstrap:
+          nodePort: 30992
+        brokers:
+          - broker: 0
+            nodePort: 30993
+  config:
+    offsets.topic.replication.factor: 1
+    transaction.state.log.replication.factor: 1
+    transaction.state.log.min.isr: 1
+    default.replication.factor: 1
+    min.insync.replicas: 1
+    auto.create.topics.enable: false
+
+entityOperator:
+  topicOperator:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 384Mi
+    jvmOptions:
+      -Xms: 128m
+      -Xmx: 128m
+
+nodePools:
+  - name: combined
+    spec:
+      replicas: 1
+      roles:
+        - controller
+        - broker
+      storage:
+        type: persistent-claim
+        size: 5Gi
+        deleteClaim: false
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          cpu: 1000m
+          memory: 1Gi
+      jvmOptions:
+        -Xms: 512m
+        -Xmx: 512m
+
+topics:
+  - name: janus-events
+    spec:
+      topicName: janus.events
+      partitions: 1
+      replicas: 1
+      config:
+        retention.ms: 604800000
+        retention.bytes: 1073741824

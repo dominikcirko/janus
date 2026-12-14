@@ -1,0 +1,12 @@
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  kafka:
+    {{- toYamlPretty (required "kafka settings must be configured" .Values.kafka) | nindent 4 }}
+  entityOperator:
+    {{- toYamlPretty (required "entityOperator settings must be configured" .Values.entityOperator) | nindent 4 }}

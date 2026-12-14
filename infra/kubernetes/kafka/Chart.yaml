@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kafka
+description: Kafka cluster and topics managed by Strimzi.
+type: application
+version: 0.1.0

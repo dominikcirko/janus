@@ -36,8 +36,8 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
 helm upgrade --install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator \
     --version="${JANUS_STRIMZI_CHART_VERSION}" \
     --kube-context="${JANUS_CLUSTER_PROFILE}" \
-    --namespace=strimzi-system \
-    --values="${script_dir}/../../helm/strimzi/values-local.yaml" \
+    --namespace=strimzi \
+    --values="${script_dir}/../strimzi/values-local.yaml" \
     --wait \
     --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
@@ -45,5 +45,22 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" wait \
     crd/kafkas.kafka.strimzi.io crd/kafkanodepools.kafka.strimzi.io \
     --for=condition=Established --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
+helm upgrade --install janus-kafka "${script_dir}/../kafka" \
+    --kube-context="${JANUS_CLUSTER_PROFILE}" \
+    --namespace=janus \
+    --values="${script_dir}/../kafka/values-local.yaml" \
+    --wait \
+    --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+
+kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafka/janus-kafka \
+    --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+
+kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafkatopics \
+    --selector=strimzi.io/cluster=janus-kafka \
+    --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+
 kubectl --context="${JANUS_CLUSTER_PROFILE}" get nodes
-kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi-system
+kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi
+kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=janus
+kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus get kafka/janus-kafka \
+    --output='jsonpath={range .status.listeners[*]}{.name}{": "}{.bootstrapServers}{"\n"}{end}'
