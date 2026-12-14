@@ -1,122 +1,172 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Load the cluster settings from this script's directory.
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "${script_dir}/cluster.env"
 
-for tool in docker minikube kubectl helm; do
-    if ! command -v "${tool}" >/dev/null 2>&1; then
-        printf 'Required tool is missing: %s\n' "${tool}" >&2
+check_requirements() {
+    local tool
+
+    # Check that the tools needed to create and deploy the cluster are installed.
+    for tool in docker minikube kubectl helm; do
+        if ! command -v "${tool}" >/dev/null 2>&1; then
+            printf 'Required tool is missing: %s\n' "${tool}" >&2
+            exit 1
+        fi
+    done
+
+    # Require both passwords before creating any cluster resources.
+    : "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
+    : "${JANUS_POSTGRES_PASSWORD:?JANUS_POSTGRES_PASSWORD must be set}"
+
+    # Minikube runs its nodes in Docker, so the daemon must be accessible.
+    if ! docker info >/dev/null 2>&1; then
+        printf 'Docker must be running and accessible to the current user.\n' >&2
         exit 1
     fi
-done
+}
 
-: "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
-: "${JANUS_POSTGRES_PASSWORD:?JANUS_POSTGRES_PASSWORD must be set}"
+start_cluster() {
+    # Start the Janus cluster without changing the current kubectl context.
+    minikube start \
+        --profile="${JANUS_CLUSTER_PROFILE}" \
+        --driver=docker \
+        --kubernetes-version="${JANUS_KUBERNETES_VERSION}" \
+        --cpus="${JANUS_CLUSTER_CPUS}" \
+        --memory="${JANUS_CLUSTER_MEMORY_MB}" \
+        --nodes="${JANUS_CLUSTER_NODES}" \
+        --keep-context \
+        --wait=apiserver,system_pods \
+        --wait-timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
-if ! docker info >/dev/null 2>&1; then
-    printf 'Docker must be running and accessible to the current user.\n' >&2
-    exit 1
-fi
+    # Wait for the nodes, then create the namespaces used by Janus and Strimzi.
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" wait nodes \
+        --all --for=condition=Ready --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
-minikube start \
-    --profile="${JANUS_CLUSTER_PROFILE}" \
-    --driver=docker \
-    --kubernetes-version="${JANUS_KUBERNETES_VERSION}" \
-    --cpus="${JANUS_CLUSTER_CPUS}" \
-    --memory="${JANUS_CLUSTER_MEMORY_MB}" \
-    --nodes="${JANUS_CLUSTER_NODES}" \
-    --keep-context \
-    --wait=apiserver,system_pods \
-    --wait-timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
+        --filename="${script_dir}/../namespaces.yaml"
+}
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" wait nodes \
-    --all --for=condition=Ready --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+deploy_postgres() {
+    local postgres_password_data
+    local stored_postgres_password_data
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
-    --filename="${script_dir}/../namespaces.yaml"
+    # PostgreSQL keeps its password in the data volume. Changing only the Secret
+    # would leave it out of sync with the database, so reject a different password.
+    postgres_password_data="$(printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            create secret generic janus-postgres \
+            --from-file=password=/dev/stdin --dry-run=client --output=jsonpath='{.data.password}')"
+    stored_postgres_password_data="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get secret/janus-postgres --ignore-not-found --output=jsonpath='{.data.password}')"
 
-postgres_password_data="$(printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
-    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        create secret generic janus-postgres \
-        --from-file=password=/dev/stdin --dry-run=client --output=jsonpath='{.data.password}')"
-stored_postgres_password_data="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-    get secret/janus-postgres --ignore-not-found --output=jsonpath='{.data.password}')"
+    if [[ -n "${stored_postgres_password_data}" && \
+        "${stored_postgres_password_data}" != "${postgres_password_data}" ]]; then
+        printf 'JANUS_POSTGRES_PASSWORD differs from the existing PostgreSQL Secret.\n' >&2
+        printf 'Rotate the database password and update its Secret before changing this value.\n' >&2
+        exit 1
+    fi
 
-if [[ -n "${stored_postgres_password_data}" && \
-    "${stored_postgres_password_data}" != "${postgres_password_data}" ]]; then
-    printf 'JANUS_POSTGRES_PASSWORD differs from the existing PostgreSQL Secret.\n' >&2
-    printf 'Rotate the database password and update its Secret before changing this value.\n' >&2
-    exit 1
-fi
+    # Pass the password through stdin so it is not exposed in command arguments.
+    printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            create secret generic janus-postgres \
+            --from-file=password=/dev/stdin --dry-run=client --output=yaml |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
 
-printf '%s' "${JANUS_POSTGRES_PASSWORD}" |
-    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        create secret generic janus-postgres \
-        --from-file=password=/dev/stdin --dry-run=client --output=yaml |
-    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+    # Install or update PostgreSQL and wait until it is ready.
+    helm upgrade --install janus-postgres "${script_dir}/../postgres" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" \
+        --namespace=janus \
+        --values="${script_dir}/../postgres/values-local.yaml" \
+        --wait \
+        --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+}
 
-helm upgrade --install janus-postgres "${script_dir}/../postgres" \
-    --kube-context="${JANUS_CLUSTER_PROFILE}" \
-    --namespace=janus \
-    --values="${script_dir}/../postgres/values-local.yaml" \
-    --wait \
-    --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+deploy_redis() {
+    local redis_secret_version
 
-printf '%s' "${JANUS_REDIS_PASSWORD}" |
-    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        create secret generic janus-redis \
-        --from-file=password=/dev/stdin --dry-run=client --output=yaml |
-    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+    # Create or update the password Secret before deploying Redis.
+    printf '%s' "${JANUS_REDIS_PASSWORD}" |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            create secret generic janus-redis \
+            --from-file=password=/dev/stdin --dry-run=client --output=yaml |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
 
-redis_secret_version="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-    get secret/janus-redis --output=jsonpath='{.metadata.resourceVersion}')"
+    # Put the Secret version in the pod template so a password change restarts Redis.
+    redis_secret_version="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get secret/janus-redis --output=jsonpath='{.metadata.resourceVersion}')"
 
-helm upgrade --install janus-redis "${script_dir}/../redis" \
-    --kube-context="${JANUS_CLUSTER_PROFILE}" \
-    --namespace=janus \
-    --values="${script_dir}/../redis/values-local.yaml" \
-    --set-string "auth.secretVersion=${redis_secret_version}" \
-    --wait \
-    --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+    helm upgrade --install janus-redis "${script_dir}/../redis" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" \
+        --namespace=janus \
+        --values="${script_dir}/../redis/values-local.yaml" \
+        --set-string "auth.secretVersion=${redis_secret_version}" \
+        --wait \
+        --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+}
 
-helm upgrade --install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator \
-    --version="${JANUS_STRIMZI_CHART_VERSION}" \
-    --kube-context="${JANUS_CLUSTER_PROFILE}" \
-    --namespace=strimzi \
-    --values="${script_dir}/../strimzi/values-local.yaml" \
-    --wait \
-    --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+deploy_kafka() {
+    # Install Strimzi first; it manages the Kafka cluster defined by our chart.
+    helm upgrade --install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator \
+        --version="${JANUS_STRIMZI_CHART_VERSION}" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" \
+        --namespace=strimzi \
+        --values="${script_dir}/../strimzi/values-local.yaml" \
+        --wait \
+        --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" wait \
-    crd/kafkas.kafka.strimzi.io crd/kafkanodepools.kafka.strimzi.io \
-    --for=condition=Established --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+    # Wait until Kubernetes recognizes the resource types used by the Kafka chart.
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" wait \
+        crd/kafkas.kafka.strimzi.io crd/kafkanodepools.kafka.strimzi.io \
+        --for=condition=Established --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
-helm upgrade --install janus-kafka "${script_dir}/../kafka" \
-    --kube-context="${JANUS_CLUSTER_PROFILE}" \
-    --namespace=janus \
-    --values="${script_dir}/../kafka/values-local.yaml" \
-    --wait \
-    --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+    # Apply the Kafka cluster and topic configuration through Helm.
+    helm upgrade --install janus-kafka "${script_dir}/../kafka" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" \
+        --namespace=janus \
+        --values="${script_dir}/../kafka/values-local.yaml" \
+        --wait \
+        --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafka/janus-kafka \
-    --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+    # Wait for Strimzi to finish starting Kafka and creating its topics.
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafka/janus-kafka \
+        --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafkatopics \
-    --selector=strimzi.io/cluster=janus-kafka \
-    --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus wait kafkatopics \
+        --selector=strimzi.io/cluster=janus-kafka \
+        --for=condition=Ready --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
+}
 
-kubectl --context="${JANUS_CLUSTER_PROFILE}" get nodes
-kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi
-kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=janus
-kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus get kafka/janus-kafka \
-    --output='jsonpath={range .status.listeners[*]}{.name}{": "}{.bootstrapServers}{"\n"}{end}'
-cluster_ip="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
-redis_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-    get service/janus-redis --output=jsonpath='{.spec.ports[0].nodePort}')"
-postgres_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-    get service/janus-postgres --output=jsonpath='{.spec.ports[0].nodePort}')"
-printf 'Redis internal: janus-redis.janus.svc:6379\nRedis local: %s:%s\n' \
-    "${cluster_ip}" "${redis_port}"
-printf 'PostgreSQL internal: janus-postgres.janus.svc:5432\nPostgreSQL local: %s:%s\n' \
-    "${cluster_ip}" "${postgres_port}"
+show_connections() {
+    local cluster_ip
+    local redis_port
+    local postgres_port
+
+    # Show the cluster's nodes, pods and Kafka listener addresses.
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" get nodes
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=janus
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus get kafka/janus-kafka \
+        --output='jsonpath={range .status.listeners[*]}{.name}{": "}{.bootstrapServers}{"\n"}{end}'
+
+    # Read the cluster IP and service ports to show the local connection addresses.
+    cluster_ip="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
+    redis_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get service/janus-redis --output=jsonpath='{.spec.ports[0].nodePort}')"
+    postgres_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get service/janus-postgres --output=jsonpath='{.spec.ports[0].nodePort}')"
+    printf 'Redis internal: janus-redis.janus.svc:6379\nRedis local: %s:%s\n' \
+        "${cluster_ip}" "${redis_port}"
+    printf 'PostgreSQL internal: janus-postgres.janus.svc:5432\nPostgreSQL local: %s:%s\n' \
+        "${cluster_ip}" "${postgres_port}"
+}
+
+# Set up the cluster and its services in order, then show how to connect.
+check_requirements
+start_cluster
+deploy_postgres
+deploy_redis
+deploy_kafka
+show_connections
