@@ -22,7 +22,8 @@
 		<module>services/authorization-server</module>
 		<module>services/tenancy-service</module>
 		<module>services/identity-service</module>
-	</modules>
+        <module>services/logging-service</module>
+    </modules>
 
 	<properties>
 		<bouncycastle.version>1.85</bouncycastle.version>

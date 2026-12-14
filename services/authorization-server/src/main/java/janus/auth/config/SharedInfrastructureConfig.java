@@ -7,7 +7,7 @@ import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.auth.oauth2.token.domain.exception.TokenException;
 import janus.common.security.token.TenantIssuerClient;
 import janus.common.security.token.exception.InvalidAccessTokenException;
-import janus.common.tenancy.UserAuthorityClient;
+import janus.auth.oauth2.authorization.adapter.out.http.UserAuthorityClient;
 import janus.common.TenantIdentifierResolver;
 import janus.common.config.ApiVersioningConfig;
 import janus.common.config.JpaAuditingConfig;

@@ -1,6 +1,7 @@
-package janus.common.tenancy;
+package janus.auth.oauth2.authorization.adapter.out.http;
 
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
+import janus.common.tenancy.UserAuthority;
 import janus.common.tenancy.dto.UserAuthorityResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

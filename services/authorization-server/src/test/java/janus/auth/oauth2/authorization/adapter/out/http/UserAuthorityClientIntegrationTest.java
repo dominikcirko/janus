@@ -1,6 +1,8 @@
-package janus.common.tenancy;
+package janus.auth.oauth2.authorization.adapter.out.http;
 
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
+import janus.common.tenancy.TenantRole;
+import janus.common.tenancy.UserAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,10 +22,6 @@ import java.net.SocketTimeoutException;
 import java.util.Optional;
 import java.util.UUID;
 
-import static janus.common.security.token.testdata.AccessTokenTestDataFactory.OTHER_TENANT_ID;
-import static janus.common.security.token.testdata.AccessTokenTestDataFactory.OTHER_USER_ID;
-import static janus.common.security.token.testdata.AccessTokenTestDataFactory.TEST_TENANT_ID;
-import static janus.common.security.token.testdata.AccessTokenTestDataFactory.TEST_USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
@@ -35,6 +33,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 public class UserAuthorityClientIntegrationTest {
 
+    private static final UUID TEST_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID OTHER_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID TEST_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
+    private static final UUID OTHER_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000004");
     private static final String TEST_BASE_URL = "http://tenancy.example.com";
     private static final String AUTHORITY_ENDPOINT_TEMPLATE = TEST_BASE_URL + "/internal/tenants/%s/members/%s/authority";
     private static final String AUTHORITY_RESPONSE_TEMPLATE =
