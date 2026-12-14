@@ -1,0 +1,136 @@
+name: janus-local
+
+services:
+  postgres:
+    image: postgres:18.4-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${JANUS_POSTGRES_PASSWORD:?Required}
+    ports: ["127.0.0.1:15432:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -p, "5432",
+             -U, postgres, -d, postgres]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:8.10.3-alpine
+    environment:
+      REDISCLI_AUTH: ${JANUS_REDIS_PASSWORD:?Required}
+    command: [
+      --save, "",
+      --appendonly, "no",
+      --maxmemory, 128mb,
+      --maxmemory-policy, allkeys-lru,
+      --requirepass, "${JANUS_REDIS_PASSWORD:?Required}"
+    ]
+    ports: ["127.0.0.1:16379:6379"]
+    healthcheck:
+      test: [CMD, redis-cli, -e, PING]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+
+  kafka:
+    image: apache/kafka:4.2.2
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 0
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,LOCAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,LOCAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: >-
+        INTERNAL:PLAINTEXT,LOCAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports: ["127.0.0.1:19092:19092"]
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh,
+             --bootstrap-server, kafka:9092, --list]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  kafka-topics:
+    image: apache/kafka:4.2.2
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: [/opt/kafka/bin/kafka-topics.sh]
+    command: [
+      --bootstrap-server, kafka:9092,
+      --create, --if-not-exists,
+      --topic, janus.events,
+      --partitions, "1", --replication-factor, "1",
+      --config, retention.ms=604800000,
+      --config, retention.bytes=1073741824
+    ]
+
+  tenancy-service:
+    image: janus/tenancy-service:local
+    build:
+      context: ../../..
+      dockerfile: services/tenancy-service/Dockerfile
+    env_file:
+      - config/shared.env
+      - config/tenancy.env
+    ports: ["127.0.0.1:8082:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  identity-service:
+    image: janus/identity-service:local
+    build:
+      context: ../../..
+      dockerfile: services/identity-service/Dockerfile
+    env_file:
+      - config/shared.env
+      - config/identity.env
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  authorization-server:
+    image: janus/authorization-server:local
+    build:
+      context: ../../..
+      dockerfile: services/authorization-server/Dockerfile
+    env_file:
+      - config/shared.env
+      - config/authorization.env
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - signing-keys:/var/lib/janus
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  kafka-data:
+  signing-keys:

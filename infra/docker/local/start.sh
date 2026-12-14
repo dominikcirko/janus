@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly CREDENTIALS_FILE=".env"
+readonly SECRET_LENGTH_BYTES=32
+
+create_credentials_if_missing() {
+    if [[ -e "$CREDENTIALS_FILE" ]]; then
+        return
+    fi
+
+    local credential_names=(
+        JANUS_POSTGRES_PASSWORD
+        JANUS_REDIS_PASSWORD
+        JANUS_TENANT_ISSUER_SERVICE_TOKEN
+        JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN
+        JANUS_SIGNING_KEYSTORE_PASSWORD
+    )
+    local credentials=()
+    local name
+    local secret
+
+    for name in "${credential_names[@]}"; do
+        secret="$(openssl rand -hex "$SECRET_LENGTH_BYTES")"
+        credentials+=("$name=$secret")
+    done
+
+    (
+        umask 077
+        set -o noclobber
+        printf '%s\n' "${credentials[@]}" > "$CREDENTIALS_FILE"
+    )
+}
+
+script_directory="$(dirname "$0")"
+cd "$script_directory"
+
+create_credentials_if_missing
+
+printf '%s\n' \
+    'Authorization: http://localhost:8080' \
+    'Identity: http://localhost:8081' \
+    'Tenancy: http://localhost:8082'
+
+exec docker compose \
+    --env-file "$CREDENTIALS_FILE" \
+    --file compose.yaml \
+    up --build "$@"

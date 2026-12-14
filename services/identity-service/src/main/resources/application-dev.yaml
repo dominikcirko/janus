@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/janus_identity_dev
-    username: postgres
-    password: postgres
+    url: ${JANUS_IDENTITY_DATABASE_URL}
+    username: ${JANUS_IDENTITY_DATABASE_USERNAME}
+    password: ${JANUS_IDENTITY_DATABASE_PASSWORD}
 
 app:
   debug: true

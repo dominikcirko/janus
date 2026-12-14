@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/janus_authorization_dev
-    username: postgres
-    password: postgres
+    url: ${JANUS_AUTHORIZATION_DATABASE_URL}
+    username: ${JANUS_AUTHORIZATION_DATABASE_USERNAME}
+    password: ${JANUS_AUTHORIZATION_DATABASE_PASSWORD}
 server:
   servlet:
     session:

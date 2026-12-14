@@ -19,6 +19,9 @@ import java.time.Duration;
 @Configuration(proxyBeanMethods = false)
 public class IdentityServiceClientConfig {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
+
     @Bean
     private UserCredentialVerifier userCredentialVerifier(
             @Qualifier("identityServiceRestClient") RestClient restClient) {
@@ -55,11 +58,11 @@ public class IdentityServiceClientConfig {
         }
 
         var httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(3))
+                .connectTimeout(CONNECT_TIMEOUT)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         var requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(READ_TIMEOUT);
 
         return builder.baseUrl(baseUri.toString())
                 .requestFactory(requestFactory)
