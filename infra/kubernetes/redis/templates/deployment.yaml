@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      {{- with .Values.auth.secretVersion }}
+      annotations:
+        redis-secret-version: {{ . | quote }}
+      {{- end }}
+      labels:
+        app.kubernetes.io/name: redis
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: janus
+    spec:
+      containers:
+        - name: redis
+          image: {{ required "image must be configured" .Values.image | quote }}
+          args: [
+            --port, {{ required "port must be configured" .Values.port | quote }},
+            --save, "",
+            --appendonly, "no",
+            --maxmemory, {{ required "maxmemory must be configured" .Values.maxmemory | quote }},
+            --maxmemory-policy, allkeys-lru,
+            --requirepass, "$(REDISCLI_AUTH)"
+          ]
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "auth.existingSecret must be configured" .Values.auth.existingSecret }}
+                  key: {{ required "auth.passwordKey must be configured" .Values.auth.passwordKey }}
+          ports:
+            - name: redis
+              containerPort: {{ .Values.port }}
+          readinessProbe:
+            exec:
+              command: [redis-cli, -e, -p, {{ .Values.port | quote }}, PING]
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            exec:
+              command: [redis-cli, -e, -p, {{ .Values.port | quote }}, PING]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            {{- toYamlPretty (required "resources must be configured" .Values.resources) | nindent 12 }}

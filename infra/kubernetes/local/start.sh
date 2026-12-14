@@ -11,6 +11,8 @@ for tool in docker minikube kubectl helm; do
     fi
 done
 
+: "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
+
 if ! docker info >/dev/null 2>&1; then
     printf 'Docker must be running and accessible to the current user.\n' >&2
     exit 1
@@ -32,6 +34,23 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" wait nodes \
 
 kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
     --filename="${script_dir}/../namespaces.yaml"
+
+printf '%s' "${JANUS_REDIS_PASSWORD}" |
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        create secret generic janus-redis \
+        --from-file=password=/dev/stdin --dry-run=client --output=yaml |
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus apply --filename=-
+
+redis_secret_version="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+    get secret/janus-redis --output=jsonpath='{.metadata.resourceVersion}')"
+
+helm upgrade --install janus-redis "${script_dir}/../redis" \
+    --kube-context="${JANUS_CLUSTER_PROFILE}" \
+    --namespace=janus \
+    --values="${script_dir}/../redis/values-local.yaml" \
+    --set-string "auth.secretVersion=${redis_secret_version}" \
+    --wait \
+    --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
 helm upgrade --install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator \
     --version="${JANUS_STRIMZI_CHART_VERSION}" \
@@ -64,3 +83,8 @@ kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=strimzi
 kubectl --context="${JANUS_CLUSTER_PROFILE}" get pods --namespace=janus
 kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus get kafka/janus-kafka \
     --output='jsonpath={range .status.listeners[*]}{.name}{": "}{.bootstrapServers}{"\n"}{end}'
+redis_host="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
+redis_port="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+    get service/janus-redis --output=jsonpath='{.spec.ports[0].nodePort}')"
+printf 'Redis internal: janus-redis.janus.svc:6379\nRedis local: %s:%s\n' \
+    "${redis_host}" "${redis_port}"
