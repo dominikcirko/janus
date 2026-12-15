@@ -1,0 +1,5 @@
+apiVersion: v2
+name: apicurio
+description: Apicurio schema registry and web console.
+type: application
+version: 0.1.0

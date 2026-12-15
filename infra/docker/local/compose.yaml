@@ -83,6 +83,23 @@ services:
       --config, retention.bytes=1073741824
     ]
 
+  apicurio:
+    image: apicurio/apicurio-registry:3.3.7
+    env_file:
+      - config/apicurio.env
+    ports: ["127.0.0.1:8083:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  apicurio-ui:
+    image: apicurio/apicurio-registry-ui:3.3.7
+    env_file:
+      - config/apicurio-ui.env
+    ports: ["127.0.0.1:8888:8080"]
+    depends_on:
+      - apicurio
+
   tenancy-service:
     image: janus/tenancy-service:local
     build:

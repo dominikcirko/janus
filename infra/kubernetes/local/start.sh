@@ -96,6 +96,24 @@ deploy_postgres() {
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 }
 
+deploy_apicurio() {
+    local cluster_ip
+
+    # The UI calls the API from the browser, so both URLs must use Minikube's address.
+    cluster_ip="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
+
+    helm upgrade --install janus-apicurio "${script_dir}/../apicurio" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" \
+        --namespace=janus \
+        --values="${script_dir}/values/apicurio.yaml" \
+        --set "registry.service.nodePort=${JANUS_REGISTRY_NODE_PORT}" \
+        --set "ui.service.nodePort=${JANUS_REGISTRY_UI_NODE_PORT}" \
+        --set-string "registry.publicUrl=http://${cluster_ip}:${JANUS_REGISTRY_NODE_PORT}" \
+        --set-string "ui.publicUrl=http://${cluster_ip}:${JANUS_REGISTRY_UI_NODE_PORT}" \
+        --wait \
+        --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+}
+
 deploy_redis() {
     local redis_secret_version
 
@@ -249,12 +267,16 @@ show_connections() {
     printf 'Authorization: http://%s:%s\n' "${cluster_ip}" "${JANUS_AUTHORIZATION_NODE_PORT}"
     printf 'Identity: http://%s:%s\n' "${cluster_ip}" "${JANUS_IDENTITY_NODE_PORT}"
     printf 'Tenancy: http://%s:%s\n' "${cluster_ip}" "${JANUS_TENANCY_NODE_PORT}"
+    printf 'Schema Registry: http://%s:%s/apis/registry/v3\n' \
+        "${cluster_ip}" "${JANUS_REGISTRY_NODE_PORT}"
+    printf 'Schema Registry UI: http://%s:%s\n' "${cluster_ip}" "${JANUS_REGISTRY_UI_NODE_PORT}"
 }
 
 # Set up the cluster and its services in order, then show how to connect.
 check_requirements
 start_cluster
 deploy_postgres
+deploy_apicurio
 deploy_redis
 deploy_kafka
 create_service_secrets

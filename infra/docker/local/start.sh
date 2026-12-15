@@ -40,7 +40,9 @@ create_credentials_if_missing
 printf '%s\n' \
     'Authorization: http://localhost:8080' \
     'Identity: http://localhost:8081' \
-    'Tenancy: http://localhost:8082'
+    'Tenancy: http://localhost:8082' \
+    'Schema Registry: http://localhost:8083/apis/registry/v3' \
+    'Schema Registry UI: http://localhost:8888'
 
 exec docker compose \
     --env-file "$CREDENTIALS_FILE" \

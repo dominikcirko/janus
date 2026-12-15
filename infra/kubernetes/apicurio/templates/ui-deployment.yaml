@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-ui
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: apicurio-ui
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: apicurio-ui
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: janus
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: apicurio-ui
+          image: {{ required "ui.image must be configured" .Values.ui.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: REGISTRY_API_URL
+              value: {{ printf "%s/apis/registry/v3" (required "registry.publicUrl must be configured" .Values.registry.publicUrl) | quote }}
+          ports:
+            - name: http
+              containerPort: {{ required "ui.service.port must be configured" .Values.ui.service.port }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            {{- toYamlPretty (required "ui.resources must be configured" .Values.ui.resources) | nindent 12 }}

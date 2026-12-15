@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: apicurio
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: apicurio
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: janus
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: apicurio
+          image: {{ required "registry.image must be configured" .Values.registry.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            {{- range $name, $value := required "registry.env must be configured" .Values.registry.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            - name: APICURIO_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "registry.auth.existingSecret must be configured" .Values.registry.auth.existingSecret }}
+                  key: {{ required "registry.auth.passwordKey must be configured" .Values.registry.auth.passwordKey }}
+            - name: QUARKUS_HTTP_CORS_ORIGINS
+              value: {{ required "ui.publicUrl must be configured" .Values.ui.publicUrl | quote }}
+          ports:
+            - name: http
+              containerPort: {{ required "registry.service.port must be configured" .Values.registry.service.port }}
+            - name: management
+              containerPort: {{ required "registry.managementPort must be configured" .Values.registry.managementPort }}
+          startupProbe:
+            httpGet:
+              path: /health/ready
+              port: management
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: management
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: management
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            {{- toYamlPretty (required "registry.resources must be configured" .Values.registry.resources) | nindent 12 }}
