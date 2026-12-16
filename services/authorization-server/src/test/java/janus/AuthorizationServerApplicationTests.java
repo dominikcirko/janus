@@ -88,7 +88,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Import(OAuthApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers
-public class JanusApplicationTests {
+public class AuthorizationServerApplicationTests {
 
     @Container
     private static final GenericContainer<?> REDIS = new GenericContainer<>(

@@ -5,7 +5,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class JanusApplication {
+public class AuthorizationServerApplication {
 
 	private static final String PROVISION_SIGNING_KEYS = "--provision-signing-keys";
 
@@ -14,7 +14,7 @@ public class JanusApplication {
 			SigningKeyProvisioner.provision();
 			return;
 		}
-		SpringApplication.run(JanusApplication.class, args);
+		SpringApplication.run(AuthorizationServerApplication.class, args);
 	}
 
 }
