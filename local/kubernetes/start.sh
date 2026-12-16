@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Load the cluster settings from this script's directory.
+# Find the repository and shared charts, then load the local cluster settings.
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+project_dir="$(cd "${script_dir}/../.." && pwd)"
+kubernetes_dir="${project_dir}/infra/kubernetes"
 source "${script_dir}/cluster.env"
 
 check_requirements() {
@@ -48,7 +50,7 @@ start_cluster() {
         --all --for=condition=Ready --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
     kubectl --context="${JANUS_CLUSTER_PROFILE}" apply \
-        --filename="${script_dir}/../namespaces.yaml"
+        --filename="${kubernetes_dir}/namespaces.yaml"
 }
 
 apply_secret() {
@@ -88,7 +90,7 @@ deploy_postgres() {
     apply_secret janus-postgres password "${JANUS_POSTGRES_PASSWORD}"
 
     # Install or update PostgreSQL and wait until it is ready.
-    helm upgrade --install janus-postgres "${script_dir}/../postgres" \
+    helm upgrade --install janus-postgres "${kubernetes_dir}/postgres" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
         --values="${script_dir}/values/postgres.yaml" \
@@ -102,7 +104,7 @@ deploy_apicurio() {
     # The UI calls the API from the browser, so both URLs must use Minikube's address.
     cluster_ip="$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}")"
 
-    helm upgrade --install janus-apicurio "${script_dir}/../apicurio" \
+    helm upgrade --install janus-apicurio "${kubernetes_dir}/apicurio" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
         --values="${script_dir}/values/apicurio.yaml" \
@@ -124,7 +126,7 @@ deploy_redis() {
     redis_secret_version="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
         get secret/janus-redis --output=jsonpath='{.metadata.resourceVersion}')"
 
-    helm upgrade --install janus-redis "${script_dir}/../redis" \
+    helm upgrade --install janus-redis "${kubernetes_dir}/redis" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
         --values="${script_dir}/values/redis.yaml" \
@@ -149,7 +151,7 @@ deploy_kafka() {
         --for=condition=Established --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
     # Apply the Kafka cluster and topic configuration through Helm.
-    helm upgrade --install janus-kafka "${script_dir}/../kafka" \
+    helm upgrade --install janus-kafka "${kubernetes_dir}/kafka" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
         --values="${script_dir}/values/kafka.yaml" \
@@ -237,13 +239,10 @@ provision_signing_keys() (
 )
 
 deploy_services() {
-    local project_dir
-    local chart_dir="${script_dir}/../services"
+    local chart_dir="${kubernetes_dir}/services"
     local image_tag
     local service
     local public_url
-
-    project_dir="$(cd "${script_dir}/../../.." && pwd)"
 
     # Give each run a new image tag so changed application code replaces the old pods.
     image_tag="local-$(date +%s)"

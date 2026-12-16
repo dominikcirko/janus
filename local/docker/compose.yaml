@@ -103,7 +103,7 @@ services:
   tenancy-service:
     image: janus/tenancy-service:local
     build:
-      context: ../../..
+      context: ../..
       dockerfile: services/tenancy-service/Dockerfile
     env_file:
       - config/shared.env
@@ -118,7 +118,7 @@ services:
   identity-service:
     image: janus/identity-service:local
     build:
-      context: ../../..
+      context: ../..
       dockerfile: services/identity-service/Dockerfile
     env_file:
       - config/shared.env
@@ -133,7 +133,7 @@ services:
   signing-key-provisioner:
     image: janus/authorization-server:local
     build:
-      context: ../../..
+      context: ../..
       dockerfile: services/authorization-server/Dockerfile
     command: [--provision-signing-keys]
     env_file:
@@ -145,7 +145,7 @@ services:
   authorization-server:
     image: janus/authorization-server:local
     build:
-      context: ../../..
+      context: ../..
       dockerfile: services/authorization-server/Dockerfile
     env_file:
       - config/shared.env
