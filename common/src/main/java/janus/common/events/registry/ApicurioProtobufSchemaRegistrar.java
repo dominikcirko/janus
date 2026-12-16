@@ -23,7 +23,7 @@ import java.util.Map;
 
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class ProtobufSchemaRegistrar {
+final class ApicurioProtobufSchemaRegistrar {
 
     private static final String GROUPS_PATH = "/groups";
     private static final String GROUP_RULES_PATH = "/groups/{groupId}/rules";
@@ -58,7 +58,7 @@ final class ProtobufSchemaRegistrar {
                     .retrieve()
                     .toBodilessEntity();
         } catch (HttpClientErrorException.Conflict _) {
-            // The group already exists; continue with its rules and schemas.
+            // the group already exists; continue with its rules and schemas
         }
     }
 
@@ -120,7 +120,7 @@ final class ProtobufSchemaRegistrar {
     }
 
     private String readSchema(FileDescriptor schema) {
-        var resource = new ClassPathResource(schema.getName(), ProtobufSchemaRegistrar.class.getClassLoader());
+        var resource = new ClassPathResource(schema.getName(), ApicurioProtobufSchemaRegistrar.class.getClassLoader());
         try {
             return resource.getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException ex) {

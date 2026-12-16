@@ -15,7 +15,8 @@ public final class EventSchemaRegistration {
     public static void register() {
         try (var context = new AnnotationConfigApplicationContext(SchemaRegistryClientConfig.class)) {
             var client = context.getBean("schemaRegistryRestClient", RestClient.class);
-            new ProtobufSchemaRegistrar(client).register(EVENT_SCHEMA_GROUP_ID, SecurityEventProto.getDescriptor());
+            new ApicurioProtobufSchemaRegistrar(client)
+                    .register(EVENT_SCHEMA_GROUP_ID, SecurityEventProto.getDescriptor());
         }
     }
 }
