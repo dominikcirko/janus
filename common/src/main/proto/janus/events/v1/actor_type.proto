@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package janus.events.v1;
+
+option java_multiple_files = true;
+option java_package = "janus.common.events.v1";
+option java_outer_classname = "ActorTypeProto";
+
+enum ActorType {
+  ACTOR_TYPE_UNSPECIFIED = 0;
+  ACTOR_TYPE_USER = 1;
+  ACTOR_TYPE_APPLICATION = 2;
+  ACTOR_TYPE_SYSTEM = 3;
+  ACTOR_TYPE_ANONYMOUS = 4;
+}

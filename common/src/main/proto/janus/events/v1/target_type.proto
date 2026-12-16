@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package janus.events.v1;
+
+option java_multiple_files = true;
+option java_package = "janus.common.events.v1";
+option java_outer_classname = "TargetTypeProto";
+
+enum TargetType {
+  TARGET_TYPE_UNSPECIFIED = 0;
+  TARGET_TYPE_USER = 1;
+  TARGET_TYPE_TENANT = 2;
+  TARGET_TYPE_ORGANIZATION = 3;
+  TARGET_TYPE_OAUTH_CLIENT = 4;
+}

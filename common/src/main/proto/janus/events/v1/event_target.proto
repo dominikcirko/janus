@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package janus.events.v1;
+
+import "janus/events/v1/target_type.proto";
+
+option java_multiple_files = true;
+option java_package = "janus.common.events.v1";
+option java_outer_classname = "EventTargetProto";
+
+message EventTarget {
+  optional TargetType type = 1;
+  optional string id = 2;
+}

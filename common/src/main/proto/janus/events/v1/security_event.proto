@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package janus.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "janus/events/authentication/v1/login_failed.proto";
+import "janus/events/v1/event_actor.proto";
+import "janus/events/v1/event_target.proto";
+import "janus/events/v1/event_type.proto";
+import "janus/events/v1/request_context.proto";
+
+option java_multiple_files = true;
+option java_package = "janus.common.events.v1";
+option java_outer_classname = "SecurityEventProto";
+
+message SecurityEvent {
+  optional string event_id = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  optional EventType event_type = 3;
+  optional string source_service = 4;
+  optional string tenant_id = 5;
+  optional string organization_id = 6;
+  EventActor actor = 7;
+  EventTarget target = 8;
+  optional string client_id = 9;
+  optional string correlation_id = 10;
+  RequestContext request_context = 11;
+
+  optional string message = 12;
+
+  oneof details {
+    janus.events.authentication.v1.LoginFailed login_failed = 13;
+  }
+}
