@@ -6,7 +6,7 @@ import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequ
 import janus.auth.oauth2.authorization.adapter.in.web.mapper.AuthorizationWebMapperImpl;
 import janus.auth.oauth2.authorization.application.port.out.LoginAttemptLimiter;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
-import janus.common.exceptionhandler.GlobalExceptionHandler;
+import janus.common.config.ExceptionHandlingConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({AuthorizationController.class, AuthorizationLoginController.class,
         AuthorizationConsentController.class, AuthorizationLogoutController.class})
 @Import({CsrfConfig.class, AuthorizationWebMapperImpl.class, AuthorizationExceptionHandler.class,
-        AuthorizationLoginExceptionHandler.class, GlobalExceptionHandler.class})
+        AuthorizationLoginExceptionHandler.class, ExceptionHandlingConfig.class})
 abstract class AuthorizationBrowserTestSupport {
 
     @Autowired

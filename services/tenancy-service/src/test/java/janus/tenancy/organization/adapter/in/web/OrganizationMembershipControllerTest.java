@@ -1,6 +1,7 @@
 package janus.tenancy.organization.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.tenancy.organization.adapter.in.web.mapper.OrganizationMembershipWebMapper;
 import janus.tenancy.organization.application.port.usecase.OrganizationMembershipUseCase;
 import janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrganizationMembershipController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class OrganizationMembershipControllerTest {
 
     private static final String ORGANIZATION_MEMBERSHIPS_ENDPOINT =

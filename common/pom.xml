@@ -16,6 +16,11 @@
 
 	<dependencies>
 		<dependency>
+			<groupId>janus</groupId>
+			<artifactId>events</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
 			<groupId>com.google.protobuf</groupId>
 			<artifactId>protobuf-java</artifactId>
 		</dependency>
@@ -68,25 +73,4 @@
 			<scope>provided</scope>
 		</dependency>
 	</dependencies>
-
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>io.github.ascopes</groupId>
-				<artifactId>protobuf-maven-plugin</artifactId>
-				<!-- Generate message classes without Spring Boot's inherited gRPC generator. -->
-				<configuration combine.self="override">
-					<protoc>${protobuf-java.version}</protoc>
-					<ignoreProjectDependencies>true</ignoreProjectDependencies>
-					<importDependencies>
-						<importDependency>
-							<groupId>com.google.protobuf</groupId>
-							<artifactId>protobuf-java</artifactId>
-							<version>${protobuf-java.version}</version>
-						</importDependency>
-					</importDependencies>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build>
 </project>

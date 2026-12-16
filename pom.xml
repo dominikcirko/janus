@@ -18,6 +18,7 @@
 	<name>Janus</name>
 
 	<modules>
+		<module>events</module>
 		<module>common</module>
 		<module>services/authorization-server</module>
 		<module>services/tenancy-service</module>

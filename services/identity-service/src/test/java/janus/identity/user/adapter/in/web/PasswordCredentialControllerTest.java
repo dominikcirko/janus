@@ -1,6 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
 import janus.identity.user.testdata.UserTestDataFactory;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PasswordCredentialController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class PasswordCredentialControllerTest {
 
     private static final String PASSWORD_ENDPOINT = "/api/v1/users/" + TEST_USER_ID + "/password";

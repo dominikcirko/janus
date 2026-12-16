@@ -3,16 +3,14 @@ package janus.common.config;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
 
-/**
- * Imported explicitly; a configuration stereotype would also make this discoverable
- * by the services' component scans and create clients where they are not needed.
- */
+@Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(SchemaRegistryProperties.class)
 public class SchemaRegistryClientConfig {
 

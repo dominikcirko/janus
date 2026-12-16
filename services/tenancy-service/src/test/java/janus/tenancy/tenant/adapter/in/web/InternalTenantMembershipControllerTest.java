@@ -1,6 +1,6 @@
 package janus.tenancy.tenant.adapter.in.web;
 
-import janus.common.exceptionhandler.GlobalExceptionHandler;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(InternalTenantMembershipController.class)
-@Import({InternalServiceAuthenticator.class, GlobalExceptionHandler.class})
+@Import({InternalServiceAuthenticator.class, ExceptionHandlingConfig.class})
 @TestPropertySource(properties = {
         "janus.security.tenant-issuer-service-token=tenant-service-test-token",
         "app.debug=false"

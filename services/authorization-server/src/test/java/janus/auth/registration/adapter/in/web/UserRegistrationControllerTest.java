@@ -3,7 +3,7 @@ package janus.auth.registration.adapter.in.web;
 import janus.auth.registration.adapter.in.web.dto.UserRegistrationResponse;
 import janus.auth.registration.adapter.in.web.mapper.UserRegistrationWebMapperImpl;
 import janus.auth.registration.application.port.usecase.UserRegistrationUseCase;
-import janus.common.exceptionhandler.GlobalExceptionHandler;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.JanusBaseException;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserRegistrationController.class)
-@Import({UserRegistrationWebMapperImpl.class, GlobalExceptionHandler.class})
+@Import({UserRegistrationWebMapperImpl.class, ExceptionHandlingConfig.class})
 public class UserRegistrationControllerTest {
 
     private static final String CLIENT_ID_FIELD = "clientId";

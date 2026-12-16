@@ -2,6 +2,7 @@ package janus.identity.config;
 
 import janus.common.TenantIdentifierResolver;
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
@@ -22,7 +23,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
-@Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class, JpaAuditingConfig.class,
+        TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
 
     @Bean

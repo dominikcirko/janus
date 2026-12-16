@@ -1,5 +1,6 @@
 package janus;
 
+import janus.identity.IdentityServiceApplication;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.UserController;
@@ -39,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = IdentityServiceApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(IdentityApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers

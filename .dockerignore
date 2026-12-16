@@ -2,8 +2,15 @@
 !pom.xml
 !mvnw
 !.mvn
+!events
 !common
 !services
+
+events/*
+!events/pom.xml
+!events/src
+events/src/*
+!events/src/main
 
 common/*
 !common/pom.xml

@@ -1,6 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.identity.user.adapter.in.web.mapper.UserWebMapper;
 import janus.identity.user.application.port.usecase.UserUseCase;
 import janus.identity.user.domain.type.UserStatus;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class UserControllerTest {
 
     private static final String USERS_ENDPOINT = "/api/v1/users";

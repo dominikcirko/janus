@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
 import janus.common.TenantContext;
-import janus.common.exceptionhandler.GlobalExceptionHandler;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.identity.user.adapter.in.web.dto.InternalRegistrationRequest;
 import janus.identity.user.adapter.in.web.dto.InternalRegistrationResponse;
@@ -59,7 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(InternalRegistrationController.class)
 @Import({InternalCredentialAuthenticationFilterTestConfig.class, UserWebMapperImpl.class,
-        GlobalExceptionHandler.class})
+        ExceptionHandlingConfig.class})
 @TestPropertySource(properties = {
         "janus.security.credential-verification-service-token=test-service-token",
         "app.debug=false"

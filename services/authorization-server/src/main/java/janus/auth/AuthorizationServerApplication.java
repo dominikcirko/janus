@@ -1,4 +1,4 @@
-package janus;
+package janus.auth;
 
 import janus.auth.jose.jwk.application.service.SigningKeyProvisioner;
 import janus.common.events.registry.EventSchemaRegistration;

@@ -3,6 +3,7 @@ package janus.auth.oauth2.client.adapter.in.web;
 import janus.auth.oauth2.client.adapter.in.web.mapper.RegisteredClientWebMapper;
 import janus.auth.oauth2.client.application.port.usecase.RegisteredClientUseCase;
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -24,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(RegisteredClientController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class RegisteredClientControllerTest {
 
     private static final String REGISTRATION_ENDPOINT = "/api/v1/clients";

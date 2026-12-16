@@ -1,6 +1,7 @@
 package janus.tenancy.tenant.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.tenancy.tenant.adapter.in.web.mapper.TenantMembershipWebMapper;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TenantMembershipController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class TenantMembershipControllerTest {
 
     private static final String TEST_METADATA_KEY = "department";

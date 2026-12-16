@@ -10,6 +10,7 @@ import janus.auth.oauth2.token.application.port.usecase.model.TokenOutput;
 import janus.auth.oauth2.token.application.port.usecase.model.TokenRevocationInput;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.auth.oauth2.token.domain.exception.TokenException;
+import janus.common.config.ExceptionHandlingConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -54,7 +55,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({TokenController.class, TokenRevocationController.class})
-@Import({TokenRequestReader.class, TokenExceptionHandler.class})
+@Import({TokenRequestReader.class, TokenExceptionHandler.class, ExceptionHandlingConfig.class})
 public class TokenEndpointCredentialsIntegrationTest {
 
     private static final String AUTHORIZATION = basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET);

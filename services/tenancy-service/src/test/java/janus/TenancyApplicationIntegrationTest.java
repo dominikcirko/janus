@@ -2,6 +2,7 @@ package janus;
 
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.dto.UserAuthorityResponse;
+import janus.tenancy.TenancyServiceApplication;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationRepository;
 import janus.tenancy.organization.adapter.out.persistence.entity.OrganizationEntity;
@@ -48,7 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = TenancyServiceApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TenancyApplicationTestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Testcontainers

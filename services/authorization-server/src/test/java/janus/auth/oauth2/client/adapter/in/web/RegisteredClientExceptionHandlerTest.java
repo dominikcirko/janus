@@ -6,6 +6,7 @@ import janus.auth.oauth2.client.application.port.usecase.RegisteredClientUseCase
 import janus.auth.oauth2.client.domain.exception.RegisteredClientError;
 import janus.auth.oauth2.client.domain.exception.RegisteredClientException;
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(RegisteredClientController.class)
 @Import({
         ApiVersioningConfig.class,
-        RegisteredClientExceptionHandler.class
+        RegisteredClientExceptionHandler.class,
+        ExceptionHandlingConfig.class
 })
 public class RegisteredClientExceptionHandlerTest {
 

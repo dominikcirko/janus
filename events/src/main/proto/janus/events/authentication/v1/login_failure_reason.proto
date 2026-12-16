@@ -3,7 +3,7 @@ syntax = "proto3";
 package janus.events.authentication.v1;
 
 option java_multiple_files = true;
-option java_package = "janus.common.events.authentication.v1";
+option java_package = "janus.events.authentication.v1";
 option java_outer_classname = "LoginFailureReasonProto";
 
 enum LoginFailureReason {

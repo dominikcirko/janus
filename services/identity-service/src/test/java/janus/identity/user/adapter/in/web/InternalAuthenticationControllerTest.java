@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
 import janus.common.TenantContext;
-import janus.common.exceptionhandler.GlobalExceptionHandler;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.identity.user.adapter.in.web.dto.InternalAuthenticationRequest;
 import janus.identity.user.adapter.in.web.security.testhelper.InternalCredentialAuthenticationFilterTestConfig;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(InternalAuthenticationController.class)
 @Import({InternalCredentialAuthenticationFilterTestConfig.class,
-        InternalAuthenticationExceptionHandler.class, GlobalExceptionHandler.class})
+        InternalAuthenticationExceptionHandler.class, ExceptionHandlingConfig.class})
 @TestPropertySource(properties = {
         "janus.security.credential-verification-service-token=test-service-token",
         "app.debug=false"

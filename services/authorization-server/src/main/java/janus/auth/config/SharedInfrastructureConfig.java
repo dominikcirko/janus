@@ -10,6 +10,7 @@ import janus.common.security.token.exception.InvalidAccessTokenException;
 import janus.auth.oauth2.authorization.adapter.out.http.UserAuthorityClient;
 import janus.common.TenantIdentifierResolver;
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.config.JpaAuditingConfig;
 import janus.common.config.PasswordEncodingConfig;
 import janus.common.config.TokenVerifierConfig;
@@ -26,7 +27,8 @@ import org.springframework.web.client.RestClient;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({TokenExchangeProperties.class, LoginThrottleProperties.class, TokenCleanupProperties.class})
 @EnableScheduling
-@Import({ApiVersioningConfig.class, JpaAuditingConfig.class, TokenVerifierConfig.class, PasswordEncodingConfig.class})
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class, JpaAuditingConfig.class,
+        TokenVerifierConfig.class, PasswordEncodingConfig.class})
 public class SharedInfrastructureConfig {
 
     @Bean

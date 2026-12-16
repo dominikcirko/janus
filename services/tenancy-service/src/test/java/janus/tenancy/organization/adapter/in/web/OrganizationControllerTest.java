@@ -1,6 +1,7 @@
 package janus.tenancy.organization.adapter.in.web;
 
 import janus.common.config.ApiVersioningConfig;
+import janus.common.config.ExceptionHandlingConfig;
 import janus.common.filters.AccessTokenAuthenticationFilter;
 import janus.common.security.token.VerifiedAccessToken;
 import janus.tenancy.organization.adapter.in.web.mapper.OrganizationWebMapper;
@@ -32,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrganizationController.class)
-@Import(ApiVersioningConfig.class)
+@Import({ApiVersioningConfig.class, ExceptionHandlingConfig.class})
 public class OrganizationControllerTest {
 
     private static final String ORGANIZATIONS_ENDPOINT = "/api/v1/organizations";
