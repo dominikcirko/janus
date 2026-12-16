@@ -130,6 +130,18 @@ services:
       redis:
         condition: service_healthy
 
+  signing-key-provisioner:
+    image: janus/authorization-server:local
+    build:
+      context: ../../..
+      dockerfile: services/authorization-server/Dockerfile
+    command: [--provision-signing-keys]
+    env_file:
+      - config/signing-keys.env
+    volumes:
+      - signing-keys:/var/lib/janus
+    restart: "no"
+
   authorization-server:
     image: janus/authorization-server:local
     build:
@@ -138,10 +150,13 @@ services:
     env_file:
       - config/shared.env
       - config/authorization.env
+      - config/signing-keys.env
     ports: ["127.0.0.1:8080:8080"]
     volumes:
-      - signing-keys:/var/lib/janus
+      - signing-keys:/var/lib/janus:ro
     depends_on:
+      signing-key-provisioner:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:

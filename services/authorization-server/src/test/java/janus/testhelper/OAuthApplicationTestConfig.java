@@ -1,6 +1,9 @@
 package janus.testhelper;
 
 import janus.TestcontainersConfiguration;
+import janus.auth.jose.jwk.application.service.Pkcs12SigningKeyStore;
+import janus.auth.jose.jwk.application.service.SigningKeyManager;
+import janus.auth.jose.jwk.application.service.X509CertificateIssuer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -25,11 +28,17 @@ public class OAuthApplicationTestConfig {
     private static final Duration REFRESH_LIFETIME = Duration.ofDays(30);
     private static final Duration FAMILY_LIFETIME = Duration.ofDays(90);
     private static final String KEYSTORE_FILENAME = "signing-keys.p12";
+    private static final String KEYSTORE_PASSWORD = "oauth-test-keystore-password";
     public static final String AUDIENCE = "janus-api";
 
     public static void registerProperties(DynamicPropertyRegistry registry,
                                           GenericContainer<?> redisContainer, OAuthServiceStub stub,
                                           Path signingDirectory) {
+        var keyStorePath = signingDirectory.resolve(KEYSTORE_FILENAME);
+        var signingKeyStore = new Pkcs12SigningKeyStore(KEYSTORE_PASSWORD, keyStorePath.toString());
+        var signingKeyManager = new SigningKeyManager(signingKeyStore, new X509CertificateIssuer());
+        signingKeyManager.prepareSigningKeys();
+
         registry.add("spring.data.redis.host", redisContainer::getHost);
         registry.add("spring.data.redis.port", () -> redisContainer.getMappedPort(REDIS_PORT));
         registry.add("spring.data.redis.password", () -> "");
@@ -45,8 +54,8 @@ public class OAuthApplicationTestConfig {
         registry.add("janus.security.clock-skew-seconds", () -> CLOCK_SKEW_SECONDS);
         registry.add("janus.jose.jwks-uri", () -> stub.baseUrl() + OAuthServiceStub.JWKS_PATH);
         registry.add("janus.jose.x5u_base_url", stub::baseUrl);
-        registry.add("janus.signing.keystore.path", () -> signingDirectory.resolve(KEYSTORE_FILENAME).toString());
-        registry.add("janus.signing.keystore.password", () -> "oauth-test-keystore-password");
+        registry.add("janus.signing.keystore.path", keyStorePath::toString);
+        registry.add("janus.signing.keystore.password", () -> KEYSTORE_PASSWORD);
         registry.add("janus.oauth2.cleanup.interval", () -> CLEANUP_INTERVAL);
         registry.add("janus.oauth2.cleanup.batch-size", () -> CLEANUP_BATCH_SIZE);
         registry.add("janus.oauth2.login.max-attempts", () -> LOGIN_ATTEMPTS);

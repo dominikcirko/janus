@@ -24,7 +24,7 @@ secretEnv:
     name: janus-tenant-issuer
     key: token
 
-persistence:
+signingKeys:
   enabled: false
 
 resources:

@@ -2,26 +2,21 @@ package janus.auth.jose.jwk.application;
 
 import janus.auth.jose.jwk.application.service.SigningKeyManager;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 
 /**
- * Checks Janus's signing keys once during application startup.
- *
- * <p>This makes the signing key available before Janus starts issuing tokens
- * or serving its public JWKS. Restarting the application reuses the key stored
- * under the existing alias.</p>
+ * Requires a complete, readable signing keystore before accepting traffic.
+ * Key creation belongs to provisioning; application startup never replaces keys.
  */
 @Component
 @RequiredArgsConstructor
-public class SigningKeyStartup implements ApplicationRunner {
+public class SigningKeyStartup implements InitializingBean {
 
     private final SigningKeyManager signingKeyManager;
 
     @Override
-    public void run(@NonNull ApplicationArguments args) {
-        signingKeyManager.prepareSigningKeys();
+    public void afterPropertiesSet() {
+        signingKeyManager.validateSigningKeys();
     }
 }

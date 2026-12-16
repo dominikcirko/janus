@@ -4,6 +4,8 @@ import janus.auth.jose.jwk.domain.type.Curve;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class SigningKeyManager {
@@ -16,7 +18,19 @@ public class SigningKeyManager {
     private final Pkcs12SigningKeyStore signingKeyStore;
     private final X509CertificateIssuer certificateIssuer;
 
+    public void validateSigningKeys() {
+        for (String alias : List.of(
+                Pkcs12SigningKeyStore.RSA_SIGNING_KEYSTORE_ALIAS,
+                Pkcs12SigningKeyStore.EC_P256_SIGNING_KEYSTORE_ALIAS,
+                Pkcs12SigningKeyStore.EC_P384_SIGNING_KEYSTORE_ALIAS,
+                Pkcs12SigningKeyStore.EC_P521_SIGNING_KEYSTORE_ALIAS)) {
+            signingKeyStore.getPrivateKey(alias);
+            signingKeyStore.getCertificate(alias);
+        }
+    }
+
     public void prepareSigningKeys(){
+        signingKeyStore.initializeForProvisioning();
         prepareRsaSigningKey();
         prepareEcSigningKey(Pkcs12SigningKeyStore.EC_P256_SIGNING_KEYSTORE_ALIAS, Curve.P256);
         prepareEcSigningKey(Pkcs12SigningKeyStore.EC_P384_SIGNING_KEYSTORE_ALIAS, Curve.P384);

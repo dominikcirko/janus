@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
 
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
-# the application stores its signing keystore here and needs write access
+# the one-off provisioner writes here; the server mounts the keystore read-only
 RUN mkdir -p /var/lib/janus && chown 10001:10001 /var/lib/janus
 COPY --from=build --chown=10001:10001 /application.jar application.jar
 USER 10001:10001

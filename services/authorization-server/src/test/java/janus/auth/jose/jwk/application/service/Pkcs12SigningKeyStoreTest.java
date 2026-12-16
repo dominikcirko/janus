@@ -8,8 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
+import java.security.KeyStore;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 
@@ -19,6 +22,9 @@ public class Pkcs12SigningKeyStoreTest {
 
     private static final String TEST_PASSWORD = "test-password";
     private static final String TEST_ALIAS = "test-signing-key";
+    private static final String KEYSTORE_TYPE = "PKCS12";
+    private static final String MISSING_KEYSTORE_MESSAGE_PREFIX = "Signing keystore is missing at ";
+    private static final String PROVISIONING_INSTRUCTION = "; run --provision-signing-keys before starting Janus";
 
     private static KeyPair keyPair;
     private static X509Certificate certificate;
@@ -39,8 +45,14 @@ public class Pkcs12SigningKeyStoreTest {
     }
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws GeneralSecurityException, IOException {
         keyStorePath = tempDirectory.resolve("signing-keys.p12");
+        var emptyKeyStore = KeyStore.getInstance(KEYSTORE_TYPE);
+        var password = TEST_PASSWORD.toCharArray();
+        emptyKeyStore.load(null, password);
+        try (var output = Files.newOutputStream(keyStorePath)) {
+            emptyKeyStore.store(output, password);
+        }
         signingKeyStore = new Pkcs12SigningKeyStore(
                 TEST_PASSWORD,
                 keyStorePath.toString()
@@ -54,8 +66,23 @@ public class Pkcs12SigningKeyStoreTest {
     }
 
     @Test
+    void testWhenKeyStoreMissing_thenThrowWithoutCreatingFile() throws IOException {
+        Files.delete(keyStorePath);
+        var expectedMessage = MISSING_KEYSTORE_MESSAGE_PREFIX + keyStorePath + PROVISIONING_INSTRUCTION;
+
+        var exception = assertThrows(
+                SigningKeyStoreException.class,
+                () -> signingKeyStore.getPrivateKey(TEST_ALIAS)
+        );
+
+        assertEquals(expectedMessage, exception.getMessage());
+        assertFalse(Files.exists(keyStorePath));
+    }
+
+    @Test
     void testWhenPrivateKeyStored_thenPersistAndReloadEntry()
-            throws CertificateEncodingException {
+            throws CertificateEncodingException, IOException {
+        Files.delete(keyStorePath);
         signingKeyStore.storePrivateKey(
                 TEST_ALIAS,
                 keyPair.getPrivate(),
@@ -151,7 +178,7 @@ public class Pkcs12SigningKeyStoreTest {
                 TEST_PASSWORD,
                 tempDirectory.toString()
         );
-        var expectedMessage = "Signing keystore path must be a file";
+        var expectedMessage = MISSING_KEYSTORE_MESSAGE_PREFIX + tempDirectory + PROVISIONING_INSTRUCTION;
 
         var exception = assertThrows(
                 SigningKeyStoreException.class,

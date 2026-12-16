@@ -42,7 +42,7 @@ public class Pkcs12SigningKeyStore {
 
     synchronized boolean containsAlias(String alias) {
         try {
-            return getOrInitializeKeyStore().containsAlias(alias);
+            return getOrLoadKeyStore().containsAlias(alias);
         } catch (GeneralSecurityException e) {
             throw new SigningKeyStoreException("Could not inspect signing keystore", e);
         }
@@ -57,7 +57,7 @@ public class Pkcs12SigningKeyStore {
 
     public synchronized Optional<X509Certificate> findCertificate(String alias) {
         try {
-            Certificate certificate = getOrInitializeKeyStore().getCertificate(alias);
+            Certificate certificate = getOrLoadKeyStore().getCertificate(alias);
 
             if (certificate == null) {
                 return Optional.empty();
@@ -73,7 +73,7 @@ public class Pkcs12SigningKeyStore {
 
     public synchronized PrivateKey getPrivateKey(String alias) {
         try {
-            Key key = getOrInitializeKeyStore().getKey(alias, keyStorePassword.toCharArray());
+            Key key = getOrLoadKeyStore().getKey(alias, keyStorePassword.toCharArray());
             if (!(key instanceof PrivateKey privateKey)) {
                 throw new SigningKeyStoreException("Entry is not a private key: " + alias);
             }
@@ -91,7 +91,8 @@ public class Pkcs12SigningKeyStore {
         var pathToKeyStoreFile = Path.of(signingKeystorePath);
 
         try {
-            var keyStore = getOrInitializeKeyStore();
+            initializeForProvisioning();
+            var keyStore = getOrLoadKeyStore();
             if (keyStore.containsAlias(alias)) {
                 throw new SigningKeyStoreException("Key already exists: " + alias);
             }
@@ -113,7 +114,21 @@ public class Pkcs12SigningKeyStore {
         }
     }
 
-    private synchronized KeyStore getOrInitializeKeyStore() {
+    synchronized void initializeForProvisioning() {
+        if (keyStore != null || Files.exists(Path.of(signingKeystorePath))) {
+            getOrLoadKeyStore();
+            return;
+        }
+        try {
+            var emptyKeyStore = KeyStore.getInstance(KEYSTORE_TYPE);
+            initializeEmptyKeyStore(emptyKeyStore, keyStorePassword.toCharArray());
+            keyStore = emptyKeyStore;
+        } catch (GeneralSecurityException e) {
+            throw new SigningKeyStoreException("Could not initialize signing keystore", e);
+        }
+    }
+
+    private synchronized KeyStore getOrLoadKeyStore() {
         if (keyStore != null) {
             return keyStore;
         }
@@ -123,17 +138,16 @@ public class Pkcs12SigningKeyStore {
             var pathToKeyStoreFile = Path.of(signingKeystorePath);
             char[] charKeyStorePassword = keyStorePassword.toCharArray();
 
-            var keyStoreFileExists = Files.isRegularFile(Path.of(signingKeystorePath));
-
-            if (keyStoreFileExists) {
-                loadKeyStore(pathToKeyStoreFile, loadedKeyStore, charKeyStorePassword);
-            } else {
-                initializeEmptyKeyStore(loadedKeyStore, charKeyStorePassword);
+            if (!Files.isRegularFile(pathToKeyStoreFile)) {
+                throw new SigningKeyStoreException(
+                        "Signing keystore is missing at " + pathToKeyStoreFile
+                                + "; run --provision-signing-keys before starting Janus");
             }
+            loadKeyStore(pathToKeyStoreFile, loadedKeyStore, charKeyStorePassword);
 
             keyStore = loadedKeyStore;
         } catch (GeneralSecurityException e) {
-            throw new SigningKeyStoreException("Could not initialize signing keystore: " + signingKeystorePath, e);
+            throw new SigningKeyStoreException("Could not load signing keystore: " + signingKeystorePath, e);
         }
         return keyStore;
     }

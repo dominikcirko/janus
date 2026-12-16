@@ -191,6 +191,51 @@ create_service_secrets() {
     apply_secret janus-signing-keystore password "${JANUS_SIGNING_KEYSTORE_PASSWORD}"
 }
 
+provision_signing_keys() (
+    local image="$1"
+    local existing_secret
+    local existing_volume
+    local temporary_directory
+
+    # Keep an existing keystore Secret; replacing it would invalidate issued tokens.
+    existing_secret="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get secret/janus-signing-keys --ignore-not-found --output=name)"
+    if [[ -n "${existing_secret}" ]]; then
+        return
+    fi
+
+    # Keep the exported keystore private and remove it when this step finishes.
+    umask 077
+    temporary_directory="$(mktemp -d)"
+    trap 'rm -rf -- "${temporary_directory}"' EXIT
+
+    # Migrate the old volume before changing the deployment to a read-only Secret.
+    existing_volume="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get pvc/authorization-server-signing-keys --ignore-not-found --output=name)"
+    if [[ -n "${existing_volume}" ]]; then
+        if ! kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            exec deployment/authorization-server -- cat /var/lib/janus/signing.p12 \
+            > "${temporary_directory}/signing.p12"; then
+            printf 'Could not read the existing signing keystore. Restore the old authorization pod before retrying.\n' >&2
+            exit 1
+        fi
+    fi
+
+    # The same image validates imported keys or creates them for a fresh installation.
+    export JANUS_SIGNING_KEYSTORE_PASSWORD
+    docker run --rm \
+        --user="$(id -u):$(id -g)" \
+        --env JANUS_SIGNING_KEYSTORE_PASSWORD \
+        --env JANUS_SIGNING_KEYSTORE_PATH=/var/lib/janus/signing.p12 \
+        --mount="type=bind,source=${temporary_directory},target=/var/lib/janus" \
+        "${image}" --provision-signing-keys
+
+    # Create rather than update, so another run cannot overwrite the installed keys.
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        create secret generic janus-signing-keys \
+        --from-file="signing.p12=${temporary_directory}/signing.p12"
+)
+
 deploy_services() {
     local project_dir
     local chart_dir="${script_dir}/../services"
@@ -210,6 +255,8 @@ deploy_services() {
         minikube image load --profile="${JANUS_CLUSTER_PROFILE}" --daemon=true \
             "janus/${service}:${image_tag}"
     done
+
+    provision_signing_keys "janus/authorization-server:${image_tag}"
 
     # Use Minikube's address for browser-facing issuer and certificate URLs.
     public_url="http://$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}"):${JANUS_AUTHORIZATION_NODE_PORT}"

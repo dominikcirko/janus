@@ -27,8 +27,8 @@ secretEnv:
     name: janus-signing-keystore
     key: password
 
-persistence:
+signingKeys:
   enabled: true
   mountPath: /var/lib/janus
-  size: 1Gi
-  storageClass: standard
+  existingSecret: janus-signing-keys
+  key: signing.p12
