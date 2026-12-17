@@ -6,7 +6,9 @@ import jakarta.validation.Valid;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequest;
 import janus.auth.oauth2.authorization.application.port.out.LoginAttemptLimiter;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
+import janus.auth.oauth2.authorization.domain.exception.LoginRateLimitException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
+import janus.events.authentication.v1.LoginFailureReason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ public class AuthorizationLoginController {
 
     private final AuthorizationUseCase authorizationUseCase;
     private final LoginAttemptLimiter loginAttemptLimiter;
+    private final LoginFailureEvents loginFailureEvents;
     private final CsrfAuthenticationStrategy authorizationCsrfAuthenticationStrategy;
 
     @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -41,9 +44,16 @@ public class AuthorizationLoginController {
         }
 
         var sessionMutex = WebUtils.getSessionMutex(session);
-        loginAttemptLimiter.checkAllowed(attempt.pendingAuthorization().tenantId(), request.email());
+        try {
+            loginAttemptLimiter.checkAllowed(attempt.pendingAuthorization().tenantId(), request.email());
+        } catch (LoginRateLimitException ex) {
+            loginFailureEvents.publish(attempt, servletRequest, LoginFailureReason.LOGIN_FAILURE_REASON_RATE_LIMITED);
+            throw ex;
+        }
         var userId = authorizationUseCase.verifyUser(attempt.pendingAuthorization(), request.email(), request.password());
         if (userId.isEmpty()) {
+            loginFailureEvents.publish(attempt, servletRequest,
+                    LoginFailureReason.LOGIN_FAILURE_REASON_INVALID_CREDENTIALS);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore()).build();
         }
 

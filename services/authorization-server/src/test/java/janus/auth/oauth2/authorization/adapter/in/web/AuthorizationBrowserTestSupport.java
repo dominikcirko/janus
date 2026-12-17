@@ -46,6 +46,8 @@ abstract class AuthorizationBrowserTestSupport {
     protected AuthorizationUseCase authorizationUseCaseMock;
     @MockitoBean
     protected LoginAttemptLimiter loginAttemptLimiterMock;
+    @MockitoBean
+    protected LoginFailureEvents loginFailureEventsMock;
 
     protected MvcResult beginAuthorization() throws Exception {
         when(authorizationUseCaseMock.authorize(any())).thenReturn(createPendingAuthorization());

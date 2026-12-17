@@ -8,10 +8,6 @@ import org.springframework.stereotype.Service;
 import java.util.EnumSet;
 import java.util.Set;
 
-/**
- * Defines which Janus API scopes an authenticated user may grant.
- * Callers supply the user's current membership and organization-creation approval.
- */
 @Service
 public class UserScopePolicy {
 

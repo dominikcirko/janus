@@ -155,11 +155,14 @@ services:
       - config/shared.env
       - config/authorization.env
       - config/signing-keys.env
+      - config/schema-registry.env
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - signing-keys:/var/lib/janus:ro
     depends_on:
       initialize-keys-and-schemas:
+        condition: service_completed_successfully
+      kafka-topics:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy

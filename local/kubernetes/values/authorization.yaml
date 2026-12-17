@@ -1,4 +1,5 @@
 image: janus/authorization-server
+registerEventSchemas: true
 
 env:
   JANUS_AUTHORIZATION_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_authorization_dev
@@ -14,6 +15,11 @@ env:
   JANUS_TOKEN_CLEANUP_BATCH_SIZE: "500"
   JANUS_LOGIN_MAX_ATTEMPTS: "5"
   JANUS_LOGIN_ATTEMPT_WINDOW: 5m
+  JANUS_EVENTS_KAFKA_BOOTSTRAP_SERVERS: janus-kafka-kafka-bootstrap:9092
+  JANUS_EVENTS_KAFKA_TOPIC: janus.events
+  JANUS_EVENTS_KAFKA_SCHEMA_VERSION: "1"
+  JANUS_EVENT_PUBLISH_QUEUE_CAPACITY: "1000"
+  JANUS_SCHEMA_REGISTRY_URL: http://janus-apicurio:8080/apis/registry/v3
   SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
 
 secretEnv:

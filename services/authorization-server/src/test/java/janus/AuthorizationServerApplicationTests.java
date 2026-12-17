@@ -28,6 +28,7 @@ import janus.auth.oauth2.token.adapter.in.web.TokenRevocationController;
 import janus.auth.oauth2.token.adapter.in.web.dto.TokenResponse;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.common.TenantContext;
+import janus.common.events.publisher.EventPublisher;
 import janus.common.security.authorization.JanusApiScope;
 import janus.testhelper.OAuthApplicationTestConfig;
 import janus.testhelper.OAuthServiceStub;
@@ -52,6 +53,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -74,6 +76,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static janus.auth.oauth2.client.testdata.RegisteredClientTestDataFactory.createValidRegisteredClientRequest;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CODE_VERIFIER;
@@ -84,6 +87,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = AuthorizationServerApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -151,6 +156,8 @@ public class AuthorizationServerApplicationTests {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private JdbcClient jdbc;
+    @MockitoBean
+    private EventPublisher eventPublisherMock;
 
     private HttpClient transport;
     private RestTestClient http;
@@ -174,6 +181,7 @@ public class AuthorizationServerApplicationTests {
 
     @BeforeEach
     void setUpBrowser() {
+        when(eventPublisherMock.publish(any())).thenReturn(CompletableFuture.completedFuture(null));
         transport = HttpClient.newBuilder().connectTimeout(REQUEST_TIMEOUT)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         var factory = new JdkClientHttpRequestFactory(transport);

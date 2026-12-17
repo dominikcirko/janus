@@ -30,6 +30,11 @@ public class OAuthApplicationTestConfig {
     private static final String KEYSTORE_FILENAME = "signing-keys.p12";
     private static final String KEYSTORE_PASSWORD = "oauth-test-keystore-password";
     public static final String AUDIENCE = "janus-api";
+    private static final String KAFKA_BOOTSTRAP_SERVERS = "127.0.0.1:9092";
+    private static final String EVENTS_TOPIC = "janus.events";
+    private static final String EVENT_SCHEMA_VERSION = "1";
+    private static final String SCHEMA_REGISTRY_URL = "http://registry.example/apis/registry/v3";
+    private static final int EVENT_PUBLISH_QUEUE_CAPACITY = 100;
 
     public static void registerProperties(DynamicPropertyRegistry registry,
                                           GenericContainer<?> redisContainer, OAuthServiceStub stub,
@@ -46,6 +51,11 @@ public class OAuthApplicationTestConfig {
         registry.add("spring.data.redis.timeout", () -> REDIS_TIMEOUT);
         registry.add("janus.cache.namespace", () -> "oauth-flow-tests");
         registry.add("janus.cache.tenant-issuer-ttl", () -> CACHE_TTL);
+        registry.add("janus.events.kafka.bootstrap-servers", () -> KAFKA_BOOTSTRAP_SERVERS);
+        registry.add("janus.events.kafka.topic", () -> EVENTS_TOPIC);
+        registry.add("janus.events.kafka.schema-version", () -> EVENT_SCHEMA_VERSION);
+        registry.add("janus.events.publish-queue-capacity", () -> EVENT_PUBLISH_QUEUE_CAPACITY);
+        registry.add("janus.schema.registry.url", () -> SCHEMA_REGISTRY_URL);
         registry.add("janus.security.audience", () -> AUDIENCE);
         registry.add("janus.security.tenant-issuer-service-url", stub::baseUrl);
         registry.add("janus.security.identity-service-url", stub::baseUrl);

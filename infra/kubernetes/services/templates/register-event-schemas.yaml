@@ -1,0 +1,36 @@
+{{- if .Values.registerEventSchemas }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-register-event-schemas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: janus
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: register-event-schemas
+          image: {{ printf "%s:%s" (required "image must be configured" .Values.image) (required "imageTag must be configured" .Values.imageTag) | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          args: [--register-event-schemas]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: JANUS_SCHEMA_REGISTRY_URL
+              value: {{ required "env.JANUS_SCHEMA_REGISTRY_URL must be configured" .Values.env.JANUS_SCHEMA_REGISTRY_URL | quote }}
+          resources:
+            {{- toYamlPretty (required "resources must be configured" .Values.resources) | nindent 12 }}
+{{- end }}
