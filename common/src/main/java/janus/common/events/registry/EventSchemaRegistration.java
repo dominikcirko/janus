@@ -7,8 +7,6 @@ import org.springframework.web.client.RestClient;
 
 public final class EventSchemaRegistration {
 
-    private static final String EVENT_SCHEMA_GROUP_ID = "janus.events";
-
     private EventSchemaRegistration() {
     }
 
@@ -16,7 +14,7 @@ public final class EventSchemaRegistration {
         try (var context = new AnnotationConfigApplicationContext(SchemaRegistryClientConfig.class)) {
             var client = context.getBean("schemaRegistryRestClient", RestClient.class);
             new ApicurioProtobufSchemaRegistrar(client)
-                    .register(EVENT_SCHEMA_GROUP_ID, SecurityEventProto.getDescriptor());
+                    .register(SecurityEventSchema.GROUP_ID, SecurityEventProto.getDescriptor());
         }
     }
 }

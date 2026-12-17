@@ -27,6 +27,7 @@
     </modules>
 
 	<properties>
+		<apicurio-registry.version>3.3.3</apicurio-registry.version>
 		<bouncycastle.version>1.85</bouncycastle.version>
 		<java.version>25</java.version>
 		<protobuf-java.version>4.36.2</protobuf-java.version>
