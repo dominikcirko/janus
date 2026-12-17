@@ -1,7 +1,7 @@
 package janus.common.filters.testhelper;
 
-import janus.common.config.AbstractApiSecurityConfig;
-import janus.common.config.TokenVerifierProperties;
+import janus.common.config.security.AbstractApiSecurityConfig;
+import janus.common.config.security.TokenVerifierProperties;
 import janus.common.filters.AccessTokenAuthenticationFilter;
 import janus.common.filters.TenantContextFilter;
 import janus.common.security.authorization.testhelper.ScopeAccessTestController;

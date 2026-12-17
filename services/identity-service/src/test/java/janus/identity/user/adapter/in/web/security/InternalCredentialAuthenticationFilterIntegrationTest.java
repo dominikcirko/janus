@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web.security;
 
 import janus.common.TenantContext;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.dto.InternalAuthenticationRequest;

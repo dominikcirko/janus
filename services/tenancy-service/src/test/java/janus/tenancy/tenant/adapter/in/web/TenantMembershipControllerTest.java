@@ -1,7 +1,7 @@
 package janus.tenancy.tenant.adapter.in.web;
 
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.tenancy.tenant.adapter.in.web.mapper.TenantMembershipWebMapper;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;

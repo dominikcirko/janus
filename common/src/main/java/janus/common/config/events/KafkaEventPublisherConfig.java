@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.events;
 
 import io.apicurio.registry.serde.config.SerdeConfig;
 import io.apicurio.registry.serde.protobuf.ProtobufKafkaSerializer;

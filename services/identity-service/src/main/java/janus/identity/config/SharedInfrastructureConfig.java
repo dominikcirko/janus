@@ -1,11 +1,11 @@
 package janus.identity.config;
 
 import janus.common.TenantIdentifierResolver;
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
-import janus.common.config.JpaAuditingConfig;
-import janus.common.config.PasswordEncodingConfig;
-import janus.common.config.TokenVerifierConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
+import janus.common.config.persistence.JpaAuditingConfig;
+import janus.common.config.security.PasswordEncodingConfig;
+import janus.common.config.security.TokenVerifierConfig;
 import janus.common.tenancy.TenantRoleClient;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;

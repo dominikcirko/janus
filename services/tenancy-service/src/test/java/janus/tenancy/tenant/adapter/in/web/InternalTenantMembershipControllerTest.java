@@ -1,6 +1,6 @@
 package janus.tenancy.tenant.adapter.in.web;
 
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;

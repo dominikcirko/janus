@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
 import janus.identity.user.testdata.UserTestDataFactory;
 import org.junit.jupiter.api.Test;

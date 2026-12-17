@@ -1,6 +1,7 @@
-package janus.common.config;
+package janus.common.config.security;
 
 import janus.common.JwksKeyProvider;
+import janus.common.config.cache.RedisCacheConfig;
 import janus.common.cache.TenantIssuerCache;
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;

@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.security;
 
 import jakarta.servlet.FilterChain;
 import janus.common.TenantContext;

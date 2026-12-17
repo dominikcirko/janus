@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

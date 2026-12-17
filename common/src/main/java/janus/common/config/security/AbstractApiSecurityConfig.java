@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.security;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.filters.VerifiedUserAuthenticationFilter;

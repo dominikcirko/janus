@@ -2,8 +2,8 @@ package janus.auth.oauth2.client.adapter.in.web;
 
 import janus.auth.oauth2.client.adapter.in.web.mapper.RegisteredClientWebMapper;
 import janus.auth.oauth2.client.application.port.usecase.RegisteredClientUseCase;
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

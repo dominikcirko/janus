@@ -2,7 +2,7 @@ package janus.tenancy.tenant.application.service;
 
 import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
-import janus.common.config.JpaAuditingConfig;
+import janus.common.config.persistence.JpaAuditingConfig;
 import janus.common.tenancy.TenantRole;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationRepository;
 import janus.tenancy.organization.adapter.out.persistence.OrganizationCreationPermissionRepositoryAdapter;

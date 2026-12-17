@@ -1,6 +1,6 @@
 package janus.common.events.registry;
 
-import janus.common.config.SchemaRegistryClientConfig;
+import janus.common.config.events.SchemaRegistryClientConfig;
 import janus.events.v1.SecurityEventProto;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.web.client.RestClient;

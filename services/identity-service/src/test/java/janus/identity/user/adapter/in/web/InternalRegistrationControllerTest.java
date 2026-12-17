@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
 import janus.common.TenantContext;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.identity.user.adapter.in.web.dto.InternalRegistrationRequest;
 import janus.identity.user.adapter.in.web.dto.InternalRegistrationResponse;

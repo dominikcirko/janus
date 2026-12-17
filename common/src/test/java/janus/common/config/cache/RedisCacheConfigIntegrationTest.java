@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.cache;
 
 import janus.common.cache.TenantIssuerCache;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;

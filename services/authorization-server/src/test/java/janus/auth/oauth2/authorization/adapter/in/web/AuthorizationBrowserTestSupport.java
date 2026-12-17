@@ -6,7 +6,7 @@ import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequ
 import janus.auth.oauth2.authorization.adapter.in.web.mapper.AuthorizationWebMapperImpl;
 import janus.auth.oauth2.authorization.application.port.out.LoginAttemptLimiter;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;

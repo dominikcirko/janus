@@ -1,7 +1,7 @@
 package janus.tenancy.tenant.adapter.in.web;
 
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import janus.tenancy.tenant.adapter.in.web.mapper.TenantWebMapper;
 import janus.tenancy.tenant.application.port.usecase.TenantUseCase;

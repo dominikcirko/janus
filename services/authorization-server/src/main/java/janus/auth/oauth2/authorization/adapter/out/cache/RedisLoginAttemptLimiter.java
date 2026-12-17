@@ -3,7 +3,7 @@ package janus.auth.oauth2.authorization.adapter.out.cache;
 import janus.auth.config.LoginThrottleProperties;
 import janus.auth.oauth2.authorization.application.port.out.LoginAttemptLimiter;
 import janus.auth.oauth2.authorization.domain.exception.LoginRateLimitException;
-import janus.common.config.RedisCacheProperties;
+import janus.common.config.cache.RedisCacheProperties;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.web;
 
 import janus.common.exceptionhandler.GlobalExceptionHandler;
 import janus.common.exceptionhandler.MethodSecurityExceptionHandler;

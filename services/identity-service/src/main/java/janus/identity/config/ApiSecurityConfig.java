@@ -1,6 +1,6 @@
 package janus.identity.config;
 
-import janus.common.config.AbstractApiSecurityConfig;
+import janus.common.config.security.AbstractApiSecurityConfig;
 import janus.common.security.token.UserAuthorityResolver;
 import janus.identity.user.application.port.out.TenantRoleLookup;
 import org.springframework.context.annotation.Bean;

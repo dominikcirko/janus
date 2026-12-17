@@ -1,7 +1,7 @@
 package janus.identity.user.adapter.in.web;
 
-import janus.common.config.ApiVersioningConfig;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import janus.identity.user.adapter.in.web.mapper.UserWebMapper;
 import janus.identity.user.application.port.usecase.UserUseCase;
 import janus.identity.user.domain.type.UserStatus;

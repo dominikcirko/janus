@@ -1,6 +1,6 @@
 package janus.tenancy.config;
 
-import janus.common.config.AbstractApiSecurityConfig;
+import janus.common.config.security.AbstractApiSecurityConfig;
 import janus.common.security.token.UserAuthorityResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

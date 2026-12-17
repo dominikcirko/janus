@@ -1,6 +1,6 @@
 package janus.auth.config;
 
-import janus.common.config.AbstractApiSecurityConfig;
+import janus.common.config.security.AbstractApiSecurityConfig;
 import janus.common.tenancy.TenantRoleClient;
 import janus.common.security.token.UserAuthorityResolver;
 import org.springframework.beans.factory.annotation.Qualifier;

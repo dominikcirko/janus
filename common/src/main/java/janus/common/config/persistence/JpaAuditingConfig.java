@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.persistence;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;

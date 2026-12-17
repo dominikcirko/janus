@@ -6,7 +6,7 @@ import janus.auth.oauth2.cleanup.adapter.out.persistence.JdbcTokenCleanupReposit
 import janus.auth.oauth2.token.adapter.out.persistence.RefreshTokenRepositoryAdapter;
 import janus.auth.oauth2.token.adapter.out.persistence.mapper.RefreshTokenPersistenceMapperImpl;
 import janus.common.TenantIdentifierResolver;
-import janus.common.config.JpaAuditingConfig;
+import janus.common.config.persistence.JpaAuditingConfig;
 import org.hibernate.cfg.MultiTenancySettings;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;

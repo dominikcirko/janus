@@ -1,4 +1,4 @@
-package janus.common.config;
+package janus.common.config.events;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

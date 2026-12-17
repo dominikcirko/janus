@@ -10,7 +10,7 @@ import janus.auth.oauth2.token.application.port.usecase.model.TokenOutput;
 import janus.auth.oauth2.token.application.port.usecase.model.TokenRevocationInput;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.auth.oauth2.token.domain.exception.TokenException;
-import janus.common.config.ExceptionHandlingConfig;
+import janus.common.config.web.ExceptionHandlingConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

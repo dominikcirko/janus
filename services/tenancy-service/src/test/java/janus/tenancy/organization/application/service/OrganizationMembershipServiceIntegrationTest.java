@@ -2,7 +2,7 @@ package janus.tenancy.organization.application.service;
 
 import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
-import janus.common.config.JpaAuditingConfig;
+import janus.common.config.persistence.JpaAuditingConfig;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationRepository;
