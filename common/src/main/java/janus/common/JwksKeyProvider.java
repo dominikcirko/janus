@@ -162,9 +162,7 @@ public final class JwksKeyProvider {
             byte[] yBytes = decoder.decode(y);
 
             if (xBytes.length != 32 || yBytes.length != 32) {
-                throw new IllegalStateException(
-                        "P-256 coordinates must each be 32 bytes"
-                );
+                throw new IllegalStateException("P-256 coordinates must each be 32 bytes");
             }
 
             var parameters = AlgorithmParameters.getInstance("EC");

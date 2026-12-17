@@ -5,6 +5,8 @@ import janus.common.events.registry.EventSchemaRegistration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import java.util.Arrays;
+
 @SpringBootApplication
 public class AuthorizationServerApplication {
 
@@ -12,15 +14,23 @@ public class AuthorizationServerApplication {
 	private static final String REGISTER_EVENT_SCHEMAS = "--register-event-schemas";
 
 	public static void main(String[] args) {
-		if (args.length == 1 && PROVISION_SIGNING_KEYS.equals(args[0])) {
+		var arguments = Arrays.asList(args);
+		boolean provisionSigningKeys = arguments.contains(PROVISION_SIGNING_KEYS);
+		boolean registerEventSchemas = arguments.contains(REGISTER_EVENT_SCHEMAS);
+
+		if (provisionSigningKeys) {
 			SigningKeyProvisioner.provision();
-			return;
 		}
-		if (args.length == 1 && REGISTER_EVENT_SCHEMAS.equals(args[0])) {
+		if (registerEventSchemas) {
 			EventSchemaRegistration.register();
-			return;
 		}
-		SpringApplication.run(AuthorizationServerApplication.class, args);
+		/**
+		 * The setup flags reuse this JAR to prepare signing keys or register schemas, then exit.
+		 * This lets setup jobs finish before the server starts.
+		 */
+		if (!provisionSigningKeys && !registerEventSchemas) {
+			SpringApplication.run(AuthorizationServerApplication.class, args);
+		}
 	}
 
 }
