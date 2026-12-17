@@ -8,17 +8,14 @@ import org.springframework.kafka.core.KafkaOperations;
 import java.util.concurrent.CompletableFuture;
 
 @RequiredArgsConstructor
-public final class KafkaEventPublisher {
+public final class KafkaEventPublisher implements EventPublisher {
 
     private static final String PUBLISH_FAILURE_MESSAGE = "Could not publish security event";
 
     private final KafkaOperations<String, SecurityEvent> kafka;
     private final String topic;
 
-    /**
-     * Completes when Kafka acknowledges the event. Callers must observe failures;
-     * pending sends do not survive an application restart.
-     */
+    @Override
     public CompletableFuture<Void> publish(SecurityEvent event) {
         SecurityEventValidator.validate(event);
         // valid event always has either tenant or org id

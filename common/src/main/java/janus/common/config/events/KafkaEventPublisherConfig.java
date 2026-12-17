@@ -2,6 +2,7 @@ package janus.common.config.events;
 
 import io.apicurio.registry.serde.config.SerdeConfig;
 import io.apicurio.registry.serde.protobuf.ProtobufKafkaSerializer;
+import janus.common.events.publisher.EventPublisher;
 import janus.common.events.publisher.KafkaEventPublisher;
 import janus.common.events.registry.SecurityEventSchema;
 import janus.events.v1.SecurityEvent;
@@ -46,7 +47,7 @@ public class KafkaEventPublisherConfig {
     }
 
     @Bean
-    private KafkaEventPublisher kafkaEventPublisher(
+    private EventPublisher eventPublisher(
             @Qualifier("securityEventKafkaTemplate") KafkaTemplate<String, SecurityEvent> kafkaTemplate,
             KafkaEventPublisherProperties properties) {
         return new KafkaEventPublisher(kafkaTemplate, properties.topic());

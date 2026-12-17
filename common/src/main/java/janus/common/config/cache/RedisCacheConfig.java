@@ -2,6 +2,7 @@ package janus.common.config.cache;
 
 import janus.common.cache.TenantIssuerCache;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
@@ -17,7 +18,7 @@ import java.util.Map;
 public class RedisCacheConfig {
 
     @Bean
-    private RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, RedisCacheProperties properties) {
+    private CacheManager cacheManager(RedisConnectionFactory connectionFactory, RedisCacheProperties properties) {
         var issuerCache = RedisCacheConfiguration.defaultCacheConfig()
                 .disableCachingNullValues()
                 .computePrefixWith(name -> properties.namespace() + ":" + name + "::")
@@ -31,7 +32,7 @@ public class RedisCacheConfig {
     }
 
     @Bean
-    private TenantIssuerCache tenantIssuerCache(RedisCacheManager cacheManager) {
+    private TenantIssuerCache tenantIssuerCache(CacheManager cacheManager) {
         return new TenantIssuerCache(cacheManager.getCache(TenantIssuerCache.NAME));
     }
 }
