@@ -1,5 +1,6 @@
 package janus.auth.config;
 
+import janus.common.config.events.EventFactoryConfig;
 import janus.common.config.events.KafkaEventPublisherConfig;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,7 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 @Configuration(proxyBeanMethods = false)
-@Import(KafkaEventPublisherConfig.class)
+@Import({KafkaEventPublisherConfig.class, EventFactoryConfig.class})
 public class EventPublishingConfig {
 
     private static final int PUBLISHER_THREADS = 1;
