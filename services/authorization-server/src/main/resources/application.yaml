@@ -39,11 +39,18 @@ server:
 
 janus:
   events:
-    publish-queue-capacity: ${JANUS_EVENT_PUBLISH_QUEUE_CAPACITY}
     kafka:
       bootstrap-servers: ${JANUS_EVENTS_KAFKA_BOOTSTRAP_SERVERS}
       topic: ${JANUS_EVENTS_KAFKA_TOPIC}
       schema-version: ${JANUS_EVENTS_KAFKA_SCHEMA_VERSION}
+  outbox:
+    poll-interval: ${JANUS_OUTBOX_POLL_INTERVAL}
+    batch-size: ${JANUS_OUTBOX_BATCH_SIZE}
+    claim-duration: ${JANUS_OUTBOX_CLAIM_DURATION}
+    publish-timeout: ${JANUS_OUTBOX_PUBLISH_TIMEOUT}
+    initial-retry-delay: ${JANUS_OUTBOX_INITIAL_RETRY_DELAY}
+    max-retry-delay: ${JANUS_OUTBOX_MAX_RETRY_DELAY}
+    retry-multiplier: ${JANUS_OUTBOX_RETRY_MULTIPLIER}
   schema:
     registry:
       url: ${JANUS_SCHEMA_REGISTRY_URL}

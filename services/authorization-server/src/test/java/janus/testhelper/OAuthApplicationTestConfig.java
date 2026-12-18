@@ -34,7 +34,13 @@ public class OAuthApplicationTestConfig {
     private static final String EVENTS_TOPIC = "janus.events";
     private static final String EVENT_SCHEMA_VERSION = "1";
     private static final String SCHEMA_REGISTRY_URL = "http://registry.example/apis/registry/v3";
-    private static final int EVENT_PUBLISH_QUEUE_CAPACITY = 100;
+    private static final int OUTBOX_BATCH_SIZE = 100;
+    private static final double OUTBOX_RETRY_MULTIPLIER = 2.0;
+    private static final Duration OUTBOX_POLL_INTERVAL = Duration.ofSeconds(1);
+    private static final Duration OUTBOX_CLAIM_DURATION = Duration.ofMinutes(5);
+    private static final Duration OUTBOX_PUBLISH_TIMEOUT = Duration.ofMinutes(2);
+    private static final Duration OUTBOX_INITIAL_RETRY_DELAY = Duration.ofSeconds(1);
+    private static final Duration OUTBOX_MAX_RETRY_DELAY = Duration.ofMinutes(1);
 
     public static void registerProperties(DynamicPropertyRegistry registry,
                                           GenericContainer<?> redisContainer, OAuthServiceStub stub,
@@ -54,7 +60,13 @@ public class OAuthApplicationTestConfig {
         registry.add("janus.events.kafka.bootstrap-servers", () -> KAFKA_BOOTSTRAP_SERVERS);
         registry.add("janus.events.kafka.topic", () -> EVENTS_TOPIC);
         registry.add("janus.events.kafka.schema-version", () -> EVENT_SCHEMA_VERSION);
-        registry.add("janus.events.publish-queue-capacity", () -> EVENT_PUBLISH_QUEUE_CAPACITY);
+        registry.add("janus.outbox.poll-interval", () -> OUTBOX_POLL_INTERVAL);
+        registry.add("janus.outbox.batch-size", () -> OUTBOX_BATCH_SIZE);
+        registry.add("janus.outbox.claim-duration", () -> OUTBOX_CLAIM_DURATION);
+        registry.add("janus.outbox.publish-timeout", () -> OUTBOX_PUBLISH_TIMEOUT);
+        registry.add("janus.outbox.initial-retry-delay", () -> OUTBOX_INITIAL_RETRY_DELAY);
+        registry.add("janus.outbox.max-retry-delay", () -> OUTBOX_MAX_RETRY_DELAY);
+        registry.add("janus.outbox.retry-multiplier", () -> OUTBOX_RETRY_MULTIPLIER);
         registry.add("janus.schema.registry.url", () -> SCHEMA_REGISTRY_URL);
         registry.add("janus.security.audience", () -> AUDIENCE);
         registry.add("janus.security.tenant-issuer-service-url", stub::baseUrl);

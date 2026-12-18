@@ -3,36 +3,30 @@ package janus.auth.oauth2.authorization.adapter.in.web;
 import jakarta.servlet.http.HttpServletRequest;
 import janus.common.events.factory.RequestContextFactory;
 import janus.common.events.factory.SecurityEventFactory;
-import janus.common.events.publisher.EventPublisher;
+import janus.common.events.publisher.SecurityEventValidator;
+import janus.common.messaging.outbox.OutboxMessage;
+import janus.common.messaging.outbox.OutboxRepository;
+import janus.common.messaging.outbox.exception.OutboxPersistenceException;
 import janus.events.authentication.v1.LoginFailed;
 import janus.events.authentication.v1.LoginFailureReason;
 import janus.events.v1.ActorType;
 import janus.events.v1.EventActor;
 import janus.events.v1.EventType;
 import janus.events.v1.SecurityEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 final class LoginFailureEvents {
 
-    private static final String PUBLISH_FAILURE_MESSAGE = "Could not publish login failure event {} for tenant {}";
+    private static final String STORE_FAILURE_MESSAGE = "Could not store login failure event {} for tenant {}";
 
     private final SecurityEventFactory eventFactory;
     private final RequestContextFactory requestContextFactory;
-    private final EventPublisher eventPublisher;
-    private final TaskExecutor executor;
-
-    LoginFailureEvents(SecurityEventFactory eventFactory, RequestContextFactory requestContextFactory,
-                       EventPublisher eventPublisher, @Qualifier("loginEventExecutor") TaskExecutor executor) {
-        this.eventFactory = eventFactory;
-        this.requestContextFactory = requestContextFactory;
-        this.eventPublisher = eventPublisher;
-        this.executor = executor;
-    }
+    private final OutboxRepository outboxRepository;
 
     void publish(AuthorizationAttempt attempt, HttpServletRequest request, LoginFailureReason reason) {
 
@@ -51,22 +45,12 @@ final class LoginFailureEvents {
                 .setMessage(failureReason)
                 .build();
 
+        SecurityEventValidator.validate(event);
         try {
-            executor.execute(() -> send(event));
-        } catch (RuntimeException ex) {
-            log.error(PUBLISH_FAILURE_MESSAGE, event.getEventId(), event.getTenantId(), ex);
-        }
-    }
-
-    private void send(SecurityEvent event) {
-        try {
-            eventPublisher.publish(event).whenComplete((_, failure) -> {
-                if (failure != null) {
-                    log.error(PUBLISH_FAILURE_MESSAGE, event.getEventId(), event.getTenantId(), failure);
-                }
-            });
-        } catch (RuntimeException ex) {
-            log.error(PUBLISH_FAILURE_MESSAGE, event.getEventId(), event.getTenantId(), ex);
+            outboxRepository.saveForPublishing(new OutboxMessage(
+                    event.getEventId(), SecurityEvent.getDescriptor().getFullName(), event.toByteArray()));
+        } catch (OutboxPersistenceException ex) {
+            log.error(STORE_FAILURE_MESSAGE, event.getEventId(), event.getTenantId(), ex);
         }
     }
 }

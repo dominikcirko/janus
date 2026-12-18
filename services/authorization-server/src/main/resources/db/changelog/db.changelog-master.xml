@@ -14,4 +14,6 @@
     <include file="refresh-token-family.xml" relativeToChangelogFile="true"/>
     <include file="refresh-token.xml" relativeToChangelogFile="true"/>
 
+    <include file="db/changelog/common/outbox.xml"/>
+
 </databaseChangeLog>

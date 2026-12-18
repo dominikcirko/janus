@@ -10,7 +10,7 @@ import janus.events.v1.TargetType;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 
-final class SecurityEventValidator {
+public final class SecurityEventValidator {
 
     private static final long MIN_TIMESTAMP_SECONDS = Instant.parse("0001-01-01T00:00:00Z").getEpochSecond();
     private static final long MAX_TIMESTAMP_SECONDS = Instant.parse("9999-12-31T23:59:59Z").getEpochSecond();
@@ -19,7 +19,7 @@ final class SecurityEventValidator {
     private SecurityEventValidator() {
     }
 
-    static void validate(SecurityEvent event) {
+    public static void validate(SecurityEvent event) {
         if (event == null) {
             throw new InvalidSecurityEventException("Security event is required");
         }
