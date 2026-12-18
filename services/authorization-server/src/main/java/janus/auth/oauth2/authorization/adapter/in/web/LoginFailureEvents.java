@@ -1,12 +1,12 @@
 package janus.auth.oauth2.authorization.adapter.in.web;
 
 import jakarta.servlet.http.HttpServletRequest;
-import janus.common.events.factory.RequestContextFactory;
-import janus.common.events.factory.SecurityEventFactory;
-import janus.common.events.publisher.SecurityEventValidator;
-import janus.common.messaging.outbox.OutboxMessage;
-import janus.common.messaging.outbox.OutboxRepository;
-import janus.common.messaging.outbox.exception.OutboxPersistenceException;
+import janus.messaging.events.factory.RequestContextFactory;
+import janus.messaging.events.factory.SecurityEventFactory;
+import janus.messaging.events.publisher.SecurityEventValidator;
+import janus.messaging.outbox.OutboxMessage;
+import janus.messaging.outbox.OutboxRepository;
+import janus.messaging.outbox.exception.OutboxPersistenceException;
 import janus.events.authentication.v1.LoginFailed;
 import janus.events.authentication.v1.LoginFailureReason;
 import janus.events.v1.ActorType;

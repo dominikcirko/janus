@@ -1,7 +1,7 @@
 package janus.auth;
 
 import janus.auth.jose.jwk.application.service.SigningKeyProvisioner;
-import janus.common.events.registry.EventSchemaRegistration;
+import janus.messaging.events.registry.EventSchemaRegistration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

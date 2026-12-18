@@ -20,6 +20,7 @@
 	<modules>
 		<module>libs/events</module>
 		<module>libs/common</module>
+		<module>libs/messaging</module>
 		<module>services/authorization-server</module>
 		<module>services/tenancy-service</module>
 		<module>services/identity-service</module>

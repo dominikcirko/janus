@@ -28,7 +28,7 @@ import janus.auth.oauth2.token.adapter.in.web.TokenRevocationController;
 import janus.auth.oauth2.token.adapter.in.web.dto.TokenResponse;
 import janus.auth.oauth2.token.domain.exception.TokenError;
 import janus.common.TenantContext;
-import janus.common.events.publisher.EventPublisher;
+import janus.messaging.events.publisher.EventPublisher;
 import janus.common.security.authorization.JanusApiScope;
 import janus.testhelper.OAuthApplicationTestConfig;
 import janus.testhelper.OAuthServiceStub;

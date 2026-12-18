@@ -16,24 +16,6 @@
 
 	<dependencies>
 		<dependency>
-			<groupId>janus</groupId>
-			<artifactId>events</artifactId>
-			<version>${project.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>com.google.protobuf</groupId>
-			<artifactId>protobuf-java</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.kafka</groupId>
-			<artifactId>spring-kafka</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>io.apicurio</groupId>
-			<artifactId>apicurio-registry-protobuf-serde-kafka</artifactId>
-			<version>${apicurio-registry.version}</version>
-		</dependency>
-		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>

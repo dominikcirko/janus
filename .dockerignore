@@ -8,6 +8,7 @@
 libs/*
 !libs/events
 !libs/common
+!libs/messaging
 libs/*/*
 !libs/*/pom.xml
 !libs/*/src
