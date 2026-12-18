@@ -18,8 +18,8 @@
 	<name>Janus</name>
 
 	<modules>
-		<module>events</module>
-		<module>common</module>
+		<module>libs/events</module>
+		<module>libs/common</module>
 		<module>services/authorization-server</module>
 		<module>services/tenancy-service</module>
 		<module>services/identity-service</module>

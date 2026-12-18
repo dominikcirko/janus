@@ -2,21 +2,17 @@
 !pom.xml
 !mvnw
 !.mvn
-!events
-!common
+!libs
 !services
 
-events/*
-!events/pom.xml
-!events/src
-events/src/*
-!events/src/main
-
-common/*
-!common/pom.xml
-!common/src
-common/src/*
-!common/src/main
+libs/*
+!libs/events
+!libs/common
+libs/*/*
+!libs/*/pom.xml
+!libs/*/src
+libs/*/src/*
+!libs/*/src/main
 
 services/*
 !services/authorization-server
