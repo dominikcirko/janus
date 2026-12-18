@@ -1,0 +1,6 @@
+syntax = "proto3";
+
+package janus.messaging.test;
+
+import "janus/events/v1/security_event.proto";
+import "janus/events/v1/event_actor.proto";
