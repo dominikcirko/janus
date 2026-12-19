@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: logging-service
+  main:
+    web-application-type: none
+  data:
+    redis:
+      repositories:
+        enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+janus:
+  events:
+    kafka:
+      bootstrap-servers: ${JANUS_EVENTS_KAFKA_BOOTSTRAP_SERVERS}
+      topic: ${JANUS_EVENTS_KAFKA_TOPIC}
+      consumer-group: ${JANUS_EVENTS_KAFKA_CONSUMER_GROUP}
+      retry-interval: ${JANUS_EVENTS_KAFKA_RETRY_INTERVAL}
+  schema:
+    registry:
+      url: ${JANUS_SCHEMA_REGISTRY_URL}

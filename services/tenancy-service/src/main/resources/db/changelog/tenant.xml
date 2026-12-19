@@ -11,10 +11,6 @@
                              primaryKey="true"
                              primaryKeyName="pk_tenant"/>
             </column>
-            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
-                <constraints nullable="false"/>
-            </column>
-            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
             <column name="organization_id" type="UUID">
                 <constraints nullable="false"
                              foreignKeyName="fk_tenant_organization"
@@ -35,6 +31,10 @@
             <column name="issuer" type="TEXT">
                 <constraints nullable="false"/>
             </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
         </createTable>
 
         <addUniqueConstraint tableName="tenant"

@@ -13,9 +13,9 @@ import org.mapstruct.ReportingPolicy;
 )
 public interface UserPersistenceMapper {
 
+    @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "tenantId", ignore = true)
     UserEntity toEntity(User user);
 
     User toUser(UserEntity entity);

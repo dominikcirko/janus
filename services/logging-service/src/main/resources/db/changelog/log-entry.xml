@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-create-log-entry-table" author="dominik">
+        <createTable tableName="log_entry">
+            <column name="id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_log_entry"/>
+            </column>
+            <column name="event_id" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="occurred_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="source_service" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tenant_id" type="TEXT"/>
+            <column name="organization_id" type="TEXT"/>
+            <column name="payload" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <addUniqueConstraint tableName="log_entry" columnNames="event_id" constraintName="uq_log_entry_event"/>
+
+        <sql>ALTER TABLE log_entry ADD CONSTRAINT ck_log_entry_scope
+            CHECK (tenant_id IS NOT NULL OR organization_id IS NOT NULL)</sql>
+    </changeSet>
+
+</databaseChangeLog>

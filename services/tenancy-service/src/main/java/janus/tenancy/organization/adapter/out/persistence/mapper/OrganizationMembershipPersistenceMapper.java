@@ -15,11 +15,11 @@ import org.mapstruct.ReportingPolicy;
 public interface OrganizationMembershipPersistenceMapper {
 
     @Mapping(target = "id", source = "membership.id")
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "organization", source = "organization")
     @Mapping(target = "userId", source = "membership.userId")
     @Mapping(target = "role", source = "membership.role")
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     OrganizationMembershipEntity toEntity(OrganizationMembership membership, OrganizationEntity organization);
 
     @Mapping(target = "organizationId", source = "organization.id")

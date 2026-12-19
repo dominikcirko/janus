@@ -20,11 +20,11 @@ import java.util.Set;
 public interface RefreshTokenPersistenceMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "revokedAt", ignore = true)
     @Mapping(target = "scope", expression = "java(String.join(\" \", grant.scopes()))")
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     RefreshTokenFamilyEntity toFamily(RefreshTokenGrant grant);
 
     @Mapping(target = "scopes", expression = "java(entity.getScope().isEmpty() ? Set.of() : "

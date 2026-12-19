@@ -15,12 +15,12 @@ import org.mapstruct.ReportingPolicy;
 public interface PasswordCredentialPersistenceMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "user", source = "user")
     @Mapping(target = "passwordHash", source = "credential.passwordHash")
     @Mapping(target = "passwordChangedAt", source = "credential.passwordChangedAt")
     @Mapping(target = "mustChangePassword", source = "credential.mustChangePassword")
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     PasswordCredentialEntity toEntity(PasswordCredential credential, UserEntity user);
 
     @Mapping(target = "userId", source = "user.id")

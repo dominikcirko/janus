@@ -15,13 +15,13 @@ import org.mapstruct.ReportingPolicy;
 public interface TenantMembershipPersistenceMapper {
 
     @Mapping(target = "id", source = "membership.id")
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "tenant", source = "tenant")
     @Mapping(target = "userId", source = "membership.userId")
     @Mapping(target = "role", source = "membership.role")
     @Mapping(target = "status", source = "membership.status")
     @Mapping(target = "metadata", source = "membership.metadata")
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     TenantMembershipEntity toEntity(TenantMembership membership, TenantEntity tenant);
 
     @Mapping(target = "tenantId", source = "tenant.id")
