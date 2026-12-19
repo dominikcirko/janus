@@ -41,6 +41,7 @@ printf '%s\n' \
     'Authorization: http://localhost:8080' \
     'Identity: http://localhost:8081' \
     'Tenancy: http://localhost:8082' \
+    'Logging: http://localhost:8084' \
     'Schema Registry: http://localhost:8083/apis/registry/v3' \
     'Schema Registry UI: http://localhost:8888'
 

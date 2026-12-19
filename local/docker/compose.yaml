@@ -18,6 +18,19 @@ services:
       retries: 12
       start_period: 10s
 
+  initialize-databases:
+    image: postgres:18.4-alpine
+    user: postgres
+    environment:
+      PGPASSWORD: ${JANUS_POSTGRES_PASSWORD:?Required}
+    command: [psql, -h, postgres, -U, postgres, -d, postgres,
+              -v, ON_ERROR_STOP=1, -f, /init-databases.sql]
+    volumes:
+      - ./init-databases.sql:/init-databases.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:8.10.3-alpine
     environment:
@@ -154,6 +167,7 @@ services:
     env_file:
       - config/shared.env
       - config/authorization.env
+      - config/kafka.env
       - config/signing-keys.env
       - config/schema-registry.env
     ports: ["127.0.0.1:8080:8080"]
@@ -166,6 +180,27 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  logging-service:
+    image: janus/logging-service:local
+    build:
+      context: ../..
+      dockerfile: services/logging-service/Dockerfile
+    env_file:
+      - config/shared.env
+      - config/logging.env
+      - config/kafka.env
+      - config/schema-registry.env
+    ports: ["127.0.0.1:8084:8080"]
+    depends_on:
+      initialize-databases:
+        condition: service_completed_successfully
+      initialize-keys-and-schemas:
+        condition: service_completed_successfully
+      kafka-topics:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 

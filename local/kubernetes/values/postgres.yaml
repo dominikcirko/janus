@@ -8,6 +8,7 @@ databases:
   - janus_identity_dev
   - janus_tenancy_dev
   - janus_registry_dev
+  - janus_logging_dev
 
 auth:
   existingSecret: janus-postgres

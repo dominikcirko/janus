@@ -38,4 +38,12 @@
             CHECK (tenant_id IS NOT NULL OR organization_id IS NOT NULL)</sql>
     </changeSet>
 
+    <changeSet id="002-add-log-entry-tenant-time-index" author="dominik">
+        <createIndex tableName="log_entry" indexName="idx_log_entry_tenant_time">
+            <column name="tenant_id"/>
+            <column name="occurred_at" descending="true"/>
+            <column name="id" descending="true"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

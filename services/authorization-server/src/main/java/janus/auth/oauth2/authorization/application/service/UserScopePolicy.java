@@ -38,7 +38,8 @@ public class UserScopePolicy {
             JanusApiScope.PASSWORDS_RESET,
             JanusApiScope.TENANTS_READ,
             JanusApiScope.TENANTS_WRITE,
-            JanusApiScope.CLIENTS_WRITE
+            JanusApiScope.CLIENTS_WRITE,
+            JanusApiScope.LOGS_READ
     );
 
     private static final Set<JanusApiScope> ORGANIZATION_ADMIN_SCOPES = Set.of(

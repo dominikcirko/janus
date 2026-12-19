@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static janus.common.security.authorization.JanusApiScope.CLIENTS_WRITE;
+import static janus.common.security.authorization.JanusApiScope.LOGS_READ;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_CREATE;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_READ;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_WRITE;
@@ -32,13 +33,13 @@ public class UserScopePolicyTest {
             USERS_READ, USERS_WRITE, PASSWORDS_CHANGE, PASSWORDS_VERIFY);
     private static final Set<JanusApiScope> TENANT_ADMINISTRATOR_SCOPES = Set.of(
             USERS_READ, USERS_WRITE, PASSWORDS_CHANGE, PASSWORDS_VERIFY,
-            PASSWORDS_RESET, TENANTS_READ, TENANTS_WRITE, CLIENTS_WRITE);
+            PASSWORDS_RESET, TENANTS_READ, TENANTS_WRITE, CLIENTS_WRITE, LOGS_READ);
     private static final Set<JanusApiScope> ORGANIZATION_ADMINISTRATOR_SCOPES = Set.of(
             USERS_READ, USERS_WRITE, PASSWORDS_CHANGE, PASSWORDS_VERIFY,
             ORGANIZATIONS_READ, ORGANIZATIONS_WRITE, TENANTS_READ, TENANTS_WRITE);
     private static final Set<JanusApiScope> COMBINED_ADMINISTRATOR_SCOPES = Set.of(
             USERS_READ, USERS_WRITE, PASSWORDS_CHANGE, PASSWORDS_VERIFY, PASSWORDS_RESET,
-            ORGANIZATIONS_READ, ORGANIZATIONS_WRITE, TENANTS_READ, TENANTS_WRITE, CLIENTS_WRITE);
+            ORGANIZATIONS_READ, ORGANIZATIONS_WRITE, TENANTS_READ, TENANTS_WRITE, CLIENTS_WRITE, LOGS_READ);
 
     private final UserScopePolicy policy = new UserScopePolicy();
 

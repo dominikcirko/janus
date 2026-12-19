@@ -1,0 +1,16 @@
+image: janus/logging-service
+
+env:
+  JANUS_LOGGING_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_logging_dev
+  JANUS_LOGGING_DATABASE_USERNAME: postgres
+  JANUS_LOGGING_AUDIENCE: janus-api
+  JANUS_EVENTS_KAFKA_BOOTSTRAP_SERVERS: janus-kafka-kafka-bootstrap:9092
+  JANUS_EVENTS_KAFKA_TOPIC: janus.events
+  JANUS_EVENTS_KAFKA_CONSUMER_GROUP: logging-service
+  JANUS_EVENTS_KAFKA_RETRY_INTERVAL: 5s
+  JANUS_SCHEMA_REGISTRY_URL: http://janus-apicurio:8080/apis/registry/v3
+
+secretEnv:
+  JANUS_LOGGING_DATABASE_PASSWORD:
+    name: janus-postgres
+    key: password

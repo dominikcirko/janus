@@ -96,6 +96,12 @@ deploy_postgres() {
         --values="${script_dir}/values/postgres.yaml" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+
+    kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        get configmap/janus-postgres-init --output=jsonpath='{.data.init-databases\.sql}' |
+        kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+            exec -i statefulset/janus-postgres -- \
+            psql --username=postgres --dbname=postgres --set=ON_ERROR_STOP=1
 }
 
 deploy_apicurio() {
@@ -246,7 +252,7 @@ deploy_services() {
 
     # Give each run a new image tag so changed application code replaces the old pods.
     image_tag="local-$(date +%s)"
-    for service in tenancy-service identity-service authorization-server; do
+    for service in tenancy-service identity-service authorization-server logging-service; do
         docker build \
             --file="${project_dir}/services/${service}/Dockerfile" \
             --tag="janus/${service}:${image_tag}" \
@@ -286,6 +292,14 @@ deploy_services() {
         --set-string "env.JANUS_ISSUER=${public_url}" \
         --set-string "env.JANUS_X5U_BASE_URL=${public_url}/certs" \
         --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
+
+    helm upgrade --install logging-service "${chart_dir}" \
+        --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
+        --values="${script_dir}/values/services.yaml" \
+        --values="${script_dir}/values/logging.yaml" \
+        --set-string "imageTag=${image_tag}" \
+        --set "service.nodePort=${JANUS_LOGGING_NODE_PORT}" \
+        --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 }
 
 show_connections() {
@@ -313,6 +327,7 @@ show_connections() {
     printf 'Authorization: http://%s:%s\n' "${cluster_ip}" "${JANUS_AUTHORIZATION_NODE_PORT}"
     printf 'Identity: http://%s:%s\n' "${cluster_ip}" "${JANUS_IDENTITY_NODE_PORT}"
     printf 'Tenancy: http://%s:%s\n' "${cluster_ip}" "${JANUS_TENANCY_NODE_PORT}"
+    printf 'Logging: http://%s:%s\n' "${cluster_ip}" "${JANUS_LOGGING_NODE_PORT}"
     printf 'Schema Registry: http://%s:%s/apis/registry/v3\n' \
         "${cluster_ip}" "${JANUS_REGISTRY_NODE_PORT}"
     printf 'Schema Registry UI: http://%s:%s\n' "${cluster_ip}" "${JANUS_REGISTRY_UI_NODE_PORT}"
