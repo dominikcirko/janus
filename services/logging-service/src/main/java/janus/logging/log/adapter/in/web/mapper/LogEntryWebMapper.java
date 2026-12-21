@@ -4,6 +4,8 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Timestamp;
 import janus.events.v1.SecurityEvent;
 import janus.logging.log.adapter.in.web.dto.LogEntryResponse;
+import janus.logging.log.adapter.in.web.dto.details.LogEventDetails;
+import janus.logging.log.adapter.in.web.dto.details.LoginFailedDetails;
 import janus.logging.log.adapter.in.web.exception.LogEntryReadException;
 import janus.logging.log.application.port.usecase.model.LogEntry;
 import org.mapstruct.Mapper;
@@ -33,8 +35,15 @@ public abstract class LogEntryWebMapper {
     @Mapping(target = "targetId", source = "target.id")
     @Mapping(target = "ipAddress", source = "requestContext.ipAddress")
     @Mapping(target = "userAgent", source = "requestContext.userAgent")
-    @Mapping(target = "failureReason", source = "loginFailed.reason")
+    @Mapping(target = "details", source = "event")
     protected abstract LogEntryResponse toResponse(SecurityEvent event);
+
+    protected LogEventDetails toDetails(SecurityEvent event) {
+        return switch (event.getDetailsCase()) {
+            case LOGIN_FAILED -> new LoginFailedDetails(event.getLoginFailed().getReason().name());
+            case DETAILS_NOT_SET -> null;
+        };
+    }
 
     protected Instant toInstant(Timestamp timestamp) {
         return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
