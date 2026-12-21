@@ -13,6 +13,7 @@ import janus.logging.log.adapter.in.web.mapper.LogEntryWebMapperImpl;
 import janus.logging.log.adapter.in.web.testhelper.LogEntryApiSecurityTestConfig;
 import janus.logging.log.application.exception.LogStreamOverflowException;
 import janus.logging.log.application.port.out.LogEntryRepository;
+import janus.logging.log.application.port.usecase.model.LogEntry;
 import janus.logging.log.application.service.LogEntryService;
 import janus.logging.log.application.service.LogStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
 import java.util.List;
@@ -37,7 +38,9 @@ import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_TENANT_ID;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_USER_ID;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createLogEntry;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createSecurityEvent;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,7 +69,9 @@ public class LogEntryApiSecurityIntegrationTest {
     private static final String INSUFFICIENT_SCOPE_CODE = "INSUFFICIENT_SCOPE";
     private static final String SCOPE_CHALLENGE = "Bearer error=\"insufficient_scope\", scope=\"logs:read\"";
     private static final String LOG_EVENT = "event:log";
+    private static final String SSE_FRAME_END = "\n\n";
     private static final Duration QUIET_HEARTBEAT_INTERVAL = Duration.ofHours(1);
+    private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(5);
 
     @Autowired
     private MockMvc mockMvc;
@@ -142,12 +147,22 @@ public class LogEntryApiSecurityIntegrationTest {
             throws Exception {
         authenticate(TenantRole.ADMIN, Set.of(JanusApiScope.LOGS_READ.value()));
         var entry = createLogEntry(createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID));
-        when(logStreamMock.stream(TEST_TENANT_ID))
-                .thenReturn(Flux.concat(Flux.just(entry), Flux.error(new LogStreamOverflowException())));
+        Sinks.Many<LogEntry> events = Sinks.many().unicast().onBackpressureBuffer();
+        when(logStreamMock.stream(TEST_TENANT_ID)).thenReturn(events.asFlux());
 
         var started = mockMvc.perform(get(STREAM_ENDPOINT).header(HttpHeaders.AUTHORIZATION, AUTHORIZATION)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
+        events.emitNext(entry, Sinks.EmitFailureHandler.FAIL_FAST);
+        try {
+            await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
+                String body = started.getResponse().getContentAsString();
+                assertTrue(body.contains(LOG_EVENT));
+                assertTrue(body.endsWith(SSE_FRAME_END));
+            });
+        } finally {
+            events.tryEmitError(new LogStreamOverflowException());
+        }
         mockMvc.perform(asyncDispatch(started))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM))

@@ -8,6 +8,7 @@ import janus.logging.config.LogStreamProperties;
 import janus.logging.log.adapter.in.web.mapper.LogEntryWebMapperImpl;
 import janus.logging.log.application.exception.LogStreamOverflowException;
 import janus.logging.log.application.port.usecase.LogEntryUseCase;
+import janus.logging.log.application.port.usecase.model.LogEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -22,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
 import java.util.List;
@@ -30,9 +32,11 @@ import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_EVENT_ID;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_TENANT_ID;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createLogEntry;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createSecurityEvent;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -60,6 +64,7 @@ public class LogEntryControllerTest {
     private static final String STATUS_CODE_PATH = "$.statusCode";
     private static final String NO_STORE = "no-store";
     private static final String SSE_DATA_PREFIX = "data:";
+    private static final String SSE_FRAME_END = "\n\n";
     private static final String LOG_EVENT = "event:log";
     private static final String ERROR_EVENT = "event:error";
     private static final String OVERFLOW_CODE = "LOG_STREAM_OVERFLOW";
@@ -77,6 +82,7 @@ public class LogEntryControllerTest {
     private static final int LOG_AND_ERROR_COUNT = 2;
     private static final int ERROR_ONLY_COUNT = 1;
     private static final Duration QUIET_HEARTBEAT_INTERVAL = Duration.ofHours(1);
+    private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(5);
 
     @Autowired
     private MockMvc mockMvc;
@@ -135,13 +141,23 @@ public class LogEntryControllerTest {
     }
 
     @Test
-    void testWhenLiveFeedOverflowsAfterEntry_thenWriteLogAndErrorFramesAndFinish() throws Exception {
+    void testWhenLiveFeedOverflowsAfterEntryIsWritten_thenWriteLogAndErrorFramesAndFinish() throws Exception {
         var event = createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID);
-        when(logEntriesMock.streamLogs()).thenReturn(Flux.concat(
-                Flux.just(createLogEntry(event)), Flux.error(new LogStreamOverflowException())));
+        Sinks.Many<LogEntry> events = Sinks.many().unicast().onBackpressureBuffer();
+        when(logEntriesMock.streamLogs()).thenReturn(events.asFlux());
 
         var started = mockMvc.perform(get(STREAM_ENDPOINT).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
+        events.emitNext(createLogEntry(event), Sinks.EmitFailureHandler.FAIL_FAST);
+        try {
+            await().atMost(ASYNC_TIMEOUT).untilAsserted(() -> {
+                String body = started.getResponse().getContentAsString();
+                assertTrue(body.contains(LOG_EVENT));
+                assertTrue(body.endsWith(SSE_FRAME_END));
+            });
+        } finally {
+            events.tryEmitError(new LogStreamOverflowException());
+        }
         var result = mockMvc.perform(asyncDispatch(started))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM))
