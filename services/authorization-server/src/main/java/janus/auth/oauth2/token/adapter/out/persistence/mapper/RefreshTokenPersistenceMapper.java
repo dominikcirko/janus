@@ -25,6 +25,8 @@ public interface RefreshTokenPersistenceMapper {
     @Mapping(target = "scope", expression = "java(String.join(\" \", grant.scopes()))")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     RefreshTokenFamilyEntity toFamily(RefreshTokenGrant grant);
 
     @Mapping(target = "scopes", expression = "java(entity.getScope().isEmpty() ? Set.of() : "

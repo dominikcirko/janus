@@ -33,4 +33,11 @@
                              constraintName="uq_organization_membership_organization_user"/>
     </changeSet>
 
+    <changeSet id="002-add-organization-membership-audit-columns" author="dominik">
+        <addColumn tableName="organization_membership">
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

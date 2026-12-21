@@ -19,9 +19,6 @@ import org.springframework.security.web.context.RequestAttributeSecurityContextR
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/**
- * Shares API security setup between services that explicitly enable it.
- */
 public abstract class AbstractApiSecurityConfig {
 
     @Bean
@@ -45,6 +42,7 @@ public abstract class AbstractApiSecurityConfig {
     }
 
     @Bean
+    @SuppressWarnings("java:S4502")
     protected SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
             UserAuthorityResolver userAuthorityResolver,

@@ -20,6 +20,8 @@ public interface OrganizationMembershipPersistenceMapper {
     @Mapping(target = "role", source = "membership.role")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     OrganizationMembershipEntity toEntity(OrganizationMembership membership, OrganizationEntity organization);
 
     @Mapping(target = "organizationId", source = "organization.id")

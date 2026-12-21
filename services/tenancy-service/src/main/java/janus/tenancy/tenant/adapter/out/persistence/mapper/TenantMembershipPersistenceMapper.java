@@ -22,6 +22,8 @@ public interface TenantMembershipPersistenceMapper {
     @Mapping(target = "metadata", source = "membership.metadata")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     TenantMembershipEntity toEntity(TenantMembership membership, TenantEntity tenant);
 
     @Mapping(target = "tenantId", source = "tenant.id")

@@ -15,6 +15,8 @@ public interface RegisteredClientPersistenceMapper {
 
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     RegisteredClientEntity toEntity(RegisteredClient client);
 
     @Mapping(target = "clientIdIssuedAt", source = "createdAt")

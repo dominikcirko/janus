@@ -47,4 +47,11 @@
         <dropIndex tableName="refresh_token" indexName="idx_refresh_token_family_tenant"/>
     </changeSet>
 
+    <changeSet id="003-add-refresh-token-audit-columns" author="dominik">
+        <addColumn tableName="refresh_token">
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

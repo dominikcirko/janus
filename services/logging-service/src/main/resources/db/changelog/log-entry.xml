@@ -46,4 +46,11 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="003-add-log-entry-audit-columns" author="dominik">
+        <addColumn tableName="log_entry">
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

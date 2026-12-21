@@ -13,6 +13,8 @@ public interface LogEntryPersistenceMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     LogEntryEntity toEntity(LogEntry entry);
 
     LogEntry toLogEntry(LogEntryEntity entity);

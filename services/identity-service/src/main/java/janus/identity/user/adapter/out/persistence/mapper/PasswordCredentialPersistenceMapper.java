@@ -21,6 +21,8 @@ public interface PasswordCredentialPersistenceMapper {
     @Mapping(target = "mustChangePassword", source = "credential.mustChangePassword")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     PasswordCredentialEntity toEntity(PasswordCredential credential, UserEntity user);
 
     @Mapping(target = "userId", source = "user.id")

@@ -64,4 +64,11 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="005-add-authorization-code-audit-columns" author="dominik">
+        <addColumn tableName="authorization_code">
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

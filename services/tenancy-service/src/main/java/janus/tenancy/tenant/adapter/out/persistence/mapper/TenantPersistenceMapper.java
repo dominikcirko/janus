@@ -23,6 +23,8 @@ public interface TenantPersistenceMapper {
     @Mapping(target = "issuer", source = "tenant.issuer")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     TenantEntity toEntity(Tenant tenant, OrganizationEntity organization);
 
     @Mapping(target = "organizationId", source = "organization.id")

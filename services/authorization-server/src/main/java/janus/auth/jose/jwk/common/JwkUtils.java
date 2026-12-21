@@ -12,6 +12,10 @@ import java.util.Base64;
 
 public class JwkUtils {
 
+    private JwkUtils (){
+        // utility class
+    }
+
     // https://datatracker.ietf.org/doc/html/rfc7518#section-2
     public static String encodeBase64UrlUInt(BigInteger value) {
         if(value.signum() < 0 ){

@@ -39,4 +39,11 @@
                              constraintName="uq_tenant_membership_tenant_user"/>
     </changeSet>
 
+    <changeSet id="002-add-tenant-membership-audit-columns" author="dominik">
+        <addColumn tableName="tenant_membership">
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

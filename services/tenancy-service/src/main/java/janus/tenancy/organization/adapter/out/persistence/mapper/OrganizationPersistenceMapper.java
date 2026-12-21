@@ -15,6 +15,8 @@ public interface OrganizationPersistenceMapper {
 
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "modifiedBy", ignore = true)
     OrganizationEntity toEntity(Organization organization);
 
     Organization toOrganization(OrganizationEntity entity);

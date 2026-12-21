@@ -11,6 +11,10 @@ public class PemUtils {
 
     public static final int BASE64_LINE_LENGTH = 64;
 
+    private PemUtils(){
+        // utility class
+    }
+
     public static String encodeCertificate(X509Certificate certificate) {
         try {
             byte[] derCertificate = certificate.getEncoded();
