@@ -10,6 +10,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 
@@ -20,6 +22,7 @@ public class LogEntryService implements LogEntryUseCase {
     private static final String LOG_ENTRY = "Log entry";
 
     private final LogEntryRepository repository;
+    private final LogStream logStream;
 
     @Override
     @Transactional
@@ -28,6 +31,12 @@ public class LogEntryService implements LogEntryUseCase {
             return;
         }
         repository.save(entry);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                logStream.publish(entry);
+            }
+        });
     }
 
     @Override
