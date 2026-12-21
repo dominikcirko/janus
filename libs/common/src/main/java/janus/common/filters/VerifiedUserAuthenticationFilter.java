@@ -15,6 +15,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -32,6 +33,7 @@ public final class VerifiedUserAuthenticationFilter extends OncePerRequestFilter
 
     private final UserAuthorityResolver userAuthorityResolver;
     private final HandlerExceptionResolver exceptionResolver;
+    private final SecurityContextRepository securityContextRepository;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -58,6 +60,7 @@ public final class VerifiedUserAuthenticationFilter extends OncePerRequestFilter
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, request, response);
         } catch (RuntimeException ex) {
             if (ex instanceof InvalidAccessTokenException) {
                 response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");

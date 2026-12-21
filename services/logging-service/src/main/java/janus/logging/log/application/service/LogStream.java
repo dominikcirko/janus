@@ -28,7 +28,7 @@ public final class LogStream {
      * The thread calling this method does the work. Only one thread can publish at a time
      * because Reactor's sink does not accept simultaneous writes.
      */
-    public synchronized void publish(LogEntry entry) {
+    public synchronized void broadcast(LogEntry entry) {
         var result = entries.tryEmitNext(entry);
         if (result != Sinks.EmitResult.OK && result != Sinks.EmitResult.FAIL_ZERO_SUBSCRIBER
                 && result != Sinks.EmitResult.FAIL_TERMINATED) {

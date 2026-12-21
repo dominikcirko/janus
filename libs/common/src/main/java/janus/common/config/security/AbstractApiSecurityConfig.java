@@ -1,5 +1,6 @@
 package janus.common.config.security;
 
+import jakarta.servlet.DispatcherType;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.filters.VerifiedUserAuthenticationFilter;
 import janus.common.security.authorization.ScopeAccess;
@@ -14,6 +15,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -27,9 +30,15 @@ public abstract class AbstractApiSecurityConfig {
     }
 
     @Bean
+    protected SecurityContextRepository apiSecurityContextRepository() {
+        return new RequestAttributeSecurityContextRepository();
+    }
+
+    @Bean
     protected DelegatingFilterProxyRegistrationBean apiSecurityFilterRegistration(TokenVerifierProperties properties) {
         var registration = new DelegatingFilterProxyRegistrationBean("springSecurityFilterChain");
         registration.setUrlPatterns(properties.protectedPaths());
+        registration.setDispatcherTypes(DispatcherType.REQUEST, DispatcherType.ASYNC, DispatcherType.ERROR);
         // Token verification (0) and tenant binding (1) must run before Spring Security.
         registration.setOrder(2);
         return registration;
@@ -39,15 +48,18 @@ public abstract class AbstractApiSecurityConfig {
     protected SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
             UserAuthorityResolver userAuthorityResolver,
+            @Qualifier("apiSecurityContextRepository") SecurityContextRepository securityContextRepository,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
         return http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
-                .addFilterBefore(new VerifiedUserAuthenticationFilter(userAuthorityResolver, exceptionResolver),
+                .addFilterBefore(new VerifiedUserAuthenticationFilter(userAuthorityResolver, exceptionResolver,
+                                securityContextRepository),
                         AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

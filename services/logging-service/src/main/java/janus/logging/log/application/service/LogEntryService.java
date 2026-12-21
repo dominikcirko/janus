@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 
@@ -34,7 +35,7 @@ public class LogEntryService implements LogEntryUseCase {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                logStream.publish(entry);
+                logStream.broadcast(entry);
             }
         });
     }
@@ -44,6 +45,12 @@ public class LogEntryService implements LogEntryUseCase {
     @Transactional(readOnly = true)
     public List<LogEntry> getLogs(Pageable pageable) {
         return repository.findByTenantId(TenantContext.currentTenantId().toString(), pageable);
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'LOGS_READ') and hasAnyRole('ADMIN', 'OWNER')")
+    public Flux<LogEntry> streamLogs() {
+        return logStream.stream(TenantContext.currentTenantId());
     }
 
     @Override

@@ -28,6 +28,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -79,6 +80,8 @@ public class VerifiedUserAuthenticationFilterTest {
     @Mock
     private HandlerExceptionResolver exceptionResolverMock;
     @Mock
+    private SecurityContextRepository securityContextRepositoryMock;
+    @Mock
     private FilterChain filterChainMock;
 
     private MockHttpServletRequest request;
@@ -92,7 +95,8 @@ public class VerifiedUserAuthenticationFilterTest {
         request = new MockHttpServletRequest(HttpMethod.GET.name(), TEST_ENDPOINT);
         response = new MockHttpServletResponse();
         verifiedToken = createVerifiedAccessToken();
-        filter = new VerifiedUserAuthenticationFilter(userAuthorityResolverMock, exceptionResolverMock);
+        filter = new VerifiedUserAuthenticationFilter(userAuthorityResolverMock, exceptionResolverMock,
+                securityContextRepositoryMock);
     }
 
     @AfterEach

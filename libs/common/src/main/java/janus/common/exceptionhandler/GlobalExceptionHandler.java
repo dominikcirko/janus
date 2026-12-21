@@ -6,6 +6,7 @@ import janus.common.exceptionhandler.dto.ErrorDetails;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -43,7 +44,7 @@ public class GlobalExceptionHandler {
 
         ApiResponse<Void> response = ApiResponse.error(errorDetails, request.getRequestURI());
 
-        return new ResponseEntity<>(response, ex.getHttpStatus());
+        return ResponseEntity.status(ex.getHttpStatus()).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

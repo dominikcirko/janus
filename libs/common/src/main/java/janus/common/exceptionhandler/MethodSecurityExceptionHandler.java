@@ -8,6 +8,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -33,6 +34,7 @@ public class MethodSecurityExceptionHandler {
                 .statusCode(HttpStatus.FORBIDDEN.value())
                 .build();
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.WWW_AUTHENTICATE,
                         "Bearer error=\"insufficient_scope\", scope=\"" + ex.getRequiredScope().value() + "\"")
                 .body(ApiResponse.error(error, request.getRequestURI()));
@@ -46,6 +48,7 @@ public class MethodSecurityExceptionHandler {
                 .statusCode(HttpStatus.FORBIDDEN.value())
                 .build();
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.error(error, request.getRequestURI()));
     }
 }
