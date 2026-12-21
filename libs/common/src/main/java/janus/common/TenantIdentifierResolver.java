@@ -16,7 +16,7 @@ public final class TenantIdentifierResolver implements CurrentTenantIdentifierRe
                 throw new InvalidConfigurationException("Tenant context must contain a tenant ID");
             }
             return tenantId;
-        } catch (NoSuchElementException ex) {
+        } catch (NoSuchElementException _) {
             throw new InvalidConfigurationException(
                     "Tenant context must be bound before opening a Hibernate session"
             );

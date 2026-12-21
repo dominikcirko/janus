@@ -155,9 +155,10 @@ public class RedisCacheConfigIntegrationTest {
     void testWhenNullValueCached_thenRejectBeforeCallingRedis() {
         contextRunner.withPropertyValues(TEST_NAMESPACE_PROPERTY, TEST_TTL_PROPERTY).run(context -> {
             var cache = context.getBean(RedisCacheManager.class).getCache(TenantIssuerCache.NAME);
+            String tenantKey = TEST_TENANT_ID.toString();
 
             assertNotNull(cache);
-            assertThrows(IllegalArgumentException.class, () -> cache.put(TEST_TENANT_ID.toString(), null));
+            assertThrows(IllegalArgumentException.class, () -> cache.put(tenantKey, null));
             verifyNoInteractions(connectionFactoryMock);
         });
     }

@@ -118,34 +118,36 @@ public final class JwksKeyProvider {
     }
 
     private boolean isEs256VerificationKey(JsonNode jwk) {
-        if (!"EC".equals(text(jwk, "kty")) ||
-                !"P-256".equals(text(jwk, "crv"))) return false;
-
-        if (jwk.has("alg") &&
-                !"ES256".equals(text(jwk, "alg"))) return false;
-
-        if (jwk.has("use") &&
-                !"sig".equals(text(jwk, "use"))) return false;
-
-
-        if (jwk.has("key_ops")) {
-            JsonNode operations = jwk.get("key_ops");
-
-            if (!operations.isArray()) throw new IllegalStateException("Invalid JWK key_ops");
-
-            boolean permitsVerification = false;
-
-            for (JsonNode operation : operations) {
-                if (!operation.isString()) {
-                    throw new IllegalStateException("JWK key_ops must contain strings");
-                }
-                if ("verify".equals(operation.stringValue())) {
-                    permitsVerification = true;
-                }
-            }
-            return permitsVerification;
+        if (!"EC".equals(text(jwk, "kty"))
+                || !"P-256".equals(text(jwk, "crv"))) {
+            return false;
         }
-        return true;
+        if (jwk.has("alg") && !"ES256".equals(text(jwk, "alg"))) {
+            return false;
+        }
+        if (jwk.has("use") && !"sig".equals(text(jwk, "use"))) {
+            return false;
+        }
+
+        return !jwk.has("key_ops")
+                || permitsVerification(jwk.get("key_ops"));
+    }
+
+    private boolean permitsVerification(JsonNode operations) {
+        if (!operations.isArray()) {
+            throw new IllegalStateException("Invalid JWK key_ops");
+        }
+
+        boolean permitsVerification = false;
+        for (JsonNode operation : operations) {
+            if (!operation.isString()) {
+                throw new IllegalStateException("JWK key_ops must contain strings");
+            }
+            if ("verify".equals(operation.stringValue())) {
+                permitsVerification = true;
+            }
+        }
+        return permitsVerification;
     }
 
     private ECPublicKey toPublicKey(JsonNode jwk) {

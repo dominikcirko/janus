@@ -32,8 +32,6 @@ import static org.mockito.Mockito.when;
 public class TenantIssuerCacheTest {
 
     private static final String TEST_CACHE_KEY = TEST_TENANT_ID.toString();
-    private static final String CACHE_FAILURES_SOURCE = "cacheFailures";
-    private static final String LOADER_FAILURES_SOURCE = "loaderFailures";
     private static final String CACHE_UNAVAILABLE_MESSAGE = "Cache unavailable";
 
     @Mock
@@ -75,7 +73,7 @@ public class TenantIssuerCacheTest {
     }
 
     @ParameterizedTest
-    @MethodSource(CACHE_FAILURES_SOURCE)
+    @MethodSource("cacheFailures")
     void testWhenCacheReadFails_thenUseLoaderWithoutFurtherCacheAccess(RuntimeException failure) {
         when(cacheMock.get(TEST_CACHE_KEY, String.class)).thenThrow(failure);
         when(lookupMock.get()).thenReturn(TEST_ISSUER);
@@ -89,7 +87,7 @@ public class TenantIssuerCacheTest {
     }
 
     @ParameterizedTest
-    @MethodSource(CACHE_FAILURES_SOURCE)
+    @MethodSource("cacheFailures")
     void testWhenCacheWriteFails_thenReturnLoadedIssuer(RuntimeException failure) {
         when(lookupMock.get()).thenReturn(TEST_ISSUER);
         doThrow(failure).when(cacheMock).put(TEST_CACHE_KEY, TEST_ISSUER);
@@ -104,7 +102,7 @@ public class TenantIssuerCacheTest {
     }
 
     @ParameterizedTest
-    @MethodSource(LOADER_FAILURES_SOURCE)
+    @MethodSource("loaderFailures")
     void testWhenLoaderFailsOnMiss_thenPropagateWithoutCaching(RuntimeException failure) {
         when(lookupMock.get()).thenThrow(failure);
 
@@ -118,7 +116,7 @@ public class TenantIssuerCacheTest {
     }
 
     @ParameterizedTest
-    @MethodSource(LOADER_FAILURES_SOURCE)
+    @MethodSource("loaderFailures")
     void testWhenLoaderFailsAfterCacheReadFailure_thenPropagateFailure(RuntimeException failure) {
         when(cacheMock.get(TEST_CACHE_KEY, String.class))
                 .thenThrow(new DataAccessResourceFailureException(CACHE_UNAVAILABLE_MESSAGE));
@@ -143,7 +141,7 @@ public class TenantIssuerCacheTest {
     }
 
     @ParameterizedTest
-    @MethodSource(CACHE_FAILURES_SOURCE)
+    @MethodSource("cacheFailures")
     void testWhenEvictionFails_thenDoNotPropagateCacheFailure(RuntimeException failure) {
         doThrow(failure).when(cacheMock).evict(TEST_CACHE_KEY);
 

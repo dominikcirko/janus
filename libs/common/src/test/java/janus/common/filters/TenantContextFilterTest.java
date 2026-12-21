@@ -52,7 +52,6 @@ public class TenantContextFilterTest {
     private static final String TEST_ENDPOINT = "/test-tenant-context";
     private static final String MISSING_TENANT_MESSAGE =
             "TenantContextFilter requires a verified tenant from the authentication filter";
-    private static final String DOWNSTREAM_FAILURES_SOURCE = "downstreamFailures";
     private static final String CONCURRENT_REQUEST_FAILURE = "Concurrent requests did not reach the filter chain";
     private static final int CONCURRENT_REQUEST_COUNT = 2;
     private static final int TEST_TIMEOUT_SECONDS = 10;
@@ -153,7 +152,7 @@ public class TenantContextFilterTest {
     }
 
     @ParameterizedTest
-    @MethodSource(DOWNSTREAM_FAILURES_SOURCE)
+    @MethodSource("downstreamFailures")
     void testWhenDownstreamThrows_thenClearTenantAndPropagateFailure(Exception failure) throws Exception {
         request.setAttribute(VERIFIED_ACCESS_TOKEN_ATTRIBUTE, createVerifiedAccessToken());
         doAnswer(_ -> {
@@ -169,7 +168,7 @@ public class TenantContextFilterTest {
     }
 
     @ParameterizedTest
-    @MethodSource(DOWNSTREAM_FAILURES_SOURCE)
+    @MethodSource("downstreamFailures")
     void testWhenDownstreamThrows_thenRestoreOuterTenant(Exception failure) throws Exception {
         request.setAttribute(VERIFIED_ACCESS_TOKEN_ATTRIBUTE, createVerifiedAccessToken());
         doAnswer(_ -> {

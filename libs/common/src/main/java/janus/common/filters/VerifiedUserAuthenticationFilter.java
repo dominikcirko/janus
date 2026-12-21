@@ -45,12 +45,7 @@ public final class VerifiedUserAuthenticationFilter extends OncePerRequestFilter
                         "VerifiedUserAuthenticationFilter requires a verified access token");
             }
 
-            UUID userId;
-            try {
-                userId = UUID.fromString(verifiedToken.subject());
-            } catch (IllegalArgumentException ex) {
-                throw new InvalidAccessTokenException("Access token subject must be a user UUID", ex);
-            }
+            UUID userId = parseUserId(verifiedToken.subject());
 
             var authorities = new ArrayList<GrantedAuthority>();
             verifiedToken.scopes().forEach(scope -> authorities.add(new SimpleGrantedAuthority("SCOPE_" + scope)));
@@ -72,5 +67,13 @@ public final class VerifiedUserAuthenticationFilter extends OncePerRequestFilter
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private static UUID parseUserId(String subject) {
+        try {
+            return UUID.fromString(subject);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidAccessTokenException("Access token subject must be a user UUID", ex);
+        }
     }
 }

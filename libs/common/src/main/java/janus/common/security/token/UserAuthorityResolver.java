@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface UserAuthorityResolver {
 
-    Collection<? extends GrantedAuthority> resolve(VerifiedAccessToken verifiedToken, UUID userId);
+    Collection<GrantedAuthority> resolve(VerifiedAccessToken verifiedToken, UUID userId);
 }

@@ -8,6 +8,10 @@ import java.util.UUID;
 
 public class RefUtils {
 
+    private RefUtils(){
+        // utility class
+    }
+
     /**
      * helper method for obtaining a hibernate proxy objects of entity by id when mapping domain objects to entities
      */

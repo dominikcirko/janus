@@ -116,8 +116,9 @@ public class TokenVerifierPropertiesTest {
         protectedPaths.clear();
 
         assertEquals(TEST_PROTECTED_PATHS, properties.protectedPaths());
+        var configuredPaths = properties.protectedPaths();
         assertThrows(UnsupportedOperationException.class,
-                () -> properties.protectedPaths().add(OTHER_PROTECTED_PATH));
+                () -> configuredPaths.add(OTHER_PROTECTED_PATH));
         assertEquals(TEST_PROTECTED_PATHS, properties.protectedPaths());
     }
 

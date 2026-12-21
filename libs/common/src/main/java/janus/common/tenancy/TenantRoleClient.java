@@ -31,9 +31,9 @@ public final class TenantRoleClient {
                 throw new InvalidServiceResponseException("Tenancy service did not return an active tenant role");
             }
             return Optional.of(body.role());
-        } catch (HttpClientErrorException.NotFound ex) {
+        } catch (HttpClientErrorException.NotFound _) {
             return Optional.empty();
-        } catch (RestClientException ex) {
+        } catch (RestClientException _) {
             throw new InvalidServiceResponseException("Tenancy service could not resolve the tenant role");
         }
     }

@@ -25,5 +25,7 @@ public class ScopeAccessTestController {
     @PostMapping(PASSWORD_RESET_ENDPOINT)
     @PreAuthorize("@scopeAccess.require(authentication, 'PASSWORDS_RESET') and hasAnyRole('ADMIN', 'OWNER')")
     public void resetPassword(@PathVariable UUID userId) {
+        // Tests call this endpoint to check that the reset scope and ADMIN or OWNER role are required.
+        // The body is empty because these tests check permissions without changing a password.
     }
 }
