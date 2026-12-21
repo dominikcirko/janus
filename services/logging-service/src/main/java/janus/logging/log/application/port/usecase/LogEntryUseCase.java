@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface LogEntryUseCase {
 
-    void store(LogEntry entry);
+    void storeAndBroadcast(LogEntry entry);
 
     List<LogEntry> getLogs(Pageable pageable);
 

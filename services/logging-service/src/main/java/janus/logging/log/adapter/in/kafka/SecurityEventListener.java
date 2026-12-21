@@ -20,6 +20,6 @@ public class SecurityEventListener {
             containerFactory = KafkaEventConsumerConfig.LISTENER_CONTAINER_FACTORY)
     void consume(SecurityEvent event) {
         SecurityEventValidator.validate(event);
-        logEntries.store(mapper.toLogEntry(event));
+        logEntries.storeAndBroadcast(mapper.toLogEntry(event));
     }
 }

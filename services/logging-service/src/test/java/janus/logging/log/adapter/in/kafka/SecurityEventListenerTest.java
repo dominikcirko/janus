@@ -53,7 +53,7 @@ public class SecurityEventListenerTest {
         listener.consume(event);
 
         var entry = ArgumentCaptor.forClass(LogEntry.class);
-        verify(logEntriesMock).store(entry.capture());
+        verify(logEntriesMock).storeAndBroadcast(entry.capture());
         assertEquals(TEST_EVENT_ID, entry.getValue().eventId());
         assertEquals(TEST_TENANT_ID.toString(), entry.getValue().tenantId());
         assertEquals(OCCURRED_AT, entry.getValue().occurredAt());
@@ -73,7 +73,7 @@ public class SecurityEventListenerTest {
     void testWhenStorageFails_thenPropagateFailureSoKafkaCanRetry() {
         var event = createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID);
         var failure = new DataAccessResourceFailureException(STORAGE_FAILURE);
-        doThrow(failure).when(logEntriesMock).store(any());
+        doThrow(failure).when(logEntriesMock).storeAndBroadcast(any());
 
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class, () -> listener.consume(event)));
     }

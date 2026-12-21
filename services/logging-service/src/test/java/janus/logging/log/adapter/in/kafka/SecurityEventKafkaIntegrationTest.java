@@ -95,10 +95,10 @@ public class SecurityEventKafkaIntegrationTest {
 
         publisher.publish(event).get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
 
-        await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock).store(any()));
+        await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock).storeAndBroadcast(any()));
         awaitCommittedOffset();
         var entry = ArgumentCaptor.forClass(LogEntry.class);
-        verify(logEntriesMock).store(entry.capture());
+        verify(logEntriesMock).storeAndBroadcast(entry.capture());
         assertEquals(TEST_EVENT_ID, entry.getValue().eventId());
         assertEquals(TEST_TENANT_ID.toString(), entry.getValue().tenantId());
         assertEquals(OCCURRED_AT, entry.getValue().occurredAt());
@@ -111,20 +111,20 @@ public class SecurityEventKafkaIntegrationTest {
         var failed = createSecurityEvent(OTHER_EVENT_ID, TEST_TENANT_ID);
         var next = createSecurityEvent(THIRD_EVENT_ID, TEST_TENANT_ID);
         doThrow(new DataAccessResourceFailureException(STORAGE_FAILURE)).doNothing()
-                .when(logEntriesMock).store(any());
+                .when(logEntriesMock).storeAndBroadcast(any());
 
         publisher.publish(failed).get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock, times(RETRIED_DELIVERIES))
-                .store(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId()))));
+                .storeAndBroadcast(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId()))));
         publisher.publish(next).get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock)
-                .store(argThat(entry -> THIRD_EVENT_ID.equals(entry.eventId()))));
+                .storeAndBroadcast(argThat(entry -> THIRD_EVENT_ID.equals(entry.eventId()))));
         awaitCommittedOffset();
 
         var order = inOrder(logEntriesMock);
         order.verify(logEntriesMock, times(RETRIED_DELIVERIES))
-                .store(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId())));
-        order.verify(logEntriesMock).store(argThat(entry -> THIRD_EVENT_ID.equals(entry.eventId())));
+                .storeAndBroadcast(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId())));
+        order.verify(logEntriesMock).storeAndBroadcast(argThat(entry -> THIRD_EVENT_ID.equals(entry.eventId())));
         verifyNoMoreInteractions(logEntriesMock);
     }
 
@@ -133,7 +133,7 @@ public class SecurityEventKafkaIntegrationTest {
         var processed = createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID);
         publisher.publish(processed).get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock)
-                .store(argThat(entry -> TEST_EVENT_ID.equals(entry.eventId()))));
+                .storeAndBroadcast(argThat(entry -> TEST_EVENT_ID.equals(entry.eventId()))));
         awaitCommittedOffset();
         container.stop();
         clearInvocations(logEntriesMock);
@@ -144,7 +144,7 @@ public class SecurityEventKafkaIntegrationTest {
         container.start();
         ContainerTestUtils.waitForAssignment(container, PARTITIONS);
         await().atMost(TIMEOUT).untilAsserted(() -> verify(logEntriesMock)
-                .store(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId()))));
+                .storeAndBroadcast(argThat(entry -> OTHER_EVENT_ID.equals(entry.eventId()))));
         awaitCommittedOffset();
 
         verifyNoMoreInteractions(logEntriesMock);

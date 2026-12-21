@@ -27,7 +27,7 @@ public class LogEntryService implements LogEntryUseCase {
 
     @Override
     @Transactional
-    public void store(LogEntry entry) {
+    public void storeAndBroadcast(LogEntry entry) {
         if (repository.existsByEventId(entry.eventId())) {
             return;
         }

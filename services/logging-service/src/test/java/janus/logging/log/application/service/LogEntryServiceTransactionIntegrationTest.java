@@ -73,7 +73,7 @@ public class LogEntryServiceTransactionIntegrationTest {
 
     @Test
     void testWhenNewEntryCommits_thenBroadcastAfterConnectionCommit() throws SQLException {
-        logEntries.store(entry);
+        logEntries.storeAndBroadcast(entry);
 
         var order = inOrder(repositoryMock, connectionMock, logStreamMock);
         order.verify(repositoryMock).save(entry);
@@ -85,7 +85,7 @@ public class LogEntryServiceTransactionIntegrationTest {
     @Test
     void testWhenCallerOwnsTransaction_thenWaitForItsCommitBeforeBroadcasting() throws SQLException {
         transactionTemplate.executeWithoutResult(_ -> {
-            logEntries.store(entry);
+            logEntries.storeAndBroadcast(entry);
             verifyNoInteractions(logStreamMock);
         });
 
@@ -97,7 +97,7 @@ public class LogEntryServiceTransactionIntegrationTest {
     @Test
     void testWhenCallerRollsBack_thenNeverBroadcastSavedEntry() throws SQLException {
         transactionTemplate.executeWithoutResult(status -> {
-            logEntries.store(entry);
+            logEntries.storeAndBroadcast(entry);
             status.setRollbackOnly();
             verifyNoInteractions(logStreamMock);
         });
@@ -112,7 +112,7 @@ public class LogEntryServiceTransactionIntegrationTest {
     void testWhenEventAlreadyStored_thenSkipSaveAndBroadcast() {
         when(repositoryMock.existsByEventId(TEST_EVENT_ID)).thenReturn(true);
 
-        logEntries.store(entry);
+        logEntries.storeAndBroadcast(entry);
 
         verify(repositoryMock, never()).save(any());
         verifyNoInteractions(logStreamMock);
@@ -123,7 +123,7 @@ public class LogEntryServiceTransactionIntegrationTest {
         var failure = new DataAccessResourceFailureException(SAVE_FAILURE_MESSAGE);
         doThrow(failure).when(repositoryMock).save(entry);
 
-        assertSame(failure, assertThrows(DataAccessResourceFailureException.class, () -> logEntries.store(entry)));
+        assertSame(failure, assertThrows(DataAccessResourceFailureException.class, () -> logEntries.storeAndBroadcast(entry)));
 
         verify(connectionMock).rollback();
         verify(connectionMock, never()).commit();
@@ -135,7 +135,7 @@ public class LogEntryServiceTransactionIntegrationTest {
         var failure = new SQLException(COMMIT_FAILURE_MESSAGE);
         doThrow(failure).when(connectionMock).commit();
 
-        var exception = assertThrows(RuntimeException.class, () -> logEntries.store(entry));
+        var exception = assertThrows(RuntimeException.class, () -> logEntries.storeAndBroadcast(entry));
 
         assertSame(failure, NestedExceptionUtils.getMostSpecificCause(exception));
         verify(repositoryMock).save(entry);

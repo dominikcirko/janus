@@ -93,7 +93,7 @@ public class LogEntryServicePersistenceIntegrationTest {
         var entry = createLogEntry(event);
 
         transaction.executeWithoutResult(_ -> {
-            logEntries.store(entry);
+            logEntries.storeAndBroadcast(entry);
             repository.flush();
             assertTrue(repository.existsByEventId(TEST_EVENT_ID));
             assertTrue(ownEntries.isEmpty());
@@ -117,7 +117,7 @@ public class LogEntryServicePersistenceIntegrationTest {
         var entry = createLogEntry(createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID));
 
         transaction.executeWithoutResult(status -> {
-            logEntries.store(entry);
+            logEntries.storeAndBroadcast(entry);
             repository.flush();
             assertTrue(repository.existsByEventId(TEST_EVENT_ID));
             status.setRollbackOnly();
@@ -133,8 +133,8 @@ public class LogEntryServicePersistenceIntegrationTest {
         subscriptions.add(logStream.stream(TEST_TENANT_ID).subscribe(received::add));
         var entry = createLogEntry(createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID));
 
-        logEntries.store(entry);
-        logEntries.store(entry);
+        logEntries.storeAndBroadcast(entry);
+        logEntries.storeAndBroadcast(entry);
 
         assertEquals(SINGLE_ROW, repository.count());
         assertEquals(List.of(entry), received);
@@ -143,13 +143,13 @@ public class LogEntryServicePersistenceIntegrationTest {
     @Test
     void testWhenAnotherWriteViolatesConstraint_thenRollBackNewEntryAndItsNotification() {
         var existing = createLogEntry(createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID));
-        logEntries.store(existing);
+        logEntries.storeAndBroadcast(existing);
         var received = new ArrayList<LogEntry>();
         subscriptions.add(logStream.stream(TEST_TENANT_ID).subscribe(received::add));
         var next = createLogEntry(createSecurityEvent(OTHER_EVENT_ID, TEST_TENANT_ID));
 
         assertThrows(DataIntegrityViolationException.class, () -> transaction.executeWithoutResult(_ -> {
-            logEntries.store(next);
+            logEntries.storeAndBroadcast(next);
             repository.saveAndFlush(mapper.toEntity(existing));
         }));
 
@@ -162,8 +162,8 @@ public class LogEntryServicePersistenceIntegrationTest {
     void testWhenOtherTenantHasStoredEntry_thenExcludeItFromHistoryAndDetailLookup() {
         var own = createLogEntry(createSecurityEvent(TEST_EVENT_ID, TEST_TENANT_ID));
         var other = createLogEntry(createSecurityEvent(OTHER_EVENT_ID, OTHER_TENANT_ID));
-        logEntries.store(own);
-        logEntries.store(other);
+        logEntries.storeAndBroadcast(own);
+        logEntries.storeAndBroadcast(other);
 
         TenantContext.callWithTenant(TEST_TENANT_ID, () -> {
             var history = logEntries.getLogs(PageRequest.of(FIRST_PAGE, PAGE_SIZE));
