@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.client.RestClient;
 
@@ -23,7 +24,7 @@ public class ApiSecurityConfig extends AbstractApiSecurityConfig {
             @Qualifier("tenancyServiceRestClient") RestClient restClient) {
         var tenantRoles = new TenantRoleClient(restClient);
         return (verifiedToken, userId) -> tenantRoles.findActiveRole(verifiedToken.tenantId(), userId)
-                .map(role -> List.of(new SimpleGrantedAuthority("ROLE_" + role.name())))
+                .map(role -> List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + role.name())))
                 .orElseGet(List::of);
     }
 }

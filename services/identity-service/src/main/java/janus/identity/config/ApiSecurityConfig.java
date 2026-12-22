@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.List;
@@ -19,7 +20,7 @@ public class ApiSecurityConfig extends AbstractApiSecurityConfig {
     @Bean
     private UserAuthorityResolver userAuthorityResolver(TenantRoleLookup tenantRoleLookup) {
         return (verifiedToken, userId) -> tenantRoleLookup.findActiveRole(verifiedToken.tenantId(), userId)
-                .map(role -> List.of(new SimpleGrantedAuthority("ROLE_" + role.name())))
+                .map(role -> List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + role.name())))
                 .orElseGet(List::of);
     }
 }
