@@ -17,6 +17,11 @@
     <dependencies>
         <dependency>
             <groupId>janus</groupId>
+            <artifactId>architecture-rules</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>janus</groupId>
             <artifactId>messaging</artifactId>
             <version>${project.version}</version>
         </dependency>

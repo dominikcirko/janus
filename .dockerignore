@@ -7,6 +7,7 @@
 
 libs/*
 !libs/events
+!libs/test-support
 !libs/common
 !libs/messaging
 libs/*/*
