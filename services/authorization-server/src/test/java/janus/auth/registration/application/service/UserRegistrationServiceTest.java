@@ -240,7 +240,8 @@ public class UserRegistrationServiceTest {
         when(tenantLookupMock.findTenantIdByClientId(TEST_CLIENT_ID)).thenReturn(Optional.of(TEST_TENANT_ID));
 
         TenantContext.callWithTenant(OTHER_TENANT_ID, () -> {
-            assertThrows(InvalidRequestException.class, () -> service.register(TEST_CLIENT_ID, createValidInput()));
+            var input = createValidInput();
+            assertThrows(InvalidRequestException.class, () -> service.register(TEST_CLIENT_ID, input));
             assertEquals(OTHER_TENANT_ID, TenantContext.currentTenantId());
             return null;
         });

@@ -159,8 +159,9 @@ public class JwksKeyProviderIntegrationTest {
 
         assertEquals(publicKey, provider.getKey(TEST_KID));
         assertEquals(otherPublicKey, provider.getKey(OTHER_KID));
+        var uppercaseKid = TEST_KID.toUpperCase(Locale.ROOT);
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> provider.getKey(TEST_KID.toUpperCase(Locale.ROOT)));
+                () -> provider.getKey(uppercaseKid));
         assertEquals(UNKNOWN_KEY_MESSAGE, exception.getMessage());
     }
 

@@ -3,7 +3,6 @@ package janus.identity.user.adapter.in.web;
 import janus.common.config.web.ApiVersioningConfig;
 import janus.common.config.web.ExceptionHandlingConfig;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
-import janus.identity.user.testdata.UserTestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

@@ -111,7 +111,8 @@ public class AuthorizationCodeRepositoryAdapterIntegrationTest extends OAuthPers
     @Test
     void testWhenConsumptionHasNoTransaction_thenRejectBeforeUpdating() {
         TenantContext.callWithTenant(TENANT_ID, () -> {
-            assertThrows(IllegalTransactionStateException.class, () -> codes.markConsumedIfValid(newHash(), NOW));
+            var codeHash = newHash();
+            assertThrows(IllegalTransactionStateException.class, () -> codes.markConsumedIfValid(codeHash, NOW));
             return null;
         });
     }

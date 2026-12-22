@@ -198,8 +198,8 @@ public class AccessTokenVerifierTest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidRequiredTextClaims")
-    void testWhenRequiredTextClaimInvalid_thenRejectToken(String name, String json) throws Exception {
+    @MethodSource({"invalidRequiredTextClaims", "invalidTimestampClaims"})
+    void testWhenClaimValueInvalid_thenRejectToken(String name, String json) throws Exception {
         claims.set(name, OBJECT_MAPPER.readTree(json));
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 
@@ -216,8 +216,9 @@ public class AccessTokenVerifierTest {
         claims.put(name, "tampered");
         parts[1] = encodeJson(claims);
 
+        var token = String.join(JWT_SEPARATOR, parts);
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
+                () -> accessTokenVerifier.verify(token));
 
         assertEquals(INVALID_SIGNATURE_MESSAGE, exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
@@ -230,8 +231,9 @@ public class AccessTokenVerifierTest {
         header.put(KEY_ID_HEADER, OTHER_KID);
         parts[0] = encodeJson(header);
 
+        var token = String.join(JWT_SEPARATOR, parts);
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
+                () -> accessTokenVerifier.verify(token));
 
         assertEquals(INVALID_SIGNATURE_MESSAGE, exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
@@ -256,8 +258,9 @@ public class AccessTokenVerifierTest {
         var parts = signToken(header, claims, signingKeyPair.getPrivate()).split(JWT_SEPARATOR_PATTERN);
         parts[2] = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[length]);
 
+        var token = String.join(JWT_SEPARATOR, parts);
         var exception = assertThrows(InvalidAccessTokenException.class,
-                () -> accessTokenVerifier.verify(String.join(JWT_SEPARATOR, parts)));
+                () -> accessTokenVerifier.verify(token));
 
         assertEquals("ES256 signature must be 64 bytes", exception.getMessage());
         verifyNoInteractions(tenantIssuerClientMock);
@@ -356,17 +359,6 @@ public class AccessTokenVerifierTest {
 
         assertSame(failure, assertThrows(InvalidServiceResponseException.class,
                 () -> accessTokenVerifier.verify(token)));
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidTimestampClaims")
-    void testWhenTimestampNotSupportedInteger_thenRejectToken(String name, String json) throws Exception {
-        claims.set(name, OBJECT_MAPPER.readTree(json));
-        var token = signToken(header, claims, signingKeyPair.getPrivate());
-
-        assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
-
-        verifyNoInteractions(jwksKeyProviderMock, tenantIssuerClientMock);
     }
 
     @ParameterizedTest

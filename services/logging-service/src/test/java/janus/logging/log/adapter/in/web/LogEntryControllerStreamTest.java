@@ -143,7 +143,7 @@ public class LogEntryControllerStreamTest {
         assertEquals(OVERFLOW_CODE, error.errorCode());
         assertTrue(slowCompleted.get());
         assertNull(failure.get());
-        assertEquals(incoming.stream().map(entry -> entry.eventId()).toList(), healthyFrames.stream()
+        assertEquals(incoming.stream().map(LogEntry::eventId).toList(), healthyFrames.stream()
                 .filter(frame -> LOG_EVENT.equals(frame.event()))
                 .map(frame -> assertInstanceOf(LogEntryResponse.class, frame.data()).eventId()).toList());
     }

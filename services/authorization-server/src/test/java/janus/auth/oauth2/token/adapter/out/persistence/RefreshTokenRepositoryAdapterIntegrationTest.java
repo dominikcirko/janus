@@ -138,7 +138,8 @@ public class RefreshTokenRepositoryAdapterIntegrationTest extends OAuthPersisten
     @Test
     void testWhenTokenLookupHasNoTransaction_thenReject() {
         TenantContext.callWithTenant(TENANT_ID, () -> {
-            assertThrows(IllegalTransactionStateException.class, () -> tokens.findByTokenHashForUpdate(newHash()));
+            var tokenHash = newHash();
+            assertThrows(IllegalTransactionStateException.class, () -> tokens.findByTokenHashForUpdate(tokenHash));
             return null;
         });
     }
