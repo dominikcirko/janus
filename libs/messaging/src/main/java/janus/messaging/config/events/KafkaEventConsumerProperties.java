@@ -12,6 +12,7 @@ public record KafkaEventConsumerProperties(List<String> bootstrapServers, String
 
     private static final Duration MIN_RETRY_INTERVAL = Duration.ofMillis(1);
 
+    @SuppressWarnings("java:S2201")
     public KafkaEventConsumerProperties {
         if (bootstrapServers == null || bootstrapServers.isEmpty()
                 || bootstrapServers.stream().anyMatch(server -> server == null || server.isBlank())) {
@@ -29,7 +30,7 @@ public record KafkaEventConsumerProperties(List<String> bootstrapServers, String
         }
         try {
             retryInterval.toMillis();
-        } catch (ArithmeticException ex) {
+        } catch (ArithmeticException _) {
             throw new InvalidConfigurationException("janus.events.kafka.retry-interval is too large");
         }
     }

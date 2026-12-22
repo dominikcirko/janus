@@ -1,6 +1,10 @@
 package janus.messaging.outbox;
 
 import janus.messaging.outbox.exception.InvalidOutboxMessageException;
+import org.jspecify.annotations.NonNull;
+
+import java.util.Arrays;
+import java.util.Objects;
 
 public record OutboxMessage(String id, String type, byte[] payload) {
 
@@ -22,5 +26,23 @@ public record OutboxMessage(String id, String type, byte[] payload) {
     @Override
     public byte[] payload() {
         return payload.clone();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof OutboxMessage message
+                && id.equals(message.id)
+                && type.equals(message.type)
+                && Arrays.equals(payload, message.payload);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, type, Arrays.hashCode(payload));
+    }
+
+    @Override
+    public @NonNull String toString() {
+        return "OutboxMessage[id=" + id + ", type=" + type + ", payload=" + Arrays.toString(payload) + "]";
     }
 }

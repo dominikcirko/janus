@@ -1,5 +1,6 @@
 package janus.messaging.config.events;
 
+import io.apicurio.registry.resolver.config.SchemaResolverConfig;
 import io.apicurio.registry.serde.config.SerdeConfig;
 import io.apicurio.registry.serde.protobuf.ProtobufKafkaDeserializer;
 import janus.events.v1.SecurityEvent;
@@ -42,7 +43,7 @@ public class KafkaEventConsumerConfig {
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         config.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
         config.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, ProtobufKafkaDeserializer.class);
-        config.put(SerdeConfig.REGISTRY_URL, registryProperties.url().toString());
+        config.put(SchemaResolverConfig.REGISTRY_URL, registryProperties.url().toString());
         config.put(SerdeConfig.DESERIALIZER_SPECIFIC_VALUE_RETURN_CLASS, SecurityEvent.class);
         return new DefaultKafkaConsumerFactory<>(config);
     }

@@ -12,6 +12,8 @@ import java.util.UUID;
 
 public final class JdbcOutboxRepository implements OutboxRepository {
 
+    public static final String CLAIM_ID = "claimId";
+
     private static final String INSERT_MESSAGE = """
             INSERT INTO outbox_message (id, message_type, payload)
             VALUES (:id, :type, :payload)
@@ -72,7 +74,7 @@ public final class JdbcOutboxRepository implements OutboxRepository {
     public Optional<OutboxClaim> claim(Duration claimDuration) {
         var claimId = UUID.randomUUID();
         return jdbc.sql(CLAIM_MESSAGE)
-                .param("claimId", claimId)
+                .param(CLAIM_ID, claimId)
                 .param("claimMillis", claimDuration.toMillis())
                 .query((row, _) -> new OutboxClaim(
                         new OutboxMessage(row.getString("id"), row.getString("message_type"), row.getBytes("payload")),
@@ -84,7 +86,7 @@ public final class JdbcOutboxRepository implements OutboxRepository {
     public int deletePublished(OutboxClaim claimed) {
         return jdbc.sql(DELETE_PUBLISHED_MESSAGE)
                 .param("id", claimed.message().id())
-                .param("claimId", claimed.claimId())
+                .param(CLAIM_ID, claimed.claimId())
                 .update();
     }
 
@@ -94,7 +96,7 @@ public final class JdbcOutboxRepository implements OutboxRepository {
                 ? Long.MAX_VALUE : claimed.failedAttempts() + 1;
         return jdbc.sql(RECORD_FAILURE)
                 .param("id", claimed.message().id())
-                .param("claimId", claimed.claimId())
+                .param(CLAIM_ID, claimed.claimId())
                 .param("failedAttempts", failedAttempts)
                 .param("delayMillis", delay.toMillis())
                 .param("errorType", failure.getClass().getName())

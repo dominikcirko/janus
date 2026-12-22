@@ -43,7 +43,7 @@ public final class OutboxRelay {
     private void publish(OutboxClaim claimed) {
         try {
             publisher.publish(claimed.message()).get(properties.publishTimeout().toMillis(), TimeUnit.MILLISECONDS);
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return;
         } catch (ExecutionException | TimeoutException | RuntimeException ex) {
@@ -72,8 +72,8 @@ public final class OutboxRelay {
     private Duration retryDelay(long failedAttempts) {
         long initialMillis = properties.initialRetryDelay().toMillis();
         long maxMillis = properties.maxRetryDelay().toMillis();
-        long delayMillis = (long) Math.min(maxMillis,
-                initialMillis * Math.pow(properties.retryMultiplier(), failedAttempts));
+        long delayMillis = (long) Math.min((double) maxMillis,
+                initialMillis * Math.pow(properties.retryMultiplier(), (double) failedAttempts));
         if (delayMillis <= MIN_RETRY_MILLIS) {
             return Duration.ofMillis(MIN_RETRY_MILLIS);
         }

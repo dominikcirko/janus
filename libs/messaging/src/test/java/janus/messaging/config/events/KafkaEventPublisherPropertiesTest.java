@@ -32,15 +32,17 @@ class KafkaEventPublisherPropertiesTest {
     @ParameterizedTest
     @FieldSource("MISSING_TEXT")
     void testWhenTopicMissing_thenRejectConfiguration(String topic) {
+        var servers = List.of(BROKER);
         assertThrows(InvalidConfigurationException.class,
-                () -> new KafkaEventPublisherProperties(List.of(BROKER), topic, SCHEMA_VERSION));
+                () -> new KafkaEventPublisherProperties(servers, topic, SCHEMA_VERSION));
     }
 
     @ParameterizedTest
     @FieldSource("MISSING_TEXT")
     void testWhenSchemaVersionMissing_thenRejectConfiguration(String version) {
+        var servers = List.of(BROKER);
         assertThrows(InvalidConfigurationException.class,
-                () -> new KafkaEventPublisherProperties(List.of(BROKER), TOPIC, version));
+                () -> new KafkaEventPublisherProperties(servers, TOPIC, version));
     }
 
     @Test
@@ -51,6 +53,7 @@ class KafkaEventPublisherPropertiesTest {
         servers.add(OTHER_BROKER);
 
         assertEquals(List.of(BROKER), properties.bootstrapServers());
-        assertThrows(UnsupportedOperationException.class, () -> properties.bootstrapServers().add(OTHER_BROKER));
+        var configuredServers = properties.bootstrapServers();
+        assertThrows(UnsupportedOperationException.class, () -> configuredServers.add(OTHER_BROKER));
     }
 }

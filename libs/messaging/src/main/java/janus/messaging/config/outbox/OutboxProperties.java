@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 @ConfigurationProperties(prefix = "janus.outbox")
+@SuppressWarnings("java:S2201")
 public record OutboxProperties(Duration pollInterval, int batchSize, Duration claimDuration, Duration publishTimeout,
                                Duration initialRetryDelay, Duration maxRetryDelay, double retryMultiplier) {
 
@@ -38,7 +39,7 @@ public record OutboxProperties(Duration pollInterval, int batchSize, Duration cl
         }
         try {
             duration.toMillis();
-        } catch (ArithmeticException ex) {
+        } catch (ArithmeticException _) {
             throw new InvalidConfigurationException("janus.outbox." + property + " is too large");
         }
     }

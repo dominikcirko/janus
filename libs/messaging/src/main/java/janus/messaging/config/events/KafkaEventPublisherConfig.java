@@ -1,11 +1,11 @@
 package janus.messaging.config.events;
 
-import io.apicurio.registry.serde.config.SerdeConfig;
+import io.apicurio.registry.resolver.config.SchemaResolverConfig;
 import io.apicurio.registry.serde.protobuf.ProtobufKafkaSerializer;
+import janus.events.v1.SecurityEvent;
 import janus.messaging.events.publisher.EventPublisher;
 import janus.messaging.events.publisher.KafkaEventPublisher;
 import janus.messaging.events.registry.SecurityEventSchema;
-import janus.events.v1.SecurityEvent;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,12 +31,12 @@ public class KafkaEventPublisherConfig {
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ProtobufKafkaSerializer.class);
         config.put(ProducerConfig.ACKS_CONFIG, "all");
         config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
-        config.put(SerdeConfig.REGISTRY_URL, registryProperties.url().toString());
-        config.put(SerdeConfig.EXPLICIT_ARTIFACT_GROUP_ID, SecurityEventSchema.GROUP_ID);
-        config.put(SerdeConfig.EXPLICIT_ARTIFACT_ID, SecurityEventSchema.ARTIFACT_ID);
-        config.put(SerdeConfig.EXPLICIT_ARTIFACT_VERSION, properties.schemaVersion());
-        config.put(SerdeConfig.AUTO_REGISTER_ARTIFACT, false);
-        config.put(SerdeConfig.FIND_LATEST_ARTIFACT, false);
+        config.put(SchemaResolverConfig.REGISTRY_URL, registryProperties.url().toString());
+        config.put(SchemaResolverConfig.EXPLICIT_ARTIFACT_GROUP_ID, SecurityEventSchema.GROUP_ID);
+        config.put(SchemaResolverConfig.EXPLICIT_ARTIFACT_ID, SecurityEventSchema.ARTIFACT_ID);
+        config.put(SchemaResolverConfig.EXPLICIT_ARTIFACT_VERSION, properties.schemaVersion());
+        config.put(SchemaResolverConfig.AUTO_REGISTER_ARTIFACT, false);
+        config.put(SchemaResolverConfig.FIND_LATEST_ARTIFACT, false);
         return new DefaultKafkaProducerFactory<>(config);
     }
 

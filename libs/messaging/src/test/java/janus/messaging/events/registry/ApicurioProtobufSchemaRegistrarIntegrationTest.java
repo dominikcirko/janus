@@ -134,20 +134,22 @@ class ApicurioProtobufSchemaRegistrarIntegrationTest {
     @ParameterizedTest
     @FieldSource("INVALID_RESPONSES")
     void testWhenRegistryReturnsNoVersion_thenRejectResponse(String response) throws Exception {
+        var descriptor = SecurityEventProto.getDescriptor();
         expectGroupAndRules(false);
         expectArtifact(TimestampProto.getDescriptor()).andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
 
         assertThrows(InvalidServiceResponseException.class,
-                () -> registrar.register(GROUP_ID, SecurityEventProto.getDescriptor()));
+                () -> registrar.register(GROUP_ID, descriptor));
     }
 
     @Test
     void testWhenRegistryRejectsSchema_thenPreserveHttpFailure() throws Exception {
+        var descriptor = SecurityEventProto.getDescriptor();
         expectGroupAndRules(false);
         expectArtifact(TimestampProto.getDescriptor()).andRespond(withStatus(HttpStatus.CONFLICT));
 
         var exception = assertThrows(SchemaRegistryException.class,
-                () -> registrar.register(GROUP_ID, SecurityEventProto.getDescriptor()));
+                () -> registrar.register(GROUP_ID, descriptor));
 
         var cause = assertInstanceOf(HttpClientErrorException.class, exception.getCause());
         assertEquals(HttpStatus.CONFLICT, cause.getStatusCode());
@@ -155,11 +157,12 @@ class ApicurioProtobufSchemaRegistrarIntegrationTest {
 
     @Test
     void testWhenConnectionFails_thenPreserveTransportCause() {
+        var descriptor = SecurityEventProto.getDescriptor();
         var failure = new IOException(FAILURE_MESSAGE);
         server.expect(requestTo(GROUPS_URL)).andExpect(method(HttpMethod.POST)).andRespond(withException(failure));
 
         var exception = assertThrows(SchemaRegistryException.class,
-                () -> registrar.register(GROUP_ID, SecurityEventProto.getDescriptor()));
+                () -> registrar.register(GROUP_ID, descriptor));
 
         var cause = assertInstanceOf(ResourceAccessException.class, exception.getCause());
         assertSame(failure, cause.getCause());
@@ -167,11 +170,12 @@ class ApicurioProtobufSchemaRegistrarIntegrationTest {
 
     @Test
     void testWhenRegistryResponseMalformed_thenPreserveConversionFailure() throws Exception {
+        var descriptor = SecurityEventProto.getDescriptor();
         expectGroupAndRules(false);
         expectArtifact(TimestampProto.getDescriptor()).andRespond(withSuccess("{", MediaType.APPLICATION_JSON));
 
         var exception = assertThrows(SchemaRegistryException.class,
-                () -> registrar.register(GROUP_ID, SecurityEventProto.getDescriptor()));
+                () -> registrar.register(GROUP_ID, descriptor));
 
         assertInstanceOf(RestClientException.class, exception.getCause());
     }

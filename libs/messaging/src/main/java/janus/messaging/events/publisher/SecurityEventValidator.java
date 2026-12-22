@@ -23,6 +23,14 @@ public final class SecurityEventValidator {
         if (event == null) {
             throw new InvalidSecurityEventException("Security event is required");
         }
+
+        validateMetadata(event);
+        validateActor(event);
+        validateTarget(event);
+        validateEventDetails(event);
+    }
+
+    private static void validateMetadata(SecurityEvent event) {
         requireText(event.getEventId(), "event_id");
         requireText(event.getSourceService(), "source_service");
         if (!event.hasOccurredAt() || !isValidTimestamp(event.getOccurredAt())) {
@@ -43,6 +51,9 @@ public final class SecurityEventValidator {
         if (event.hasCorrelationId()) {
             requireText(event.getCorrelationId(), "correlation_id");
         }
+    }
+
+    private static void validateActor(SecurityEvent event) {
         if (event.hasActor()) {
             var actor = event.getActor();
             if (actor.getType() == ActorType.ACTOR_TYPE_UNSPECIFIED || actor.getType() == ActorType.UNRECOGNIZED) {
@@ -52,6 +63,9 @@ public final class SecurityEventValidator {
                 requireText(actor.getId(), "actor.id");
             }
         }
+    }
+
+    private static void validateTarget(SecurityEvent event) {
         if (event.hasTarget()) {
             var target = event.getTarget();
             if (target.getType() == TargetType.TARGET_TYPE_UNSPECIFIED || target.getType() == TargetType.UNRECOGNIZED) {
@@ -61,7 +75,10 @@ public final class SecurityEventValidator {
                 requireText(target.getId(), "target.id");
             }
         }
+    }
 
+    @SuppressWarnings("java:S1301") // todo: remove when we cover 3+ cases
+    private static void validateEventDetails(SecurityEvent event) {
         switch (event.getEventType()) {
             case EVENT_TYPE_LOGIN_FAILED -> {
                 if (!event.hasTenantId()) {

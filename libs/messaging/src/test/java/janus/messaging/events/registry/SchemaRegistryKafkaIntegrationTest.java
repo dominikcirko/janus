@@ -146,9 +146,9 @@ class SchemaRegistryKafkaIntegrationTest {
                 return !received.isEmpty();
             });
             assertEquals(ONE_RECORD, received.size());
-            var record = received.getFirst();
-            assertEquals(TENANT_KEY, record.key());
-            assertEquals(event, SecurityEvent.parseFrom(record.value().toByteArray()));
+            var receivedRecord = received.getFirst();
+            assertEquals(TENANT_KEY, receivedRecord.key());
+            assertEquals(event, SecurityEvent.parseFrom(receivedRecord.value().toByteArray()));
         }
     }
 
