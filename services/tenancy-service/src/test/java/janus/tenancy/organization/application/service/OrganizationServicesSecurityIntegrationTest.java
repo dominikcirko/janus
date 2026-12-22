@@ -160,8 +160,9 @@ public class OrganizationServicesSecurityIntegrationTest {
     void testWhenCreatorDoesNotMatchPrincipal_thenDenyBeforeCheckingCreationGrant(UUID creatorId) {
         authenticate(ORGANIZATIONS_CREATE);
 
+        var input = OrganizationTestDataFactory.createValidInput();
         assertThrows(AccessDeniedException.class,
-                () -> organizationService.createOrganization(OrganizationTestDataFactory.createValidInput(), creatorId));
+                () -> organizationService.createOrganization(input, creatorId));
 
         assertNoOutboundCalls();
     }
@@ -170,8 +171,9 @@ public class OrganizationServicesSecurityIntegrationTest {
     void testWhenCreationGrantMissing_thenDenyDespiteScope() {
         authenticate(ORGANIZATIONS_CREATE);
 
+        var input = OrganizationTestDataFactory.createValidInput();
         assertThrows(AccessDeniedException.class, () -> organizationService.createOrganization(
-                OrganizationTestDataFactory.createValidInput(), TEST_USER_ID));
+                input, TEST_USER_ID));
 
         verify(creationPermissionRepositoryMock).existsByUserId(TEST_USER_ID);
         verifyNoInteractions(organizationRepositoryMock, membershipRepositoryMock,
@@ -182,7 +184,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     @EnumSource(OrganizationRole.class)
     void testWhenOrganizationAdministratorHasReadScope_thenReadOrganizationAndMembership(OrganizationRole role) {
         authenticate(ORGANIZATIONS_READ);
-        stubCaller(role, TEST_ORGANIZATION_ID);
+        stubCaller(role);
         var organization = OrganizationTestDataFactory.createActiveOrganization();
         var output = OrganizationTestDataFactory.createActiveOutput();
         var membership = OrganizationMembershipTestDataFactory.createMembership();
@@ -202,7 +204,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     @EnumSource(OrganizationRole.class)
     void testWhenOrganizationAdministratorHasWriteScope_thenAllowSettingsAndStatus(OrganizationRole role) {
         authenticate(ORGANIZATIONS_WRITE);
-        stubCaller(role, TEST_ORGANIZATION_ID);
+        stubCaller(role);
         var organization = OrganizationTestDataFactory.createActiveOrganization();
         var input = OrganizationTestDataFactory.createUpdatedInput();
         var output = OrganizationTestDataFactory.createSuspendedOutput();
@@ -221,12 +223,13 @@ public class OrganizationServicesSecurityIntegrationTest {
     @Test
     void testWhenCallerOwnsOneOrganization_thenDenyOtherOrganizationSettings() {
         authenticate(ORGANIZATIONS_WRITE);
-        stubCaller(OrganizationRole.OWNER, TEST_ORGANIZATION_ID);
+        stubCaller(OrganizationRole.OWNER);
         assertTrue(organizationAccess.isOwner(TEST_ORGANIZATION_ID,
                 SecurityContextHolder.getContext().getAuthentication()));
 
+        var input = OrganizationTestDataFactory.createUpdatedInput();
         assertThrows(AccessDeniedException.class, () -> organizationService.updateOrganization(
-                OTHER_ORGANIZATION_ID, OrganizationTestDataFactory.createUpdatedInput()));
+                OTHER_ORGANIZATION_ID, input));
 
         verifyNoInteractions(organizationRepositoryMock, organizationMapperMock);
     }
@@ -234,7 +237,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     @Test
     void testWhenAdministratorDeletesOrganization_thenDenyBeforeRepositoryMutation() {
         authenticate(ORGANIZATIONS_WRITE);
-        stubCaller(OrganizationRole.ADMIN, TEST_ORGANIZATION_ID);
+        stubCaller(OrganizationRole.ADMIN);
 
         assertThrows(AccessDeniedException.class, () -> organizationService.deleteOrganization(TEST_ORGANIZATION_ID));
 
@@ -244,9 +247,10 @@ public class OrganizationServicesSecurityIntegrationTest {
     @Test
     void testWhenOwnershipRevokedAfterPreauthorization_thenDenyDeleteAfterLock() {
         authenticate(ORGANIZATIONS_WRITE);
-        var owner = callerMembership(OrganizationRole.OWNER, TEST_ORGANIZATION_ID);
+        var owner = callerMembership(OrganizationRole.OWNER);
         when(membershipRepositoryMock.findByOrganizationIdAndUserId(TEST_ORGANIZATION_ID, TEST_USER_ID))
-                .thenReturn(Optional.of(owner), Optional.empty());
+                .thenReturn(Optional.of(owner))
+                .thenReturn(Optional.empty());
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(OrganizationTestDataFactory.createActiveOrganization()));
 
@@ -261,7 +265,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     void testWhenOrganizationAdministratorMutatesMembership_thenOwnerGuardPreventsWrites(
             String name, Consumer<OrganizationServicesSecurityIntegrationTest> operation) {
         authenticate(ORGANIZATIONS_WRITE);
-        stubCaller(OrganizationRole.ADMIN, TEST_ORGANIZATION_ID);
+        stubCaller(OrganizationRole.ADMIN);
         when(membershipRepositoryMock.findOrganizationIdById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(TEST_ORGANIZATION_ID));
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
@@ -278,7 +282,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     @Test
     void testWhenOwnerCreatesOrganizationMembership_thenAllowWriteAfterOwnerGuard() {
         authenticate(ORGANIZATIONS_WRITE);
-        stubCaller(OrganizationRole.OWNER, TEST_ORGANIZATION_ID);
+        stubCaller(OrganizationRole.OWNER);
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(OrganizationTestDataFactory.createActiveOrganization()));
         var input = OrganizationMembershipTestDataFactory.createInputWithUserId(OTHER_USER_ID);
@@ -312,14 +316,14 @@ public class OrganizationServicesSecurityIntegrationTest {
                 new PreAuthenticatedAuthenticationToken(TEST_USER_ID, null, authorities));
     }
 
-    private void stubCaller(OrganizationRole role, UUID organizationId) {
-        when(membershipRepositoryMock.findByOrganizationIdAndUserId(organizationId, TEST_USER_ID))
-                .thenReturn(Optional.of(callerMembership(role, organizationId)));
+    private void stubCaller(OrganizationRole role) {
+        when(membershipRepositoryMock.findByOrganizationIdAndUserId(OrganizationTestDataFactory.TEST_ORGANIZATION_ID, TEST_USER_ID))
+                .thenReturn(Optional.of(callerMembership(role)));
     }
 
-    private OrganizationMembership callerMembership(OrganizationRole role, UUID organizationId) {
+    private OrganizationMembership callerMembership(OrganizationRole role) {
         return OrganizationMembership.builder()
-                .organizationId(organizationId)
+                .organizationId(OrganizationTestDataFactory.TEST_ORGANIZATION_ID)
                 .userId(TEST_USER_ID)
                 .role(role)
                 .build();

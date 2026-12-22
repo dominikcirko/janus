@@ -182,8 +182,9 @@ public class TenantServicesSecurityIntegrationTest {
         stubTenantCaller(TenantRole.OWNER, TenantMembershipStatus.ACTIVE);
         assertTrue(tenantAccess.isOwner(TEST_TENANT_ID, SecurityContextHolder.getContext().getAuthentication()));
 
+        var input = TenantTestDataFactory.createValidInput();
         assertThrows(AccessDeniedException.class,
-                () -> tenantService.createTenant(TEST_ORGANIZATION_ID, TenantTestDataFactory.createValidInput()));
+                () -> tenantService.createTenant(TEST_ORGANIZATION_ID, input));
 
         verifyNoInteractions(tenantRepositoryMock, tenantMapperMock, organizationRepositoryMock);
         verify(membershipRepositoryMock, never()).save(any());
@@ -248,8 +249,9 @@ public class TenantServicesSecurityIntegrationTest {
         stubTenantCaller(TenantRole.OWNER, TenantMembershipStatus.ACTIVE);
         assertTrue(tenantAccess.isOwner(TEST_TENANT_ID, SecurityContextHolder.getContext().getAuthentication()));
 
+        var input = TenantTestDataFactory.createValidUpdateInput();
         assertThrows(AccessDeniedException.class, () -> tenantService.updateTenant(
-                OTHER_TENANT_ID, TenantTestDataFactory.createValidUpdateInput()));
+                OTHER_TENANT_ID, input));
         assertThrows(AccessDeniedException.class, () -> tenantService.deleteTenant(OTHER_TENANT_ID));
 
         verifyNoInteractions(tenantRepositoryMock, tenantMapperMock, issuerCacheInvalidatorMock);
