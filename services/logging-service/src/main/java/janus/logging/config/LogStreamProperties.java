@@ -11,6 +11,7 @@ public record LogStreamProperties(int bufferCapacity, Duration heartbeatInterval
     private static final int MIN_BUFFER_CAPACITY = 1;
     private static final Duration MIN_HEARTBEAT_INTERVAL = Duration.ofSeconds(1);
 
+    @SuppressWarnings("java:S2201")
     public LogStreamProperties {
         if (bufferCapacity < MIN_BUFFER_CAPACITY) {
             throw new InvalidConfigurationException("janus.logging.stream.buffer-capacity must be positive");
@@ -20,7 +21,7 @@ public record LogStreamProperties(int bufferCapacity, Duration heartbeatInterval
         }
         try {
             heartbeatInterval.toNanos();
-        } catch (ArithmeticException ex) {
+        } catch (ArithmeticException _) {
             throw new InvalidConfigurationException("janus.logging.stream.heartbeat-interval is too large");
         }
     }

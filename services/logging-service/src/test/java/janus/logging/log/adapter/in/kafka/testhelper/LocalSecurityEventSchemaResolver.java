@@ -27,7 +27,7 @@ public class LocalSecurityEventSchemaResolver extends DefaultSchemaResolver<Prot
     public void configure(Map<String, ?> configs, SchemaParser<ProtobufSchema, SecurityEvent> parser) {
         setClientFacade(mock(RegistryClientFacade.class));
         super.configure(configs, parser);
-        var record = new Record<SecurityEvent>() {
+        var eventRecord = new Record<SecurityEvent>() {
             @Override
             public Metadata metadata() {
                 return null;
@@ -44,12 +44,12 @@ public class LocalSecurityEventSchemaResolver extends DefaultSchemaResolver<Prot
                 .groupId(SecurityEventSchema.GROUP_ID)
                 .artifactId(SecurityEventSchema.ARTIFACT_ID)
                 .version(SCHEMA_VERSION)
-                .parsedSchema(parser.getSchemaFromData(record))
+                .parsedSchema(parser.getSchemaFromData(eventRecord))
                 .build();
     }
 
     @Override
-    public SchemaLookupResult<ProtobufSchema> resolveSchema(Record<SecurityEvent> record) {
+    public SchemaLookupResult<ProtobufSchema> resolveSchema(Record<SecurityEvent> eventRecord) {
         return schema;
     }
 

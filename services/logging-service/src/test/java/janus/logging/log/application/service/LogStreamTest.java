@@ -2,6 +2,7 @@ package janus.logging.log.application.service;
 
 import janus.logging.log.application.exception.LogStreamOverflowException;
 import janus.logging.log.application.port.usecase.model.LogEntry;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,17 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
-import static janus.logging.log.testdata.LogEntryTestDataFactory.OTHER_EVENT_ID;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.OTHER_TENANT_ID;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_EVENT_ID;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_TENANT_ID;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.THIRD_EVENT_ID;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.createLogEntry;
-import static janus.logging.log.testdata.LogEntryTestDataFactory.createSecurityEvent;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static janus.logging.log.testdata.LogEntryTestDataFactory.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class LogStreamTest {
 
@@ -115,11 +107,12 @@ public class LogStreamTest {
         var failure = new AtomicReference<Throwable>();
         var slowViewer = new BaseSubscriber<LogEntry>() {
             @Override
-            protected void hookOnSubscribe(Subscription subscription) {
+            protected void hookOnSubscribe(@NonNull Subscription subscription) {
+                // Request no entries so the test can fill this viewer's buffer.
             }
 
             @Override
-            protected void hookOnError(Throwable error) {
+            protected void hookOnError(@NonNull Throwable error) {
                 failure.set(error);
             }
         };
@@ -160,16 +153,17 @@ public class LogStreamTest {
         var failure = new AtomicReference<Throwable>();
         var viewer = new BaseSubscriber<LogEntry>() {
             @Override
-            protected void hookOnSubscribe(Subscription subscription) {
+            protected void hookOnSubscribe(@NonNull Subscription subscription) {
+                // Wait for the test to request an entry explicitly.
             }
 
             @Override
-            protected void hookOnNext(LogEntry entry) {
+            protected void hookOnNext(@NonNull LogEntry entry) {
                 received.add(entry);
             }
 
             @Override
-            protected void hookOnError(Throwable error) {
+            protected void hookOnError(@NonNull Throwable error) {
                 failure.set(error);
             }
         };

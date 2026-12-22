@@ -17,9 +17,9 @@ import java.time.Instant;
 import java.util.List;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
-public abstract class LogEntryWebMapper {
+public interface LogEntryWebMapper {
 
-    public LogEntryResponse toResponse(LogEntry entry) {
+    default LogEntryResponse toResponse(LogEntry entry) {
         try {
             return toResponse(SecurityEvent.parseFrom(entry.payload()));
         } catch (InvalidProtocolBufferException ex) {
@@ -27,7 +27,7 @@ public abstract class LogEntryWebMapper {
         }
     }
 
-    public abstract List<LogEntryResponse> toResponse(List<LogEntry> entries);
+    List<LogEntryResponse> toResponse(List<LogEntry> entries);
 
     @Mapping(target = "actorType", source = "actor.type")
     @Mapping(target = "actorId", source = "actor.id")
@@ -36,16 +36,16 @@ public abstract class LogEntryWebMapper {
     @Mapping(target = "ipAddress", source = "requestContext.ipAddress")
     @Mapping(target = "userAgent", source = "requestContext.userAgent")
     @Mapping(target = "details", source = "event")
-    protected abstract LogEntryResponse toResponse(SecurityEvent event);
+    LogEntryResponse toResponse(SecurityEvent event);
 
-    protected LogEventDetails toDetails(SecurityEvent event) {
+    default LogEventDetails toDetails(SecurityEvent event) {
         return switch (event.getDetailsCase()) {
             case LOGIN_FAILED -> new LoginFailedDetails(event.getLoginFailed().getReason().name());
             case DETAILS_NOT_SET -> null;
         };
     }
 
-    protected Instant toInstant(Timestamp timestamp) {
+    default Instant toInstant(Timestamp timestamp) {
         return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
     }
 }
