@@ -8,7 +8,7 @@ import janus.common.security.token.UserAuthorityResolver;
 import janus.common.security.token.VerifiedAccessToken;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import janus.common.tenancy.TenantRole;
-import janus.logging.config.LogStreamProperties;
+import janus.logging.properties.LogStreamProperties;
 import janus.logging.log.adapter.in.web.mapper.LogEntryWebMapperImpl;
 import janus.logging.log.adapter.in.web.testhelper.LogEntryApiSecurityTestConfig;
 import janus.logging.log.application.exception.LogStreamOverflowException;

@@ -4,7 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import janus.common.config.web.ApiVersioningConfig;
 import janus.common.config.web.ExceptionHandlingConfig;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
-import janus.logging.config.LogStreamProperties;
+import janus.logging.properties.LogStreamProperties;
 import janus.logging.log.adapter.in.web.mapper.LogEntryWebMapperImpl;
 import janus.logging.log.application.exception.LogStreamOverflowException;
 import janus.logging.log.application.port.usecase.LogEntryUseCase;

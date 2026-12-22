@@ -1,7 +1,7 @@
 package janus.logging.log.adapter.in.web;
 
 import janus.common.exceptionhandler.dto.ErrorDetails;
-import janus.logging.config.LogStreamProperties;
+import janus.logging.properties.LogStreamProperties;
 import janus.logging.log.adapter.in.web.dto.LogEntryResponse;
 import janus.logging.log.adapter.in.web.mapper.LogEntryWebMapper;
 import janus.logging.log.application.port.usecase.LogEntryUseCase;

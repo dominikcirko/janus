@@ -1,4 +1,4 @@
-package janus.logging.config;
+package janus.logging.properties;
 
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.boot.context.properties.ConfigurationProperties;
