@@ -26,6 +26,9 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
 
     private static final String USER = "User";
     private static final String PASSWORD_CREDENTIAL = "Password credential";
+    public static final String PASSWORD_FIELD_LABEL = "Password";
+    public static final String NEW_PASSWORD_FIELD_LABEL = "New password";
+    public static final String CURRENT_PASSWORD_FIELD_LABEL = "Current password";
 
     private final PasswordCredentialRepository repository;
     private final UserRepository userRepository;
@@ -39,7 +42,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
             throw new InvalidRequestException("User id must not be null");
         }
 
-        validatePassword(rawPassword, "Password");
+        validatePassword(rawPassword, PASSWORD_FIELD_LABEL);
         validateUserExists(userId);
 
         if (repository.existsByUserId(userId)) {
@@ -65,7 +68,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
             throw new InvalidRequestException("User id must not be null");
         }
 
-        validatePassword(rawPassword, "Password");
+        validatePassword(rawPassword, PASSWORD_FIELD_LABEL);
 
         if (userRepository.findById(userId).isEmpty()) {
             return false;
@@ -80,7 +83,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
         if (email == null || email.isBlank()) {
             throw new InvalidRequestException("User email must not be null or blank");
         }
-        validatePassword(rawPassword, "Password");
+        validatePassword(rawPassword, PASSWORD_FIELD_LABEL);
 
         return userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
                 .filter(User::isActive)
@@ -97,15 +100,15 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
             throw new InvalidRequestException("User id must not be null");
         }
 
-        validatePassword(currentPassword, "Current password");
-        validatePassword(newPassword, "New password");
+        validatePassword(currentPassword, CURRENT_PASSWORD_FIELD_LABEL);
+        validatePassword(newPassword, NEW_PASSWORD_FIELD_LABEL);
         validateUserExists(userId);
 
         var credential = repository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(PASSWORD_CREDENTIAL, "userId", userId));
 
         if (!passwordEncoder.matches(currentPassword, credential.getPasswordHash())) {
-            throw new ForbiddenException("Current password is invalid");
+            throw new ForbiddenException(CURRENT_PASSWORD_FIELD_LABEL + " is invalid");
         }
 
         updatePasswordCredential(userId, newPassword);
@@ -119,7 +122,7 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
             throw new InvalidRequestException("User id must not be null");
         }
 
-        validatePassword(newPassword, "New password");
+        validatePassword(newPassword, NEW_PASSWORD_FIELD_LABEL);
         validateUserExists(userId);
         updatePasswordCredential(userId, newPassword);
     }
@@ -159,9 +162,9 @@ public class PasswordCredentialService implements PasswordCredentialUseCase {
         }
     }
 
-    private void validatePassword(String password, String fieldName) {
+    private void validatePassword(String password, String labelName) {
         if (password == null || password.isBlank()) {
-            throw new InvalidRequestException(fieldName + " must not be null or blank");
+            throw new InvalidRequestException(labelName + " must not be null or blank");
         }
     }
 }
