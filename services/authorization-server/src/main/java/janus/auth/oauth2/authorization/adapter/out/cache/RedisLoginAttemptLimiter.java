@@ -48,7 +48,7 @@ public class RedisLoginAttemptLimiter implements LoginAttemptLimiter {
                     List.of(key),
                     Long.toString(properties.attemptWindow().toMillis()),
                     Integer.toString(properties.maxAttempts()));
-        } catch (DataAccessException ex) {
+        } catch (DataAccessException _) {
             throw new InvalidServiceResponseException("Login attempt limiter is unavailable");
         }
         if (retryAfterMillis == null || retryAfterMillis < 0) {
@@ -64,7 +64,7 @@ public class RedisLoginAttemptLimiter implements LoginAttemptLimiter {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(normalizedEmail.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException _) {
             throw new InvalidConfigurationException("SHA-256 is required for login throttling");
         }
     }

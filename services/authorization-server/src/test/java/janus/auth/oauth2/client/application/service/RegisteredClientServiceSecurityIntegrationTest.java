@@ -89,8 +89,9 @@ public class RegisteredClientServiceSecurityIntegrationTest {
     void testWhenAdministratorLacksClientsWriteScope_thenDenyBeforeValidationAndOutboundCalls(TenantRole role) {
         authenticate(role);
 
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         var exception = assertThrows(InsufficientScopeException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         assertEquals(CLIENTS_WRITE, exception.getRequiredScope());
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
@@ -101,8 +102,9 @@ public class RegisteredClientServiceSecurityIntegrationTest {
     void testWhenAdministratorHasOnlyUnrelatedScope_thenDenyBeforeValidationAndOutboundCalls(TenantRole role) {
         authenticate(role, USERS_WRITE);
 
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         var exception = assertThrows(InsufficientScopeException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         assertEquals(CLIENTS_WRITE, exception.getRequiredScope());
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
@@ -113,16 +115,18 @@ public class RegisteredClientServiceSecurityIntegrationTest {
     void testWhenClientsWriteScopeHasNoAdministratorRole_thenDenyBeforeValidationAndOutboundCalls(TenantRole role) {
         authenticate(role, CLIENTS_WRITE);
 
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         assertThrows(AccessDeniedException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
     }
 
     @Test
     void testWhenAuthenticationMissing_thenDenyBeforeValidationAndOutboundCalls() {
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         var exception = assertThrows(RuntimeException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         assertInstanceOf(AuthenticationCredentialsNotFoundException.class,
                 NestedExceptionUtils.getMostSpecificCause(exception));
@@ -135,8 +139,9 @@ public class RegisteredClientServiceSecurityIntegrationTest {
                 List.of(new SimpleGrantedAuthority(ANONYMOUS_AUTHORITY)));
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         assertThrows(AccessDeniedException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
     }
@@ -147,8 +152,9 @@ public class RegisteredClientServiceSecurityIntegrationTest {
         var authentication = authenticate(role, CLIENTS_WRITE);
         authentication.setAuthenticated(false);
 
+        var input = createAuthorizationCodeInputWithoutRedirectUri();
         assertThrows(AccessDeniedException.class,
-                () -> service.registerClient(createAuthorizationCodeInputWithoutRedirectUri()));
+                () -> service.registerClient(input));
 
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
     }

@@ -55,7 +55,7 @@ public class AuthorizationService implements AuthorizationUseCase {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-3.3">RFC 6749, Section 3.3</a>
      */
     private static final Pattern OAUTH_SCOPE_PATTERN = Pattern.compile(
-            "[\\x21\\x23-\\x5B\\x5D-\\x7E]+(?: [\\x21\\x23-\\x5B\\x5D-\\x7E]+)*"
+            "[\\x21\\x23-\\x5B\\x5D-\\x7E]+(?: [\\x21\\x23-\\x5B\\x5D-\\x7E]+)*+"
     );
 
     /**
@@ -124,7 +124,7 @@ public class AuthorizationService implements AuthorizationUseCase {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             codeHash = HexFormat.of().formatHex(digest.digest(code.getBytes(StandardCharsets.US_ASCII)));
-        } catch (NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException _) {
             throw new InvalidConfigurationException("SHA-256 is required to store authorization codes");
         }
 
@@ -144,7 +144,7 @@ public class AuthorizationService implements AuthorizationUseCase {
                 authorizationCodeRepository.save(grant);
                 return authorizationMapper.toOutput(pendingAuthorization, code);
             });
-        } catch (DataAccessException | TransactionException ex) {
+        } catch (DataAccessException | TransactionException _) {
             throw new AuthorizationException(AuthorizationError.SERVER_ERROR, "Could not issue an authorization code",
                     pendingAuthorization.redirectUri(), pendingAuthorization.state());
         }

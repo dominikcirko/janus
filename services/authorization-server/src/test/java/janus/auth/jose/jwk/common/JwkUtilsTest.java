@@ -37,9 +37,10 @@ public class JwkUtilsTest {
 
     @Test
     void testWhenNegativeValue_thenThrow(){
+        var negativeValue = BigInteger.valueOf(-1L);
         assertThrows(
                 JwkEncodingException.class,
-                () -> JwkUtils.encodeBase64UrlUInt(BigInteger.valueOf(-1L))
+                () -> JwkUtils.encodeBase64UrlUInt(negativeValue)
         );
     }
 
@@ -152,9 +153,10 @@ public class JwkUtilsTest {
     @Test
     void testWhenEcCoordinateNegative_thenThrow() {
         var expectedMessage = "EC coordinate cannot be negative";
+        var negativeCoordinate = BigInteger.valueOf(-1L);
         var exception = assertThrows(
                 JwkEncodingException.class,
-                () -> JwkUtils.encodeEcCoordinate(BigInteger.valueOf(-1L), 256)
+                () -> JwkUtils.encodeEcCoordinate(negativeCoordinate, 256)
         );
 
         assertEquals(expectedMessage, exception.getMessage());

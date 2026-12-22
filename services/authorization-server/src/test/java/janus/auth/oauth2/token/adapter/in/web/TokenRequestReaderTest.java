@@ -176,7 +176,8 @@ public class TokenRequestReaderTest {
     @ParameterizedTest
     @MethodSource("invalidBasicHeaders")
     void testWhenBasicCredentialsMalformed_thenReturnInvalidClient(String authorization) {
-        var failure = assertThrows(TokenException.class, () -> reader.read(null, List.of(authorization)));
+        var headers = List.of(authorization);
+        var failure = assertThrows(TokenException.class, () -> reader.read(null, headers));
 
         assertEquals(TokenError.INVALID_CLIENT.value(), failure.getErrorCode());
     }
@@ -184,8 +185,9 @@ public class TokenRequestReaderTest {
     @Test
     void testWhenAuthorizationHeaderRepeated_thenRejectRequest() {
         var authorization = basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET);
+        var headers = List.of(authorization, authorization);
 
-        var failure = assertThrows(TokenException.class, () -> reader.read(null, List.of(authorization, authorization)));
+        var failure = assertThrows(TokenException.class, () -> reader.read(null, headers));
 
         assertEquals(TokenError.INVALID_REQUEST.value(), failure.getErrorCode());
     }
@@ -206,9 +208,10 @@ public class TokenRequestReaderTest {
     void testWhenBodyClientIdConflictsWithBasic_thenRejectRequest() {
         var parameters = new LinkedMultiValueMap<String, String>();
         parameters.add(CLIENT_ID, "another-client");
+        var headers = List.of(basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET));
 
         var failure = assertThrows(TokenException.class,
-                () -> reader.read(parameters, List.of(basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET))));
+                () -> reader.read(parameters, headers));
 
         assertEquals(TokenError.INVALID_REQUEST.value(), failure.getErrorCode());
     }
@@ -218,8 +221,9 @@ public class TokenRequestReaderTest {
         var parameters = new LinkedMultiValueMap<String, String>();
         parameters.add(CLIENT_SECRET, TEST_CLIENT_SECRET);
 
+        var headers = List.of(basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET));
         var failure = assertThrows(TokenException.class,
-                () -> reader.read(parameters, List.of(basicAuthorization(TEST_CLIENT_ID, TEST_CLIENT_SECRET))));
+                () -> reader.read(parameters, headers));
 
         assertEquals(TokenError.INVALID_REQUEST.value(), failure.getErrorCode());
     }

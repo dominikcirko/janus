@@ -34,9 +34,9 @@ public final class UserAuthorityClient {
             }
             return Optional.of(new UserAuthority(
                     Optional.ofNullable(body.tenantRole()), body.organizationAdministrator(), body.organizationCreator()));
-        } catch (HttpClientErrorException.NotFound ex) {
+        } catch (HttpClientErrorException.NotFound _) {
             return Optional.empty();
-        } catch (RestClientException ex) {
+        } catch (RestClientException _) {
             throw new InvalidServiceResponseException("Tenancy service could not resolve user authority");
         }
     }

@@ -19,6 +19,7 @@ public class TokenClientAuthenticator {
     private final RegisteredClientRepository clientRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @SuppressWarnings("java:S1301") // todo: remove when we cover 3+ cases
     RegisteredClient authenticate(String clientId, String clientSecret, ClientAuthenticationMethod method) {
         RegisteredClient client = clientRepository.findByClientId(clientId)
                 .orElseThrow(() -> new TokenException(TokenError.INVALID_CLIENT, "Invalid client credentials"));

@@ -127,7 +127,8 @@ public class UserRegistrationServiceTest {
     @ParameterizedTest
     @MethodSource("blankValues")
     void testWhenClientIdMissingOrBlank_thenRejectBeforeOutboundCalls(String clientId) {
-        assertThrows(InvalidRequestException.class, () -> service.register(clientId, createValidInput()));
+        var input = createValidInput();
+        assertThrows(InvalidRequestException.class, () -> service.register(clientId, input));
 
         verifyNoInteractions(tenantLookupMock, clientRepositoryMock, userRegistrarMock);
     }
@@ -140,8 +141,9 @@ public class UserRegistrationServiceTest {
     void testWhenClientUnknown_thenRejectBeforeTenantScopedLookup() {
         when(tenantLookupMock.findTenantIdByClientId(TEST_CLIENT_ID)).thenReturn(Optional.empty());
 
+        var input = createValidInput();
         var failure = assertThrows(InvalidRequestException.class,
-                () -> service.register(TEST_CLIENT_ID, createValidInput()));
+                () -> service.register(TEST_CLIENT_ID, input));
 
         assertEquals(INVALID_CLIENT_MESSAGE, failure.getMessage());
         verifyNoInteractions(clientRepositoryMock, userRegistrarMock);
@@ -152,8 +154,9 @@ public class UserRegistrationServiceTest {
         when(tenantLookupMock.findTenantIdByClientId(TEST_CLIENT_ID)).thenReturn(Optional.of(TEST_TENANT_ID));
         when(clientRepositoryMock.findByClientId(TEST_CLIENT_ID)).thenReturn(Optional.empty());
 
+        var input = createValidInput();
         var failure = assertThrows(InvalidRequestException.class,
-                () -> service.register(TEST_CLIENT_ID, createValidInput()));
+                () -> service.register(TEST_CLIENT_ID, input));
 
         assertEquals(INVALID_CLIENT_MESSAGE, failure.getMessage());
         verifyNoInteractions(userRegistrarMock);
@@ -165,8 +168,9 @@ public class UserRegistrationServiceTest {
         when(clientRepositoryMock.findByClientId(TEST_CLIENT_ID)).thenReturn(Optional.of(
                 RegisteredClient.builder().clientId(TEST_CLIENT_ID).status(ClientStatus.DISABLED).build()));
 
+        var input = createValidInput();
         var failure = assertThrows(ForbiddenException.class,
-                () -> service.register(TEST_CLIENT_ID, createValidInput()));
+                () -> service.register(TEST_CLIENT_ID, input));
 
         assertEquals("Client is not active", failure.getMessage());
         verifyNoInteractions(userRegistrarMock);
@@ -177,8 +181,9 @@ public class UserRegistrationServiceTest {
         var unavailable = new InvalidServiceResponseException(UNAVAILABLE_MESSAGE);
         when(tenantLookupMock.findTenantIdByClientId(TEST_CLIENT_ID)).thenThrow(unavailable);
 
+        var input = createValidInput();
         assertSame(unavailable, assertThrows(InvalidServiceResponseException.class,
-                () -> service.register(TEST_CLIENT_ID, createValidInput())));
+                () -> service.register(TEST_CLIENT_ID, input)));
 
         verifyNoInteractions(clientRepositoryMock, userRegistrarMock);
     }
@@ -189,8 +194,9 @@ public class UserRegistrationServiceTest {
         when(tenantLookupMock.findTenantIdByClientId(TEST_CLIENT_ID)).thenReturn(Optional.of(TEST_TENANT_ID));
         when(clientRepositoryMock.findByClientId(TEST_CLIENT_ID)).thenThrow(unavailable);
 
+        var input = createValidInput();
         assertSame(unavailable, assertThrows(InvalidServiceResponseException.class,
-                () -> service.register(TEST_CLIENT_ID, createValidInput())));
+                () -> service.register(TEST_CLIENT_ID, input)));
 
         verifyNoInteractions(userRegistrarMock);
     }

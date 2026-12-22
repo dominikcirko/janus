@@ -92,13 +92,13 @@ public class Pkcs12SigningKeyStore {
 
         try {
             initializeForProvisioning();
-            var keyStore = getOrLoadKeyStore();
-            if (keyStore.containsAlias(alias)) {
+            var loadedKeyStore = getOrLoadKeyStore();
+            if (loadedKeyStore.containsAlias(alias)) {
                 throw new SigningKeyStoreException("Key already exists: " + alias);
             }
 
             char[] charKeyStorePassword = keyStorePassword.toCharArray();
-            keyStore.setKeyEntry(
+            loadedKeyStore.setKeyEntry(
                     alias,
                     privateKey,
                     charKeyStorePassword,
@@ -106,7 +106,7 @@ public class Pkcs12SigningKeyStore {
             );
             storeKeyStore(
                     pathToKeyStoreFile,
-                    keyStore,
+                    loadedKeyStore,
                     charKeyStorePassword
             );
         } catch (GeneralSecurityException e) {

@@ -113,7 +113,7 @@ public class TokenRequestReader {
             String clientId = URLDecoder.decode(credentials.substring(0, separator), StandardCharsets.UTF_8);
             String clientSecret = URLDecoder.decode(credentials.substring(separator + 1), StandardCharsets.UTF_8);
             return new ClientCredentials(clientId, clientSecret, ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             throw new TokenException(TokenError.INVALID_CLIENT, "Invalid HTTP Basic credentials");
         }
     }

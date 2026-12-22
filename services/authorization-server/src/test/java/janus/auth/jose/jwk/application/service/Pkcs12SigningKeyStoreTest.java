@@ -113,12 +113,13 @@ public class Pkcs12SigningKeyStoreTest {
                 certificate
         );
         var expectedMessage = "Key already exists: " + TEST_ALIAS;
+        var privateKey = keyPair.getPrivate();
 
         var exception = assertThrows(
                 SigningKeyStoreException.class,
                 () -> signingKeyStore.storePrivateKey(
                         TEST_ALIAS,
-                        keyPair.getPrivate(),
+                        privateKey,
                         certificate
                 )
         );
@@ -179,12 +180,13 @@ public class Pkcs12SigningKeyStoreTest {
                 tempDirectory.toString()
         );
         var expectedMessage = MISSING_KEYSTORE_MESSAGE_PREFIX + tempDirectory + PROVISIONING_INSTRUCTION;
+        var privateKey = keyPair.getPrivate();
 
         var exception = assertThrows(
                 SigningKeyStoreException.class,
                 () -> keyStoreWithDirectoryPath.storePrivateKey(
                         TEST_ALIAS,
-                        keyPair.getPrivate(),
+                        privateKey,
                         certificate
                 )
         );

@@ -36,9 +36,9 @@ public final class IdentityServiceCredentialVerifier implements UserCredentialVe
                 throw new InvalidServiceResponseException("Identity service did not return a verified user ID");
             }
             return Optional.of(body.userId());
-        } catch (HttpClientErrorException.Forbidden ex) {
+        } catch (HttpClientErrorException.Forbidden _) {
             return Optional.empty();
-        } catch (RestClientException ex) {
+        } catch (RestClientException _) {
             throw new InvalidServiceResponseException("Identity service could not verify credentials");
         }
     }

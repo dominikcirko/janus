@@ -25,6 +25,7 @@ public final class IdentityServiceHttpTestClientFactory {
     private IdentityServiceHttpTestClientFactory() {
     }
 
+    @SuppressWarnings("java:S1612")
     public static RestClient createConfiguredIdentityServiceClient() {
         try (var context = new AnnotationConfigApplicationContext()) {
             TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context,

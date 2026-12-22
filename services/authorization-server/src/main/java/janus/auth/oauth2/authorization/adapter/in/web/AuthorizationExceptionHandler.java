@@ -29,7 +29,7 @@ import java.util.LinkedHashMap;
 public class AuthorizationExceptionHandler {
 
     @ExceptionHandler(AuthorizationException.class)
-    ResponseEntity<?> handleAuthorizationException(
+    ResponseEntity<ApiResponse<Void>> handleAuthorizationException(
             AuthorizationException ex,
             HttpServletRequest request
     ) {

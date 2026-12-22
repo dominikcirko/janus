@@ -70,6 +70,7 @@ public class JwsSigner {
     /**
      * Ensures the private key type and EC curve match the requested JWS algorithm.
      */
+    @SuppressWarnings("java:S6916")
     private void validatePrivateKeyForAlgorithm(PrivateKey privateKey, Algorithm alg) {
         switch (alg) {
             case RS256 -> {

@@ -20,6 +20,9 @@ import java.util.UUID;
 @Repository
 public class JdbcTokenCleanupRepository implements TokenCleanupRepository {
 
+    private static final String CUTOFF_PARAMETER = "cutoff";
+    private static final String BATCH_SIZE_PARAMETER = "batchSize";
+
     private static final String DELETE_EXPIRED_CODES = """
             WITH expired_codes AS (
                 SELECT id
@@ -79,13 +82,13 @@ public class JdbcTokenCleanupRepository implements TokenCleanupRepository {
         var cutoffTime = Timestamp.from(cutoff);
         transaction.executeWithoutResult(_ -> {
             jdbc.sql(DELETE_EXPIRED_CODES)
-                    .param("cutoff", cutoffTime)
-                    .param("batchSize", batchSize)
+                    .param(CUTOFF_PARAMETER, cutoffTime)
+                    .param(BATCH_SIZE_PARAMETER, batchSize)
                     .update();
 
             var familyIds = jdbc.sql(LOCK_EXPIRED_FAMILIES)
-                    .param("cutoff", cutoffTime)
-                    .param("batchSize", batchSize)
+                    .param(CUTOFF_PARAMETER, cutoffTime)
+                    .param(BATCH_SIZE_PARAMETER, batchSize)
                     .query(UUID.class)
                     .list();
             if (familyIds.isEmpty()) {
@@ -94,11 +97,11 @@ public class JdbcTokenCleanupRepository implements TokenCleanupRepository {
 
             jdbc.sql(DELETE_FAMILY_TOKENS)
                     .param("familyIds", familyIds)
-                    .param("batchSize", batchSize)
+                    .param(BATCH_SIZE_PARAMETER, batchSize)
                     .update();
             jdbc.sql(DELETE_EMPTY_FAMILIES)
                     .param("familyIds", familyIds)
-                    .param("cutoff", cutoffTime)
+                    .param(CUTOFF_PARAMETER, cutoffTime)
                     .update();
         });
     }

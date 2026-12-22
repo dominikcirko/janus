@@ -167,8 +167,9 @@ public class TokenRevocationServiceTest {
         var failure = new IllegalStateException("Refresh token storage unavailable");
         doThrow(failure).when(refreshTokenServiceMock).revoke(TEST_REFRESH_TOKEN, client);
 
+        var input = createRevocationInputWithToken(TEST_REFRESH_TOKEN);
         assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> service.revoke(createRevocationInputWithToken(TEST_REFRESH_TOKEN))));
+                () -> service.revoke(input)));
 
         verify(transactionManagerMock).rollback(transactionStatusMock);
         verify(transactionManagerMock, never()).commit(any());

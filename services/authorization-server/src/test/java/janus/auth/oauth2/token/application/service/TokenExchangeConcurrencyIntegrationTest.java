@@ -168,8 +168,9 @@ public class TokenExchangeConcurrencyIntegrationTest extends OAuthPersistenceTes
         assertNull(replacement.consumedAt());
         assertEquals(Long.valueOf(ORIGINAL_AND_REPLACEMENT), jdbc.sql(TOKEN_COUNT_QUERY).query(Long.class).single());
 
+        var input = createRefreshInputWithToken(issued.refreshToken());
         var rejection = assertThrows(TokenException.class,
-                () -> exchange.exchange(createRefreshInputWithToken(issued.refreshToken())));
+                () -> exchange.exchange(input));
 
         assertEquals(TokenError.INVALID_GRANT.value(), rejection.getErrorCode());
         verify(tokenServiceMock, times(ONE_ISSUANCE)).issueAccessJwt(any(), eq(TEST_CLIENT_ID), anySet());

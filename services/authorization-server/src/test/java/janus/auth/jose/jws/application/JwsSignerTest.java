@@ -329,10 +329,13 @@ public class JwsSignerTest {
         when(ecJwkMock.kid()).thenReturn(TEST_KID);
         when(ecJwkMock.alg()).thenReturn(Algorithm.ES256);
         when(headerMock.alg()).thenReturn(Algorithm.ES256);
-        when(ecPrivateKey.getParams()).thenReturn(mock(ECParameterSpec.class));
-        when(ecPrivateKey.getParams().getCurve()).thenReturn(mock(EllipticCurve.class));
-        when(ecPrivateKey.getParams().getCurve().getField()).thenReturn(mock(ECField.class));
-        when(ecPrivateKey.getParams().getCurve().getField().getFieldSize()).thenReturn(INVALID_CURVE_SIZE);
+        var parameters = mock(ECParameterSpec.class);
+        var curve = mock(EllipticCurve.class);
+        var field = mock(ECField.class);
+        when(ecPrivateKey.getParams()).thenReturn(parameters);
+        when(parameters.getCurve()).thenReturn(curve);
+        when(curve.getField()).thenReturn(field);
+        when(field.getFieldSize()).thenReturn(INVALID_CURVE_SIZE);
 
         var expectedMessage = "ES256 requires EC field size 256";
 

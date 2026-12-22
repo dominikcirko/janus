@@ -120,8 +120,9 @@ public class UserScopeValidatorTest {
     void testWhenTenantNoLongerExists_thenRejectApiScopeValidation() {
         when(authorityLookupMock.find(TEST_TENANT_ID, TEST_USER_ID)).thenReturn(Optional.empty());
 
+        var scopes = Set.of(JanusApiScope.USERS_READ.value());
         var failure = assertThrows(InvalidRequestException.class, () -> validator.exceedsAllowedScopes(
-                TEST_TENANT_ID, TEST_USER_ID, Set.of(JanusApiScope.USERS_READ.value())));
+                TEST_TENANT_ID, TEST_USER_ID, scopes));
 
         assertEquals(MISSING_TENANT_MESSAGE, failure.getMessage());
     }
@@ -131,8 +132,9 @@ public class UserScopeValidatorTest {
         var failure = new InvalidServiceResponseException("Tenancy service is unavailable");
         when(authorityLookupMock.find(TEST_TENANT_ID, TEST_USER_ID)).thenThrow(failure);
 
+        var scopes = Set.of(JanusApiScope.USERS_READ.value());
         var result = assertThrows(InvalidServiceResponseException.class, () -> validator.exceedsAllowedScopes(
-                TEST_TENANT_ID, TEST_USER_ID, Set.of(JanusApiScope.USERS_READ.value())));
+                TEST_TENANT_ID, TEST_USER_ID, scopes));
 
         assertSame(failure, result);
     }

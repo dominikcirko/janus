@@ -48,7 +48,7 @@ public class IdentityServiceClientConfig {
         URI baseUri;
         try {
             baseUri = URI.create(identityServiceUrl.strip());
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             throw new InvalidConfigurationException("Identity service URL must be a valid HTTP or HTTPS URL");
         }
         if (baseUri.getHost() == null || baseUri.getUserInfo() != null

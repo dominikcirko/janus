@@ -127,8 +127,9 @@ public class IdentityServiceUserRegistrarIntegrationTest {
         expectProfileRegistration(TEST_TENANT_ID)
                 .andRespond(withStatus(HttpStatus.CONFLICT).body(UPSTREAM_DETAILS).contentType(MediaType.TEXT_PLAIN));
 
+        var input = createProfileRegistrationInput();
         var exception = assertThrows(ResourceAlreadyExistsException.class,
-                () -> userRegistrar.register(TEST_TENANT_ID, createProfileRegistrationInput()));
+                () -> userRegistrar.register(TEST_TENANT_ID, input));
 
         assertEquals(CONFLICT_MESSAGE, exception.getMessage());
         assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
@@ -142,8 +143,9 @@ public class IdentityServiceUserRegistrarIntegrationTest {
                 .andRespond(withStatus(HttpStatus.BAD_REQUEST).body(UPSTREAM_DETAILS)
                         .contentType(MediaType.TEXT_PLAIN));
 
+        var input = createProfileRegistrationInput();
         var exception = assertThrows(InvalidRequestException.class,
-                () -> userRegistrar.register(TEST_TENANT_ID, createProfileRegistrationInput()));
+                () -> userRegistrar.register(TEST_TENANT_ID, input));
 
         assertEquals(INVALID_DETAILS_MESSAGE, exception.getMessage());
         assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
@@ -232,8 +234,9 @@ public class IdentityServiceUserRegistrarIntegrationTest {
     }
 
     private void assertInvalidResponse(String expectedMessage) {
+        var input = createProfileRegistrationInput();
         var exception = assertThrows(InvalidServiceResponseException.class,
-                () -> userRegistrar.register(TEST_TENANT_ID, createProfileRegistrationInput()));
+                () -> userRegistrar.register(TEST_TENANT_ID, input));
 
         assertEquals(expectedMessage, exception.getMessage());
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getHttpStatus());

@@ -46,7 +46,7 @@ public class TokenRevocationService implements TokenRevocationUseCase {
         UUID tenantId;
         try {
             tenantId = clientTenantResolver.resolveClientTenant(input.clientId());
-        } catch (InvalidRequestException ex) {
+        } catch (InvalidRequestException _) {
             throw new TokenException(TokenError.INVALID_CLIENT, "Invalid client credentials");
         }
 

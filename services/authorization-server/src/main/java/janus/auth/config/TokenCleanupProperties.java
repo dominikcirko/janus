@@ -10,6 +10,7 @@ public record TokenCleanupProperties(Duration interval, int batchSize) {
 
     private static final Duration MIN_CLEANUP_INTERVAL = Duration.ofMillis(1);
 
+    @SuppressWarnings("java:S2201")
     public TokenCleanupProperties {
         boolean intervalTooShort = interval != null && interval.compareTo(MIN_CLEANUP_INTERVAL) < 0;
         if (interval == null || intervalTooShort) {
@@ -17,7 +18,7 @@ public record TokenCleanupProperties(Duration interval, int batchSize) {
         }
         try {
             interval.toMillis();
-        } catch (ArithmeticException ex) {
+        } catch (ArithmeticException _) {
             throw new InvalidConfigurationException("janus.oauth2.cleanup.interval is too large");
         }
         if (batchSize <= 0) {

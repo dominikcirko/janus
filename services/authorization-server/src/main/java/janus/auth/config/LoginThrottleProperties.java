@@ -10,6 +10,7 @@ public record LoginThrottleProperties(int maxAttempts, Duration attemptWindow) {
 
     private static final Duration MIN_ATTEMPT_WINDOW = Duration.ofSeconds(1);
 
+    @SuppressWarnings("java:S2201")
     public LoginThrottleProperties {
         if (maxAttempts <= 0) {
             throw new InvalidConfigurationException("janus.oauth2.login.max-attempts must be positive");
@@ -20,7 +21,7 @@ public record LoginThrottleProperties(int maxAttempts, Duration attemptWindow) {
         }
         try {
             attemptWindow.toMillis();
-        } catch (ArithmeticException ex) {
+        } catch (ArithmeticException _) {
             throw new InvalidConfigurationException("janus.oauth2.login.attempt-window is too large");
         }
     }

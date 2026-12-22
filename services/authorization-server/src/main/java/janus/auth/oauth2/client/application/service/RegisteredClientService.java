@@ -47,7 +47,7 @@ public class RegisteredClientService implements RegisteredClientUseCase {
      * @see <a href="https://datatracker.ietf.org/doc/html/rfc6749#section-3.3">RFC 6749, Section 3.3</a>
      */
     private static final Pattern OAUTH_SCOPE_PATTERN = Pattern.compile(
-            "[\\x21\\x23-\\x5B\\x5D-\\x7E]+(?: [\\x21\\x23-\\x5B\\x5D-\\x7E]+)*"
+            "[\\x21\\x23-\\x5B\\x5D-\\x7E]+(?: [\\x21\\x23-\\x5B\\x5D-\\x7E]+)*+"
     );
 
     /**
@@ -205,7 +205,7 @@ public class RegisteredClientService implements RegisteredClientUseCase {
     private URI parseUri(String value, RegisteredClientError error, String message) {
         try {
             return new URI(value);
-        } catch (URISyntaxException | NullPointerException e) {
+        } catch (URISyntaxException | NullPointerException _) {
             throw new RegisteredClientException(error, message);
         }
     }

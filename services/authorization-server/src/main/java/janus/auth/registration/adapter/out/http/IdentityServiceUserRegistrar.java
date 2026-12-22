@@ -40,11 +40,11 @@ public final class IdentityServiceUserRegistrar implements UserRegistrar {
                 throw new InvalidServiceResponseException("Identity service did not return a registered user ID");
             }
             return body.userId();
-        } catch (HttpClientErrorException.Conflict ex) {
+        } catch (HttpClientErrorException.Conflict _) {
             throw new ResourceAlreadyExistsException("User", "email", input.email());
-        } catch (HttpClientErrorException.BadRequest ex) {
+        } catch (HttpClientErrorException.BadRequest _) {
             throw new InvalidRequestException("Invalid user registration details");
-        } catch (RestClientException ex) {
+        } catch (RestClientException _) {
             throw new InvalidServiceResponseException("Identity service could not register the user");
         }
     }

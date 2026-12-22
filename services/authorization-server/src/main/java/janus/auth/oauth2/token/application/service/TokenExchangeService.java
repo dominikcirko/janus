@@ -67,7 +67,7 @@ public class TokenExchangeService implements TokenExchangeUseCase {
         UUID tenantId;
         try {
             tenantId = clientTenantResolver.resolveClientTenant(input.clientId());
-        } catch (InvalidRequestException ex) {
+        } catch (InvalidRequestException _) {
             throw new TokenException(TokenError.INVALID_CLIENT, "Invalid client credentials");
         }
 
@@ -192,7 +192,7 @@ public class TokenExchangeService implements TokenExchangeUseCase {
     private byte[] sha256(String value) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException ex) {
+        } catch (NoSuchAlgorithmException _) {
             throw new InvalidConfigurationException("SHA-256 is required to exchange authorization codes");
         }
     }

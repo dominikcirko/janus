@@ -43,7 +43,7 @@ public class SharedInfrastructureConfig {
         return tenantId -> {
             try {
                 return client.getIssuer(tenantId);
-            } catch (InvalidAccessTokenException ex) {
+            } catch (InvalidAccessTokenException _) {
                 throw new TokenException(TokenError.INVALID_GRANT, "Authorization tenant no longer exists");
             }
         };
