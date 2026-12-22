@@ -1,7 +1,6 @@
 package janus.common.security.authorization;
 
 import janus.common.exceptionhandler.GlobalExceptionHandler;
-import janus.common.exceptionhandler.MethodSecurityExceptionHandler;
 import janus.common.security.authorization.testhelper.ScopeAccessTestConfig;
 import janus.common.security.authorization.testhelper.ScopeAccessTestController;
 import org.junit.jupiter.api.AfterEach;

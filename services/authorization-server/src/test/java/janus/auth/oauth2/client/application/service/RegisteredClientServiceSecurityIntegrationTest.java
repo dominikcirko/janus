@@ -140,9 +140,10 @@ public class RegisteredClientServiceSecurityIntegrationTest {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         var input = createAuthorizationCodeInputWithoutRedirectUri();
-        assertThrows(AccessDeniedException.class,
+        var exception = assertThrows(InsufficientScopeException.class,
                 () -> service.registerClient(input));
 
+        assertEquals(CLIENTS_WRITE, exception.getRequiredScope());
         verifyNoInteractions(repositoryMock, mapperMock, passwordEncoderMock);
     }
 

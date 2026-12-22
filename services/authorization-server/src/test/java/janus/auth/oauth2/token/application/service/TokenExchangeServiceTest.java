@@ -1,6 +1,6 @@
 package janus.auth.oauth2.token.application.service;
 
-import janus.auth.config.TokenExchangeProperties;
+import janus.auth.properties.TokenExchangeProperties;
 import janus.auth.jose.jwt.application.port.in.usecase.TokenServiceUseCase;
 import janus.auth.jose.jwt.domain.model.TokenIssuanceContext;
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;

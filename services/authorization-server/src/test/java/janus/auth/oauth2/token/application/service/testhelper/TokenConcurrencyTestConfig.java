@@ -1,6 +1,6 @@
 package janus.auth.oauth2.token.application.service.testhelper;
 
-import janus.auth.config.TokenExchangeProperties;
+import janus.auth.properties.TokenExchangeProperties;
 import janus.auth.oauth2.token.application.service.RefreshTokenService;
 import janus.auth.oauth2.token.application.service.TokenExchangeService;
 import org.springframework.boot.test.context.TestConfiguration;

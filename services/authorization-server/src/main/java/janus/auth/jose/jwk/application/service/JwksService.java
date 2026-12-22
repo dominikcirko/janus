@@ -1,6 +1,9 @@
 package janus.auth.jose.jwk.application.service;
 
 import janus.auth.jose.common.Algorithm;
+import janus.auth.jose.jwk.application.port.usecase.JwksUseCase;
+import janus.auth.jose.jwk.domain.exception.CertificateNotFoundException;
+import janus.auth.jose.jwk.domain.exception.PublicJwkMappingException;
 import janus.auth.jose.jwk.domain.model.ECPublicJwk;
 import janus.auth.jose.jwk.domain.model.JWKSet;
 import janus.auth.jose.jwk.domain.model.PublicJwk;
@@ -10,6 +13,7 @@ import janus.auth.jose.jwk.domain.type.PublicKeyUse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,11 +21,12 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-public class JwksService {
+public class JwksService implements JwksUseCase {
 
     private final Pkcs12SigningKeyStore signingKeyStore;
     private final PublicJwkMapper publicJwkMapper;
 
+    @Override
     public JWKSet getPublicJwkSet() {
         var rsaPublicJwk = getRsaPublicJwk();
         var ecP256PublicJwk = getEcPublicJwk(Algorithm.ES256);
@@ -32,6 +37,12 @@ public class JwksService {
                 List.of(rsaPublicJwk, ecP256PublicJwk, ecP384PublicJwk, ecP521PublicJwk),
                 Map.of()
         );
+    }
+
+    @Override
+    public X509Certificate getCertificate(String kid) {
+        return signingKeyStore.findCertificate(kid)
+                .orElseThrow(() -> new CertificateNotFoundException(kid));
     }
 
     public PublicJwk getActivePublicSigningJwk(Algorithm algorithm) {
@@ -59,7 +70,7 @@ public class JwksService {
             case ES256 -> Pkcs12SigningKeyStore.EC_P256_SIGNING_KEYSTORE_ALIAS;
             case ES384 -> Pkcs12SigningKeyStore.EC_P384_SIGNING_KEYSTORE_ALIAS;
             case ES512 -> Pkcs12SigningKeyStore.EC_P521_SIGNING_KEYSTORE_ALIAS;
-            case RS256 -> throw new IllegalArgumentException("RS256 is not an EC signing algorithm");
+            case RS256 -> throw new PublicJwkMappingException("RS256 is not an EC signing algorithm");
         };
 
         var certificate = signingKeyStore.getCertificate(alias);

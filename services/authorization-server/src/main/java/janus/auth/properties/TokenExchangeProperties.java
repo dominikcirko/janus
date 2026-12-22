@@ -1,4 +1,4 @@
-package janus.auth.config;
+package janus.auth.properties;
 
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.boot.context.properties.ConfigurationProperties;

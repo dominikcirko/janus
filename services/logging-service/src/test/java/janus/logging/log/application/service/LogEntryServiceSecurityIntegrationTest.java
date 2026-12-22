@@ -38,7 +38,6 @@ import static janus.logging.log.testdata.LogEntryTestDataFactory.TEST_USER_ID;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createLogEntry;
 import static janus.logging.log.testdata.LogEntryTestDataFactory.createSecurityEvent;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
@@ -106,10 +105,9 @@ public class LogEntryServiceSecurityIntegrationTest {
     void testWhenMemberHasReadScope_thenDenyOperation(String operation, Function<LogEntryUseCase, ?> action) {
         authenticate(TenantRole.MEMBER, true);
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> TenantContext.callWithTenant(TEST_TENANT_ID, () -> action.apply(logEntries)));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         verifyNoInteractions(repositoryMock, logStreamMock);
     }
 

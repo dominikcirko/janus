@@ -1,5 +1,6 @@
 package janus.auth.config;
 
+import janus.auth.properties.TokenExchangeProperties;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

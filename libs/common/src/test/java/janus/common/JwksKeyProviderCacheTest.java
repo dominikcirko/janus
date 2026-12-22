@@ -1,5 +1,6 @@
 package janus.common;
 
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -174,10 +175,10 @@ public class JwksKeyProviderCacheTest {
         assertEquals(publicKey, provider.getKey(TEST_KID));
 
         now.set(TEST_NOW.plus(REFRESH_INTERVAL));
-        var failure = assertThrows(IllegalStateException.class, () -> provider.getKey(OTHER_KID));
+        var failure = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(OTHER_KID));
         assertEquals("Duplicate signing-key kid", failure.getMessage());
         assertEquals(publicKey, provider.getKey(TEST_KID));
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> provider.getKey(OTHER_KID)));
+        assertSame(failure, assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(OTHER_KID)));
     }
 
     @Test

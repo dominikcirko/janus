@@ -1,5 +1,6 @@
 package janus.auth.config;
 
+import janus.auth.properties.TokenCleanupProperties;
 import janus.auth.config.testhelper.TokenCleanupTestConfig;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.junit.jupiter.api.Test;

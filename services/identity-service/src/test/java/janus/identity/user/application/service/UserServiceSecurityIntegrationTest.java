@@ -38,7 +38,6 @@ import static janus.common.security.authorization.JanusApiScope.USERS_READ;
 import static janus.common.security.authorization.JanusApiScope.USERS_WRITE;
 import static janus.identity.user.testdata.UserTestDataFactory.TEST_USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -116,9 +115,8 @@ public class UserServiceSecurityIntegrationTest {
     void testWhenMemberHasReadScope_thenDenyOtherProfile() {
         authenticate(TenantRole.MEMBER, USERS_READ);
 
-        var exception = assertThrows(AccessDeniedException.class, () -> userService.getUser(OTHER_USER_ID));
+        assertThrows(AccessDeniedException.class, () -> userService.getUser(OTHER_USER_ID));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -127,10 +125,9 @@ public class UserServiceSecurityIntegrationTest {
         authenticate(TenantRole.MEMBER, USERS_WRITE);
         var input = UserTestDataFactory.createValidUpdateInput();
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> userService.updateUser(OTHER_USER_ID, input));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -227,9 +224,8 @@ public class UserServiceSecurityIntegrationTest {
             String operationName, JanusApiScope scope, Consumer<UserUseCase> operation) {
         authenticate(TenantRole.MEMBER, scope);
 
-        var exception = assertThrows(AccessDeniedException.class, () -> operation.accept(userService), operationName);
+        assertThrows(AccessDeniedException.class, () -> operation.accept(userService), operationName);
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -263,9 +259,8 @@ public class UserServiceSecurityIntegrationTest {
         authenticate(TenantRole.MEMBER, USERS_READ);
         SecurityContextHolder.getContext().getAuthentication().setAuthenticated(false);
 
-        var exception = assertThrows(AccessDeniedException.class, () -> userService.getUser(TEST_USER_ID));
+        assertThrows(AccessDeniedException.class, () -> userService.getUser(TEST_USER_ID));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 

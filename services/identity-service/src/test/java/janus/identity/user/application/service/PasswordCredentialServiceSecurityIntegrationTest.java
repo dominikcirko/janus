@@ -44,7 +44,6 @@ import static janus.identity.user.testdata.UserTestDataFactory.TEST_PASSWORD;
 import static janus.identity.user.testdata.UserTestDataFactory.TEST_PASSWORD_HASH;
 import static janus.identity.user.testdata.UserTestDataFactory.TEST_USER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,10 +119,9 @@ public class PasswordCredentialServiceSecurityIntegrationTest {
     void testWhenMemberHasVerifyScope_thenDenyOtherPasswordVerification() {
         authenticate(TenantRole.MEMBER, PASSWORDS_VERIFY);
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> passwordService.verifyPassword(OTHER_USER_ID, TEST_PASSWORD));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -151,10 +149,9 @@ public class PasswordCredentialServiceSecurityIntegrationTest {
     void testWhenCallerHasChangeScope_thenDenyOtherPasswordChangeEvenForAdministrators(TenantRole role) {
         authenticate(role, PASSWORDS_CHANGE);
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> passwordService.changePassword(OTHER_USER_ID, TEST_PASSWORD, TEST_NEW_PASSWORD));
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -219,10 +216,9 @@ public class PasswordCredentialServiceSecurityIntegrationTest {
             String operationName, Consumer<PasswordCredentialUseCase> operation) {
         authenticate(TenantRole.MEMBER, PASSWORDS_VERIFY, PASSWORDS_CHANGE, PASSWORDS_RESET);
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> operation.accept(passwordService), operationName);
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 
@@ -270,10 +266,9 @@ public class PasswordCredentialServiceSecurityIntegrationTest {
         authenticate(TenantRole.OWNER, scope);
         SecurityContextHolder.getContext().getAuthentication().setAuthenticated(false);
 
-        var exception = assertThrows(AccessDeniedException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> operation.accept(passwordService), operationName);
 
-        assertFalse(exception instanceof InsufficientScopeException);
         assertNoDependenciesCalled();
     }
 

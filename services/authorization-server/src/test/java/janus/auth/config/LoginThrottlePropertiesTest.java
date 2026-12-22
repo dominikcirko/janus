@@ -1,5 +1,6 @@
 package janus.auth.config;
 
+import janus.auth.properties.LoginThrottleProperties;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;

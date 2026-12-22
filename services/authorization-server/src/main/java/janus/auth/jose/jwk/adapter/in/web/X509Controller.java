@@ -1,9 +1,8 @@
 package janus.auth.jose.jwk.adapter.in.web;
 
 
-import janus.auth.jose.jwk.application.service.Pkcs12SigningKeyStore;
+import janus.auth.jose.jwk.application.port.usecase.JwksUseCase;
 import janus.auth.jose.jwk.common.PemUtils;
-import janus.auth.jose.jwk.domain.exception.CertificateNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,7 +16,7 @@ public class X509Controller {
 
     public static final String PATH = "/certs";
 
-    private final Pkcs12SigningKeyStore keyStore;
+    private final JwksUseCase jwksService;
 
     public static final String APPLICATION_X509 = "application/pem-certificate-chain";
 
@@ -26,8 +25,7 @@ public class X509Controller {
             produces = APPLICATION_X509
     )
     public String getCertificate(@PathVariable String kid){
-        var certificate = keyStore.findCertificate(kid)
-                .orElseThrow(() -> new CertificateNotFoundException(kid));
+        var certificate = jwksService.getCertificate(kid);
 
         return PemUtils.encodeCertificate(certificate);
     }

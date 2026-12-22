@@ -1,7 +1,7 @@
 package janus.common.config.web;
 
 import janus.common.exceptionhandler.GlobalExceptionHandler;
-import janus.common.exceptionhandler.MethodSecurityExceptionHandler;
+import janus.common.security.authorization.MethodSecurityExceptionHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 

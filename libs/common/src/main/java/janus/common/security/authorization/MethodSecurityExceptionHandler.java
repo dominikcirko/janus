@@ -1,4 +1,4 @@
-package janus.common.exceptionhandler;
+package janus.common.security.authorization;
 
 import jakarta.servlet.http.HttpServletRequest;
 import janus.common.exceptionhandler.dto.ApiResponse;

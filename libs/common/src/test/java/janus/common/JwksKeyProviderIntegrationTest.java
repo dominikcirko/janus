@@ -2,6 +2,7 @@ package janus.common;
 
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -207,7 +208,7 @@ public class JwksKeyProviderIntegrationTest {
         server.expect(requestTo(JWKS_URI)).andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals("JWKS response must contain a keys array", exception.getMessage());
     }
@@ -216,7 +217,7 @@ public class JwksKeyProviderIntegrationTest {
     void testWhenJwksResponseEmpty_thenRejectResponse() {
         server.expect(requestTo(JWKS_URI)).andExpect(method(HttpMethod.GET)).andRespond(withSuccess());
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals("Empty JWKS response", exception.getMessage());
     }
@@ -248,7 +249,7 @@ public class JwksKeyProviderIntegrationTest {
         }
         expectKeys(jwk);
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals("Signing JWK is missing kid", exception.getMessage());
     }
@@ -257,7 +258,7 @@ public class JwksKeyProviderIntegrationTest {
     void testWhenSigningKeyIdDuplicated_thenRejectAmbiguousKeySet() {
         expectKeys(jwk, createJwk(TEST_KID, otherPublicKey));
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals("Duplicate signing-key kid", exception.getMessage());
     }
@@ -268,7 +269,7 @@ public class JwksKeyProviderIntegrationTest {
         jwk.set(OPERATIONS_PROPERTY, OBJECT_MAPPER.readTree(json));
         expectKeys(jwk);
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals(message, exception.getMessage());
     }
@@ -283,7 +284,7 @@ public class JwksKeyProviderIntegrationTest {
         }
         expectKeys(jwk);
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals(message, exception.getMessage());
     }
@@ -294,7 +295,7 @@ public class JwksKeyProviderIntegrationTest {
         jwk.put(property, Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[length]));
         expectKeys(jwk);
 
-        var exception = assertThrows(IllegalStateException.class, () -> provider.getKey(TEST_KID));
+        var exception = assertThrows(InvalidServiceResponseException.class, () -> provider.getKey(TEST_KID));
 
         assertEquals(INVALID_COORDINATE_LENGTH_MESSAGE, exception.getMessage());
     }

@@ -2,9 +2,9 @@ package janus.common.filters;
 
 import janus.common.TenantContext;
 import janus.common.exceptionhandler.GlobalExceptionHandler;
-import janus.common.exceptionhandler.MethodSecurityExceptionHandler;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.filters.testhelper.VerifiedUserAuthenticationFilterTestConfig;
+import janus.common.security.authorization.MethodSecurityExceptionHandler;
 import janus.common.security.authorization.testhelper.ScopeAccessTestController;
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.UserAuthorityResolver;

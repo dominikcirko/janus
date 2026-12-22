@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import janus.common.TenantContext;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
+import janus.common.exceptionhandler.exception.RequestProcessingException;
 import janus.common.security.token.VerifiedAccessToken;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -41,7 +42,7 @@ public final class TenantContextFilter extends OncePerRequestFilter {
         } catch (IOException | ServletException | RuntimeException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServletException("Tenant-bound request processing failed", ex);
+            throw new RequestProcessingException("Tenant-bound request processing failed", ex);
         }
     }
 }

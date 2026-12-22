@@ -1,6 +1,7 @@
 package janus.auth.jose.jwk.application.service;
 
 import janus.auth.jose.common.Algorithm;
+import janus.auth.jose.jwk.domain.exception.CertificateNotFoundException;
 import janus.auth.jose.jwk.domain.model.ECPublicJwk;
 import janus.auth.jose.jwk.domain.model.RSAPublicJwk;
 import janus.auth.jose.jwk.domain.type.KeyOperation;
@@ -13,20 +14,27 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class JwksServiceTest {
 
+    private static final String TEST_KID = Pkcs12SigningKeyStore.EC_P256_SIGNING_KEYSTORE_ALIAS;
+    private static final String MISSING_KID = "missing-signing-key";
     private static final Set<KeyOperation> VERIFY_KEY_OPERATIONS =
             Set.of(KeyOperation.VERIFY);
 
@@ -151,6 +159,28 @@ public class JwksServiceTest {
         var result = jwksService.getActivePublicSigningJwk(algorithm);
 
         assertSame(activeEcPublicJwkMock, result);
+    }
+
+    @Test
+    void testWhenCertificateExists_thenReturnMatchingCertificate() {
+        when(signingKeyStoreMock.findCertificate(TEST_KID)).thenReturn(Optional.of(p256CertificateMock));
+
+        assertSame(p256CertificateMock, jwksService.getCertificate(TEST_KID));
+
+        verify(signingKeyStoreMock).findCertificate(TEST_KID);
+        verifyNoInteractions(publicJwkMapperMock);
+    }
+
+    @Test
+    void testWhenCertificateMissing_thenReportNotFound() {
+        when(signingKeyStoreMock.findCertificate(MISSING_KID)).thenReturn(Optional.empty());
+
+        var exception = assertThrows(CertificateNotFoundException.class,
+                () -> jwksService.getCertificate(MISSING_KID));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+        assertEquals("Certificate not found for kid: " + MISSING_KID, exception.getMessage());
+        verifyNoInteractions(publicJwkMapperMock);
     }
 
     private static Stream<Arguments> validEcSigningJwkInputs() {

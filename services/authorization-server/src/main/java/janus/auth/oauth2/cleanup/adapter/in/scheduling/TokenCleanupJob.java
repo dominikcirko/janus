@@ -1,6 +1,6 @@
 package janus.auth.oauth2.cleanup.adapter.in.scheduling;
 
-import janus.auth.config.TokenCleanupProperties;
+import janus.auth.properties.TokenCleanupProperties;
 import janus.auth.oauth2.cleanup.application.port.usecase.TokenCleanupUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;

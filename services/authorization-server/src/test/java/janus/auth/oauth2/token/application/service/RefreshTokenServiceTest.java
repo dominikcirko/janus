@@ -1,6 +1,6 @@
 package janus.auth.oauth2.token.application.service;
 
-import janus.auth.config.TokenExchangeProperties;
+import janus.auth.properties.TokenExchangeProperties;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.token.application.port.out.RefreshTokenRepository;

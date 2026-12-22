@@ -24,8 +24,11 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @Value("${app.debug:false}")
-    private boolean debugMode;
+    private final boolean debugMode;
+
+    public GlobalExceptionHandler(@Value("${app.debug:false}") boolean debugMode) {
+        this.debugMode = debugMode;
+    }
 
     @ExceptionHandler(JanusBaseException.class)
     public ResponseEntity<ApiResponse<Void>> handleJanusException(

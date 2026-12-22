@@ -1,5 +1,7 @@
 package janus.common;
 
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
+import janus.common.exceptionhandler.exception.ServiceUnavailableException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
@@ -67,7 +69,7 @@ public final class JwksKeyProvider {
             }
 
             if (!now.isBefore(expiresAt)) {
-                throw new IllegalStateException("Signing-key cache expired; refresh temporarily throttled");
+                throw new ServiceUnavailableException("Signing-key cache expired; refresh temporarily throttled");
             }
         }
 
@@ -87,13 +89,13 @@ public final class JwksKeyProvider {
                 .body(JsonNode.class);
 
         if (jwks == null) {
-            throw new IllegalStateException("Empty JWKS response");
+            throw new InvalidServiceResponseException("Empty JWKS response");
         }
 
         JsonNode keys = jwks.get("keys");
 
         if (keys == null || !keys.isArray()) {
-            throw new IllegalStateException("JWKS response must contain a keys array");
+            throw new InvalidServiceResponseException("JWKS response must contain a keys array");
         }
 
         var result = new HashMap<String, ECPublicKey>();
@@ -106,11 +108,11 @@ public final class JwksKeyProvider {
             String kid = text(jwk, "kid");
 
             if (kid == null || kid.isBlank()) {
-                throw new IllegalStateException("Signing JWK is missing kid");
+                throw new InvalidServiceResponseException("Signing JWK is missing kid");
             }
 
             if (result.putIfAbsent(kid, toPublicKey(jwk)) != null) {
-                throw new IllegalStateException("Duplicate signing-key kid");
+                throw new InvalidServiceResponseException("Duplicate signing-key kid");
             }
         }
 
@@ -135,13 +137,13 @@ public final class JwksKeyProvider {
 
     private boolean permitsVerification(JsonNode operations) {
         if (!operations.isArray()) {
-            throw new IllegalStateException("Invalid JWK key_ops");
+            throw new InvalidServiceResponseException("Invalid JWK key_ops");
         }
 
         boolean permitsVerification = false;
         for (JsonNode operation : operations) {
             if (!operation.isString()) {
-                throw new IllegalStateException("JWK key_ops must contain strings");
+                throw new InvalidServiceResponseException("JWK key_ops must contain strings");
             }
             if ("verify".equals(operation.stringValue())) {
                 permitsVerification = true;
@@ -156,7 +158,7 @@ public final class JwksKeyProvider {
             String y = text(jwk, "y");
 
             if (x == null || y == null) {
-                throw new IllegalStateException("EC JWK requires x and y");
+                throw new InvalidServiceResponseException("EC JWK requires x and y");
             }
 
             var decoder = Base64.getUrlDecoder();
@@ -164,7 +166,7 @@ public final class JwksKeyProvider {
             byte[] yBytes = decoder.decode(y);
 
             if (xBytes.length != 32 || yBytes.length != 32) {
-                throw new IllegalStateException("P-256 coordinates must each be 32 bytes");
+                throw new InvalidServiceResponseException("P-256 coordinates must each be 32 bytes");
             }
 
             var parameters = AlgorithmParameters.getInstance("EC");
@@ -183,7 +185,7 @@ public final class JwksKeyProvider {
             return (ECPublicKey) KeyFactory.getInstance("EC")
                     .generatePublic(keySpec);
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
-            throw new IllegalStateException("Invalid EC signing key", ex);
+            throw new InvalidServiceResponseException("Invalid EC signing key", ex);
         }
     }
 
