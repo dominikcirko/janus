@@ -4,6 +4,7 @@ import janus.messaging.outbox.JdbcOutboxRepository;
 import janus.messaging.outbox.OutboxMessagePublisher;
 import janus.messaging.outbox.OutboxRelay;
 import janus.messaging.outbox.OutboxRepository;
+import janus.messaging.properties.OutboxProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

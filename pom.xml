@@ -29,6 +29,10 @@
     </modules>
 
 	<properties>
+		<argLine/>
+		<jacocoArgLine/>
+		<mockitoAgentArgs/>
+		<jacoco.version>0.8.16</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
 		<apicurio-registry.version>3.3.3</apicurio-registry.version>
 		<bouncycastle.version>1.85</bouncycastle.version>
@@ -49,6 +53,39 @@
 
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<configuration>
+					<propertyName>jacocoArgLine</propertyName>
+					<excludes>
+						<exclude>janus/events/**</exclude>
+						<exclude>**/*MapperImpl*</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>coverage-report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>@{jacocoArgLine} ${mockitoAgentArgs} ${argLine}</argLine>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>

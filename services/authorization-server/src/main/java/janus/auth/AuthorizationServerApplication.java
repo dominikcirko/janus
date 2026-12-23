@@ -1,9 +1,12 @@
 package janus.auth;
 
 import janus.auth.jose.jwk.application.service.SigningKeyProvisioner;
+import janus.messaging.config.events.SchemaRegistryClientConfig;
 import janus.messaging.events.registry.EventSchemaRegistration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.web.client.RestClient;
 
 import java.util.Arrays;
 
@@ -22,7 +25,7 @@ public class AuthorizationServerApplication {
 			SigningKeyProvisioner.provision();
 		}
 		if (registerEventSchemas) {
-			EventSchemaRegistration.register();
+			registerEventSchemas();
 		}
 		/**
 		 * The setup flags reuse this JAR to prepare signing keys or register schemas, then exit.
@@ -30,6 +33,13 @@ public class AuthorizationServerApplication {
 		 */
 		if (!provisionSigningKeys && !registerEventSchemas) {
 			SpringApplication.run(AuthorizationServerApplication.class, args);
+		}
+	}
+
+	private static void registerEventSchemas() {
+		try (var context = new AnnotationConfigApplicationContext(SchemaRegistryClientConfig.class)) {
+			var client = context.getBean("schemaRegistryRestClient", RestClient.class);
+			EventSchemaRegistration.register(client);
 		}
 	}
 

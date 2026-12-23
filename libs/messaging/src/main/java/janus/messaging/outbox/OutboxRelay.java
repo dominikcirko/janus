@@ -1,7 +1,7 @@
 package janus.messaging.outbox;
 
-import janus.messaging.config.outbox.OutboxProperties;
 import janus.messaging.outbox.exception.InvalidOutboxMessageException;
+import janus.messaging.properties.OutboxProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -1,4 +1,4 @@
-package janus.messaging.config.outbox;
+package janus.messaging.properties;
 
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.boot.context.properties.ConfigurationProperties;

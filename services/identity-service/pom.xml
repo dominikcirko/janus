@@ -14,6 +14,10 @@
 	<artifactId>identity-service</artifactId>
 	<name>Janus Identity Service</name>
 
+	<properties>
+		<mockitoAgentArgs>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</mockitoAgentArgs>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>janus</groupId>

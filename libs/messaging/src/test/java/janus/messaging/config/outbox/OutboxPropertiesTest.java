@@ -1,6 +1,7 @@
 package janus.messaging.config.outbox;
 
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
+import janus.messaging.properties.OutboxProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;

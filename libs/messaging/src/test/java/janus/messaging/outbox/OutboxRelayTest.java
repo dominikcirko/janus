@@ -1,6 +1,6 @@
 package janus.messaging.outbox;
 
-import janus.messaging.config.outbox.OutboxProperties;
+import janus.messaging.properties.OutboxProperties;
 import janus.messaging.outbox.exception.InvalidOutboxMessageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
