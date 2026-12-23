@@ -10,6 +10,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     && cp services/authorization-server/target/*.jar /application.jar
 
 FROM eclipse-temurin:25-jre-alpine
+RUN apk upgrade --no-cache
 WORKDIR /app
 # the one-off provisioner writes here; the server mounts the keystore read-only
 RUN mkdir -p /var/lib/janus && chown 10001:10001 /var/lib/janus

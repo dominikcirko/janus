@@ -7,6 +7,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     && cp services/logging-service/target/*.jar /application.jar
 
 FROM eclipse-temurin:25-jre-alpine
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /application.jar application.jar
 USER 10001:10001
