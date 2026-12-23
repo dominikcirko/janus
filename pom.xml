@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.0</version>
+		<version>4.2.1</version>
 		<relativePath/>
 	</parent>
 
@@ -34,7 +34,7 @@
 		<mockitoAgentArgs/>
 		<jacoco.version>0.8.16</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
-		<apicurio-registry.version>3.3.3</apicurio-registry.version>
+		<apicurio-registry.version>3.3.6</apicurio-registry.version>
 		<bouncycastle.version>1.85</bouncycastle.version>
 		<java.version>25</java.version>
 		<protobuf-java.version>4.36.2</protobuf-java.version>
@@ -44,9 +44,29 @@
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
+				<groupId>at.yawk.lz4</groupId>
+				<artifactId>lz4-java</artifactId>
+				<version>1.11.4</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>33.7.2-jre</version>
+			</dependency>
+			<dependency>
 				<groupId>janus</groupId>
 				<artifactId>architecture-rules</artifactId>
 				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.json</groupId>
+				<artifactId>json</artifactId>
+				<version>20260719</version>
+			</dependency>
+			<dependency>
+				<groupId>org.xerial.snappy</groupId>
+				<artifactId>snappy-java</artifactId>
+				<version>1.1.10.9</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
