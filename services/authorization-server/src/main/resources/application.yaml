@@ -72,6 +72,8 @@ janus:
   security:
     protected-paths:
       - /api/*
+    public-post-paths:
+      - /api/{version}/users/register
     audience: ${JANUS_AUTHORIZATION_AUDIENCE}
     tenant-issuer-service-url: ${JANUS_TENANT_ISSUER_SERVICE_URL}
     tenant-issuer-service-token: ${JANUS_TENANT_ISSUER_SERVICE_TOKEN}

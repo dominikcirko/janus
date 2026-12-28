@@ -5,6 +5,7 @@ import janus.common.config.cache.RedisCacheConfig;
 import janus.common.cache.TenantIssuerCache;
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;
+import janus.common.security.token.PublicApiEndpoints;
 import janus.common.filters.AccessTokenAuthenticationFilter;
 import janus.common.filters.TenantContextFilter;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -63,7 +64,8 @@ public class TokenVerifierConfig {
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             TokenVerifierProperties properties) {
 
-        var filter = new AccessTokenAuthenticationFilter(accessTokenVerifier, exceptionResolver);
+        var filter = new AccessTokenAuthenticationFilter(accessTokenVerifier, exceptionResolver,
+                new PublicApiEndpoints(properties.publicPostPaths()));
         var registration = new FilterRegistrationBean<>(filter);
         registration.setUrlPatterns(properties.protectedPaths());
         registration.setOrder(0);
@@ -75,7 +77,7 @@ public class TokenVerifierConfig {
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             TokenVerifierProperties properties) {
 
-        var filter = new TenantContextFilter(exceptionResolver);
+        var filter = new TenantContextFilter(exceptionResolver, new PublicApiEndpoints(properties.publicPostPaths()));
         var registration = new FilterRegistrationBean<>(filter);
         registration.setUrlPatterns(properties.protectedPaths());
         registration.setOrder(1);

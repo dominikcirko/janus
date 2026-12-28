@@ -18,12 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UserRegistrationController {
 
-    public static final String PATH = "/register";
+    public static final String PATH = "/api/{version}/users/register";
 
     private final UserRegistrationUseCase userRegistrationUseCase;
     private final UserRegistrationWebMapper userRegistrationWebMapper;
 
-    @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = PATH, version = "1+", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UserRegistrationResponse> register(@Valid @RequestBody UserRegistrationRequest request) {
         var input = userRegistrationWebMapper.toInput(request);
         var userId = userRegistrationUseCase.register(request.clientId(), input);

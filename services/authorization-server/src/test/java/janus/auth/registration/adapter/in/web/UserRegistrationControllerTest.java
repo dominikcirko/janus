@@ -4,6 +4,7 @@ import janus.auth.registration.adapter.in.web.dto.UserRegistrationResponse;
 import janus.auth.registration.adapter.in.web.mapper.UserRegistrationWebMapperImpl;
 import janus.auth.registration.application.port.usecase.UserRegistrationUseCase;
 import janus.common.config.web.ExceptionHandlingConfig;
+import janus.common.config.web.ApiVersioningConfig;
 import janus.common.exceptionhandler.JanusBaseException;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
@@ -50,9 +51,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserRegistrationController.class)
-@Import({UserRegistrationWebMapperImpl.class, ExceptionHandlingConfig.class})
+@Import({UserRegistrationWebMapperImpl.class, ExceptionHandlingConfig.class, ApiVersioningConfig.class})
 public class UserRegistrationControllerTest {
 
+    private static final String REGISTRATION_PATH = UserRegistrationController.PATH.replace("{version}", "v1");
     private static final String CLIENT_ID_FIELD = "clientId";
     private static final String EMAIL_FIELD = "email";
     private static final String PASSWORD_FIELD = "password";
@@ -80,7 +82,7 @@ public class UserRegistrationControllerTest {
         var input = createValidInput();
         when(registrationUseCaseMock.register(TEST_CLIENT_ID, input)).thenReturn(TEST_USER_ID);
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createValidRequest())))
                 .andExpect(status().isCreated())
@@ -101,7 +103,7 @@ public class UserRegistrationControllerTest {
         var input = createInputWithoutProfile();
         when(registrationUseCaseMock.register(TEST_CLIENT_ID, input)).thenReturn(TEST_USER_ID);
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
@@ -118,7 +120,7 @@ public class UserRegistrationControllerTest {
         var body = (ObjectNode) objectMapper.valueToTree(createValidRequest());
         body.put(field, value);
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(VALIDATION_ERROR_CODE))
@@ -141,7 +143,7 @@ public class UserRegistrationControllerTest {
         var body = (ObjectNode) objectMapper.valueToTree(createValidRequest());
         body.remove(field);
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(VALIDATION_ERROR_CODE))
@@ -156,7 +158,7 @@ public class UserRegistrationControllerTest {
         var body = (ObjectNode) objectMapper.valueToTree(createValidRequest());
         body.put(EMAIL_FIELD, email);
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(VALIDATION_ERROR_CODE))
@@ -168,7 +170,7 @@ public class UserRegistrationControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"{", "", "null"})
     void testWhenBodyMalformedOrMissing_thenRejectBeforeRegistration(String body) throws Exception {
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(MALFORMED_ERROR_CODE));
@@ -182,7 +184,7 @@ public class UserRegistrationControllerTest {
         var body = (ObjectNode) objectMapper.valueToTree(createValidRequest());
         body.set(METADATA_FIELD, objectMapper.readTree(metadata));
 
-        mockMvc.perform(post(UserRegistrationController.PATH)
+        mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(MALFORMED_ERROR_CODE));
@@ -197,14 +199,14 @@ public class UserRegistrationControllerTest {
         var input = createValidInput();
         when(registrationUseCaseMock.register(TEST_CLIENT_ID, input)).thenThrow(failure);
 
-        var result = mockMvc.perform(post(UserRegistrationController.PATH)
+        var result = mockMvc.perform(post(REGISTRATION_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createValidRequest())))
                 .andExpect(status().is(expectedStatus.value()))
                 .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
                 .andExpect(jsonPath(ERROR_CODE_PATH).value(expectedCode))
                 .andExpect(jsonPath(ERROR_STATUS_PATH).value(expectedStatus.value()))
-                .andExpect(jsonPath(REQUEST_PATH).value(UserRegistrationController.PATH))
+                .andExpect(jsonPath(REQUEST_PATH).value(REGISTRATION_PATH))
                 .andReturn();
 
         assertSame(failure, result.getResolvedException());
@@ -222,7 +224,7 @@ public class UserRegistrationControllerTest {
 
     @Test
     void testWhenMethodUnsupported_thenRejectBeforeRegistration() throws Exception {
-        mockMvc.perform(get(UserRegistrationController.PATH))
+        mockMvc.perform(get(REGISTRATION_PATH))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().string(HttpHeaders.ALLOW, HttpMethod.POST.name()));
 
@@ -231,7 +233,7 @@ public class UserRegistrationControllerTest {
 
     @Test
     void testWhenContentTypeUnsupported_thenRejectBeforeRegistration() throws Exception {
-        mockMvc.perform(post(UserRegistrationController.PATH).contentType(MediaType.TEXT_PLAIN)
+        mockMvc.perform(post(REGISTRATION_PATH).contentType(MediaType.TEXT_PLAIN)
                         .content(objectMapper.writeValueAsString(createValidRequest())))
                 .andExpect(status().isUnsupportedMediaType());
 

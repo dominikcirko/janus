@@ -10,6 +10,7 @@ import janus.common.security.token.exception.InvalidAccessTokenException;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -25,6 +26,17 @@ public final class AccessTokenAuthenticationFilter extends OncePerRequestFilter 
 
     private final AccessTokenVerifier accessTokenVerifier;
     private final HandlerExceptionResolver exceptionResolver;
+    private final RequestMatcher publicEndpoints;
+
+    public AccessTokenAuthenticationFilter(AccessTokenVerifier accessTokenVerifier,
+                                           HandlerExceptionResolver exceptionResolver) {
+        this(accessTokenVerifier, exceptionResolver, _ -> false);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return publicEndpoints.matches(request);
+    }
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,

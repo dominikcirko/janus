@@ -5,6 +5,7 @@ import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.filters.VerifiedUserAuthenticationFilter;
 import janus.common.security.authorization.ScopeAccess;
 import janus.common.security.token.UserAuthorityResolver;
+import janus.common.security.token.PublicApiEndpoints;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.servlet.DelegatingFilterProxyRegistrationBean;
@@ -47,8 +48,11 @@ public abstract class AbstractApiSecurityConfig {
             HttpSecurity http,
             UserAuthorityResolver userAuthorityResolver,
             @Qualifier("apiSecurityContextRepository") SecurityContextRepository securityContextRepository,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
+            TokenVerifierProperties properties) {
+        var publicEndpoints = new PublicApiEndpoints(properties.publicPostPaths());
         return http
+                .securityMatcher(request -> !publicEndpoints.matches(request))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .csrf(AbstractHttpConfigurer::disable)
