@@ -1,0 +1,25 @@
+<nav aria-label="Pagination" class="flex flex-wrap items-center justify-between gap-4">
+  <p class="text-sm text-muted" aria-live="polite">Page {{ displayPage() }}</p>
+  <div class="flex gap-2">
+    <button
+      janusButton
+      variant="secondary"
+      type="button"
+      [disabled]="disabled() || page() <= firstPage"
+      (click)="pageChange.emit(page() - pageStep)"
+    >
+      <janus-icon name="arrow-left" class="text-base" />
+      Previous
+    </button>
+    <button
+      janusButton
+      variant="secondary"
+      type="button"
+      [disabled]="disabled() || !hasNext()"
+      (click)="pageChange.emit(page() + pageStep)"
+    >
+      Next
+      <janus-icon name="arrow-right" class="text-base" />
+    </button>
+  </div>
+</nav>

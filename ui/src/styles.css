@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  --color-canvas: #f7f7f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0f0ed;
+  --color-content: #18191b;
+  --color-muted: #5c5e63;
+  --color-subtle: #76787d;
+  --color-border: #d3d4d1;
+  --color-link: #285cda;
+  --color-link-hover: #1948b2;
+  --color-focus: #285cda;
+  --color-action: #18191b;
+  --color-action-hover: #303236;
+  --color-on-action: #ffffff;
+  --color-danger: #a52b2b;
+  --color-sidebar: #18191b;
+  --color-sidebar-hover: #25272a;
+  --color-sidebar-active: #35373b;
+  --color-sidebar-content: #f7f7f4;
+  --color-sidebar-muted: #b7b9be;
+  --color-sidebar-border: #414348;
+
+  --spacing: 0.25rem;
+  --radius-control: 0.25rem;
+  --radius-panel: 0.25rem;
+  --shadow-panel: 0 1px 2px rgb(24 25 27 / 0.03);
+}
+
+@layer base {
+  body {
+    @apply m-0 bg-canvas font-sans text-sm leading-6 text-content antialiased;
+  }
+
+  a {
+    @apply text-link;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
+
+  ::selection {
+    @apply bg-link text-on-action;
+  }
+}
