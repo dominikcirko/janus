@@ -14,9 +14,9 @@ spec:
     helm:
       releaseName: logging-service
       valueFiles:
-        - ../../../local/kubernetes/values/services.yaml
-        - ../../../local/kubernetes/values/logging.yaml
-        - ../../../local/kubernetes/values/deployment-images.yaml
+        - ../../../local/kubernetes/values/services/shared.yaml
+        - ../../../local/kubernetes/values/services/logging.yaml
+        - ../../../local/kubernetes/values/services/deployment-images.yaml
       parameters:
         - name: image
           value: ghcr.io/dominikcirko/janus/logging-service

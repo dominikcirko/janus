@@ -25,7 +25,7 @@ helm upgrade --install argocd argo-cd \
     --version="${JANUS_ARGOCD_CHART_VERSION}" \
     --kube-context="${JANUS_CLUSTER_PROFILE}" \
     --namespace=argocd --create-namespace \
-    --values="${script_dir}/values/argocd.yaml" \
+    --values="${script_dir}/values/argocd/values.yaml" \
     --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
 authorization_url="http://$(minikube ip --profile="${JANUS_CLUSTER_PROFILE}"):${JANUS_AUTHORIZATION_NODE_PORT}"

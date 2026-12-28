@@ -88,16 +88,16 @@ jobs:
           # Lint each chart, then render the Kubernetes YAML for the validator.
           for component in postgres redis kafka; do
             helm lint "infra/kubernetes/$component" --strict \
-              --values "local/kubernetes/values/$component.yaml"
+              --values "local/kubernetes/values/infrastructure/$component.yaml"
             helm template "janus-$component" "infra/kubernetes/$component" --namespace janus \
-              --values "local/kubernetes/values/$component.yaml" \
+              --values "local/kubernetes/values/infrastructure/$component.yaml" \
               > "$RUNNER_TEMP/manifests/$component.yaml"
           done
 
           # Apicurio needs both NodePorts and matching browser-facing URLs.
           # The array passes the same settings to lint and template.
           registry_values=(
-            --values local/kubernetes/values/apicurio.yaml
+            --values local/kubernetes/values/infrastructure/apicurio.yaml
             --set "registry.service.nodePort=$JANUS_REGISTRY_NODE_PORT"
             --set "ui.service.nodePort=$JANUS_REGISTRY_UI_NODE_PORT"
             --set-string "registry.publicUrl=http://127.0.0.1:$JANUS_REGISTRY_NODE_PORT"
@@ -113,8 +113,8 @@ jobs:
             # Load shared settings first, then the service's overrides.
             # The placeholder image tag is only used to render YAML, not deploy it.
             service_values=(
-              --values local/kubernetes/values/services.yaml
-              --values "local/kubernetes/values/$service.yaml"
+              --values local/kubernetes/values/services/shared.yaml
+              --values "local/kubernetes/values/services/$service.yaml"
               --set-string imageTag=ci
               --set "service.nodePort=$node_port"
             )
@@ -125,9 +125,9 @@ jobs:
               > "$RUNNER_TEMP/manifests/$service.yaml"
 
             gitops_values=(
-              --values local/kubernetes/values/services.yaml
-              --values "local/kubernetes/values/$service.yaml"
-              --values local/kubernetes/values/deployment-images.yaml
+              --values local/kubernetes/values/services/shared.yaml
+              --values "local/kubernetes/values/services/$service.yaml"
+              --values local/kubernetes/values/services/deployment-images.yaml
               --set-string "image=ghcr.io/dominikcirko/janus/$release"
               --set "service.nodePort=$node_port"
             )
@@ -225,7 +225,7 @@ jobs:
           fi
 
           # Replace just imageTag in the shared file used by all four services.
-          sed -i "s/^imageTag:.*/imageTag: $IMAGE_TAG/" local/kubernetes/values/deployment-images.yaml
+          sed -i "s/^imageTag:.*/imageTag: $IMAGE_TAG/" local/kubernetes/values/services/deployment-images.yaml
           if git diff --quiet; then
             exit 0
           fi
@@ -234,6 +234,6 @@ jobs:
           # another CI run for a push made with its built-in GITHUB_TOKEN.
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add local/kubernetes/values/deployment-images.yaml
+          git add local/kubernetes/values/services/deployment-images.yaml
           git commit -m "deploy images from $IMAGE_TAG"
           git push origin HEAD:main

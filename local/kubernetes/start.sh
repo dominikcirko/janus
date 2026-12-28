@@ -93,7 +93,7 @@ deploy_postgres() {
     helm upgrade --install janus-postgres "${kubernetes_dir}/postgres" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/values/postgres.yaml" \
+        --values="${script_dir}/values/infrastructure/postgres.yaml" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
@@ -113,7 +113,7 @@ deploy_apicurio() {
     helm upgrade --install janus-apicurio "${kubernetes_dir}/apicurio" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/values/apicurio.yaml" \
+        --values="${script_dir}/values/infrastructure/apicurio.yaml" \
         --set "registry.service.nodePort=${JANUS_REGISTRY_NODE_PORT}" \
         --set "ui.service.nodePort=${JANUS_REGISTRY_UI_NODE_PORT}" \
         --set-string "registry.publicUrl=http://${cluster_ip}:${JANUS_REGISTRY_NODE_PORT}" \
@@ -135,7 +135,7 @@ deploy_redis() {
     helm upgrade --install janus-redis "${kubernetes_dir}/redis" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/values/redis.yaml" \
+        --values="${script_dir}/values/infrastructure/redis.yaml" \
         --set-string "auth.secretVersion=${redis_secret_version}" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
@@ -147,7 +147,7 @@ deploy_kafka() {
         --version="${JANUS_STRIMZI_CHART_VERSION}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=strimzi \
-        --values="${script_dir}/values/strimzi.yaml" \
+        --values="${script_dir}/values/infrastructure/strimzi.yaml" \
         --wait \
         --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
@@ -160,7 +160,7 @@ deploy_kafka() {
     helm upgrade --install janus-kafka "${kubernetes_dir}/kafka" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" \
         --namespace=janus \
-        --values="${script_dir}/values/kafka.yaml" \
+        --values="${script_dir}/values/infrastructure/kafka.yaml" \
         --wait \
         --timeout="${JANUS_KAFKA_READY_TIMEOUT}"
 
@@ -282,24 +282,24 @@ deploy_services() {
     # Reuse the chart, with shared settings followed by each service's own settings.
     helm upgrade --install tenancy-service "${chart_dir}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        --values="${script_dir}/values/services.yaml" \
-        --values="${script_dir}/values/tenancy.yaml" \
+        --values="${script_dir}/values/services/shared.yaml" \
+        --values="${script_dir}/values/services/tenancy.yaml" \
         --set-string "imageTag=${image_tag}" \
         --set "service.nodePort=${JANUS_TENANCY_NODE_PORT}" \
         --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
     helm upgrade --install identity-service "${chart_dir}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        --values="${script_dir}/values/services.yaml" \
-        --values="${script_dir}/values/identity.yaml" \
+        --values="${script_dir}/values/services/shared.yaml" \
+        --values="${script_dir}/values/services/identity.yaml" \
         --set-string "imageTag=${image_tag}" \
         --set "service.nodePort=${JANUS_IDENTITY_NODE_PORT}" \
         --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
 
     helm upgrade --install authorization-server "${chart_dir}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        --values="${script_dir}/values/services.yaml" \
-        --values="${script_dir}/values/authorization.yaml" \
+        --values="${script_dir}/values/services/shared.yaml" \
+        --values="${script_dir}/values/services/authorization.yaml" \
         --set-string "imageTag=${image_tag}" \
         --set "service.nodePort=${JANUS_AUTHORIZATION_NODE_PORT}" \
         --set-string "env.JANUS_ISSUER=${public_url}" \
@@ -308,8 +308,8 @@ deploy_services() {
 
     helm upgrade --install logging-service "${chart_dir}" \
         --kube-context="${JANUS_CLUSTER_PROFILE}" --namespace=janus \
-        --values="${script_dir}/values/services.yaml" \
-        --values="${script_dir}/values/logging.yaml" \
+        --values="${script_dir}/values/services/shared.yaml" \
+        --values="${script_dir}/values/services/logging.yaml" \
         --set-string "imageTag=${image_tag}" \
         --set "service.nodePort=${JANUS_LOGGING_NODE_PORT}" \
         --wait --timeout="${JANUS_BOOTSTRAP_TIMEOUT}"
