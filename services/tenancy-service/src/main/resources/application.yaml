@@ -32,6 +32,7 @@ janus:
     audience: ${JANUS_TENANCY_AUDIENCE:tenancy-service}
     tenant-issuer-service-url: ${JANUS_TENANT_ISSUER_SERVICE_URL}
     tenant-issuer-service-token: ${JANUS_TENANT_ISSUER_SERVICE_TOKEN}
+    organization-onboarding-service-token: ${JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN}
   jose:
     jwks-uri: ${JANUS_JWKS_URI}
 

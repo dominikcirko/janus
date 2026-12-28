@@ -13,6 +13,7 @@ import java.time.Duration;
 public class TenancyApplicationTestConfig {
 
     public static final String SERVICE_TOKEN = "application-test-service-token";
+    private static final String ONBOARDING_SERVICE_TOKEN = "application-test-onboarding-token";
     public static final String REDIS_IMAGE = "redis:8.10.3-alpine";
     private static final String UNUSED_SERVICE_URL = "http://127.0.0.1:1";
     public static final int REDIS_PORT = 6379;
@@ -31,6 +32,7 @@ public class TenancyApplicationTestConfig {
         registry.add("janus.security.audience", () -> "tenancy-service");
         registry.add("janus.security.tenant-issuer-service-url", () -> UNUSED_SERVICE_URL);
         registry.add("janus.security.tenant-issuer-service-token", () -> SERVICE_TOKEN);
+        registry.add("janus.security.organization-onboarding-service-token", () -> ONBOARDING_SERVICE_TOKEN);
         registry.add("janus.security.clock-skew-seconds", () -> CLOCK_SKEW_SECONDS);
         registry.add("janus.jose.jwks-uri", () -> UNUSED_SERVICE_URL + "/jwks");
 

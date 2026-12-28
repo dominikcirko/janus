@@ -6,6 +6,9 @@ env:
   JANUS_TENANCY_AUDIENCE: janus-api
 
 secretEnv:
+  JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN:
+    name: janus-organization-onboarding
+    key: token
   JANUS_TENANCY_DATABASE_PASSWORD:
     name: janus-postgres
     key: password

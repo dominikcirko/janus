@@ -22,6 +22,7 @@ check_requirements() {
     : "${JANUS_REDIS_PASSWORD:?JANUS_REDIS_PASSWORD must be set}"
     : "${JANUS_POSTGRES_PASSWORD:?JANUS_POSTGRES_PASSWORD must be set}"
     : "${JANUS_TENANT_ISSUER_SERVICE_TOKEN:?JANUS_TENANT_ISSUER_SERVICE_TOKEN must be set}"
+    : "${JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN:?JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN must be set}"
     : "${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN:?JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN must be set}"
     : "${JANUS_SIGNING_KEYSTORE_PASSWORD:?JANUS_SIGNING_KEYSTORE_PASSWORD must be set}"
 
@@ -195,6 +196,7 @@ create_service_secrets() {
 
     # Give the services the credentials they already use for internal calls and signing.
     apply_secret janus-tenant-issuer token "${JANUS_TENANT_ISSUER_SERVICE_TOKEN}"
+    apply_secret janus-organization-onboarding token "${JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN}"
     apply_secret janus-credential-verification token "${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN}"
     apply_secret janus-signing-keystore password "${JANUS_SIGNING_KEYSTORE_PASSWORD}"
 }
