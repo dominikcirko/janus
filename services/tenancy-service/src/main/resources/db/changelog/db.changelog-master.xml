@@ -10,4 +10,6 @@
     <include file="tenant.xml" relativeToChangelogFile="true"/>
     <include file="tenant-membership.xml" relativeToChangelogFile="true"/>
 
+    <include file="organization-onboarding.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>
