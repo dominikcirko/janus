@@ -249,6 +249,19 @@ deploy_services() {
     local image_tag
     local service
     local public_url
+    local argocd_crd
+    local managed_applications
+
+    argocd_crd="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" \
+        get crd/applications.argoproj.io --ignore-not-found --output=name)"
+    if [[ -n "${argocd_crd}" ]]; then
+        managed_applications="$(kubectl --context="${JANUS_CLUSTER_PROFILE}" --namespace=argocd \
+            get applications --selector=app.kubernetes.io/part-of=janus --output=name)"
+        if [[ -n "${managed_applications}" ]]; then
+            printf 'Argo CD manages Janus services; skipping local builds and Helm service deployments.\n'
+            return
+        fi
+    fi
 
     # Give each run a new image tag so changed application code replaces the old pods.
     image_tag="local-$(date +%s)"

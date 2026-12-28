@@ -11,7 +11,6 @@ permissions:
   contents: read
 
 concurrency:
-  # Cancel an older PR run when new commits arrive. Let main runs finish publishing.
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -124,12 +123,25 @@ jobs:
             helm template "$release" infra/kubernetes/services --namespace janus \
               "${service_values[@]}" \
               > "$RUNNER_TEMP/manifests/$service.yaml"
+
+            gitops_values=(
+              --values local/kubernetes/values/services.yaml
+              --values "local/kubernetes/values/$service.yaml"
+              --values local/kubernetes/values/deployment-images.yaml
+              --set-string "image=ghcr.io/dominikcirko/janus/$release"
+              --set "service.nodePort=$node_port"
+            )
+            helm lint infra/kubernetes/services --strict "${gitops_values[@]}"
+            helm template "$release" infra/kubernetes/services --namespace janus \
+              "${gitops_values[@]}" > "$RUNNER_TEMP/manifests/$service-gitops.yaml"
           done <<EOF
           authorization authorization-server $JANUS_AUTHORIZATION_NODE_PORT
           identity identity-service $JANUS_IDENTITY_NODE_PORT
           tenancy tenancy-service $JANUS_TENANCY_NODE_PORT
           logging logging-service $JANUS_LOGGING_NODE_PORT
           EOF
+
+          cp infra/kubernetes/argocd/*.yaml "$RUNNER_TEMP/manifests/"
 
           # Namespaces are plain YAML, so include them without rendering a chart.
           cp infra/kubernetes/namespaces.yaml "$RUNNER_TEMP/manifests/namespaces.yaml"
@@ -177,3 +189,51 @@ jobs:
     with:
       service: ${{ matrix.service }}
       publish: true
+
+  update-deployment:
+    name: Update deployed image version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: images-main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Update the GitOps image tag
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # Only application/build changes select a new image. A tag-only revert
+          # must keep the version selected for rollback.
+          build_inputs=(pom.xml mvnw .mvn .dockerignore libs services)
+          if git diff --quiet "$IMAGE_TAG^" "$IMAGE_TAG" -- "${build_inputs[@]}"; then
+            echo 'No application or build changes; keeping the selected image version.'
+            exit 0
+          fi
+
+          # HEAD is the main branch checked out above. Skip this older build if
+          # main already contains different application code.
+          if ! git diff --quiet "$IMAGE_TAG" HEAD -- "${build_inputs[@]}"; then
+            echo 'Newer application changes are on main; their CI run will update deployment.'
+            exit 0
+          fi
+
+          # Replace just imageTag in the shared file used by all four services.
+          sed -i "s/^imageTag:.*/imageTag: $IMAGE_TAG/" local/kubernetes/values/deployment-images.yaml
+          if git diff --quiet; then
+            exit 0
+          fi
+
+          # The checkout token authenticates this push. GitHub does not start
+          # another CI run for a push made with its built-in GITHUB_TOKEN.
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add local/kubernetes/values/deployment-images.yaml
+          git commit -m "deploy images from $IMAGE_TAG"
+          git push origin HEAD:main

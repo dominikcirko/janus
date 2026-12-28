@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: authorization-server
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dominikcirko/janus.git
+    targetRevision: main
+    path: infra/kubernetes/services
+    helm:
+      releaseName: authorization-server
+      valueFiles:
+        - ../../../local/kubernetes/values/services.yaml
+        - ../../../local/kubernetes/values/authorization.yaml
+        - ../../../local/kubernetes/values/deployment-images.yaml
+      parameters:
+        - name: image
+          value: ghcr.io/dominikcirko/janus/authorization-server
+          forceString: true
+      valuesObject:
+        service:
+          nodePort: 30800
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: janus
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - FailOnSharedResource=true

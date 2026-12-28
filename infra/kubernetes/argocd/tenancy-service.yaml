@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tenancy-service
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: janus
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dominikcirko/janus.git
+    targetRevision: main
+    path: infra/kubernetes/services
+    helm:
+      releaseName: tenancy-service
+      valueFiles:
+        - ../../../local/kubernetes/values/services.yaml
+        - ../../../local/kubernetes/values/tenancy.yaml
+        - ../../../local/kubernetes/values/deployment-images.yaml
+      parameters:
+        - name: image
+          value: ghcr.io/dominikcirko/janus/tenancy-service
+          forceString: true
+      valuesObject:
+        service:
+          nodePort: 30802
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: janus
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - FailOnSharedResource=true
