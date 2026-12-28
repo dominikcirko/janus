@@ -6,6 +6,8 @@ env:
   JANUS_AUTHORIZATION_DATABASE_USERNAME: postgres
   JANUS_AUTHORIZATION_AUDIENCE: janus-api
   JANUS_IDENTITY_SERVICE_URL: http://identity-service:8080
+  JANUS_DASHBOARD_REDIRECT_URI: http://localhost:4200/auth/callback
+  JANUS_ONBOARDING_TENANT_ENVIRONMENT: DEVELOPMENT
   JANUS_SIGNING_KEYSTORE_PATH: /var/lib/janus/signing.p12
   JANUS_ACCESS_TOKEN_AUDIENCE: janus-api
   JANUS_ACCESS_TOKEN_LIFETIME: 5m
@@ -29,6 +31,9 @@ env:
   SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
 
 secretEnv:
+  JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN:
+    name: janus-organization-onboarding
+    key: token
   JANUS_AUTHORIZATION_DATABASE_PASSWORD:
     name: janus-postgres
     key: password

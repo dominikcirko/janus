@@ -38,6 +38,10 @@ server:
         same-site: lax
 
 janus:
+  onboarding:
+    issuer-base-url: ${JANUS_ISSUER}
+    dashboard-redirect-uri: ${JANUS_DASHBOARD_REDIRECT_URI}
+    tenant-environment: ${JANUS_ONBOARDING_TENANT_ENVIRONMENT}
   events:
     kafka:
       bootstrap-servers: ${JANUS_EVENTS_KAFKA_BOOTSTRAP_SERVERS}
@@ -74,11 +78,13 @@ janus:
       - /api/*
     public-post-paths:
       - /api/{version}/users/register
+      - /api/{version}/organizations/register
     audience: ${JANUS_AUTHORIZATION_AUDIENCE}
     tenant-issuer-service-url: ${JANUS_TENANT_ISSUER_SERVICE_URL}
     tenant-issuer-service-token: ${JANUS_TENANT_ISSUER_SERVICE_TOKEN}
     identity-service-url: ${JANUS_IDENTITY_SERVICE_URL}
     credential-verification-service-token: ${JANUS_CREDENTIAL_VERIFICATION_SERVICE_TOKEN}
+    organization-onboarding-service-token: ${JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN}
   jose:
     #todo: jwks uri currently uses http. when we introduce tls, change the var to https
     #todo: introduce tls when ready for traefik & k8s
