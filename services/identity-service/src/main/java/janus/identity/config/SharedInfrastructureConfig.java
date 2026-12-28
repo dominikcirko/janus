@@ -1,12 +1,14 @@
 package janus.identity.config;
 
 import janus.common.TenantIdentifierResolver;
+import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import janus.common.config.web.ApiVersioningConfig;
 import janus.common.config.web.ExceptionHandlingConfig;
 import janus.common.config.persistence.JpaAuditingConfig;
 import janus.common.config.security.PasswordEncodingConfig;
 import janus.common.config.security.TokenVerifierConfig;
 import janus.common.tenancy.TenantRoleClient;
+import janus.identity.onboarding.adapter.in.web.InternalOrganizationOwnerRegistrationController;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.security.InternalCredentialAuthenticationFilter;
@@ -38,6 +40,19 @@ public class SharedInfrastructureConfig {
         var filter = new InternalCredentialAuthenticationFilter(serviceToken);
         var registration = new FilterRegistrationBean<>(filter);
         registration.addUrlPatterns(InternalAuthenticationController.PATH, InternalRegistrationController.PATH);
+        return registration;
+    }
+
+    @Bean
+    private FilterRegistrationBean<InternalCredentialAuthenticationFilter> organizationOwnerAuthenticationFilter(
+            @Value("${janus.security.organization-onboarding-service-token}") String serviceToken) {
+        if (serviceToken.isBlank()) {
+            throw new InvalidConfigurationException(
+                    "janus.security.organization-onboarding-service-token must not be blank");
+        }
+        var registration = new FilterRegistrationBean<>(new InternalCredentialAuthenticationFilter(serviceToken));
+        registration.setName("organizationOwnerAuthenticationFilter");
+        registration.addUrlPatterns(InternalOrganizationOwnerRegistrationController.PATH);
         return registration;
     }
 

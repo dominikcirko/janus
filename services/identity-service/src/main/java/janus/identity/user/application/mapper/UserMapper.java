@@ -48,4 +48,7 @@ public interface UserMapper {
     User withUpdatedStatus(User user, UserStatus status);
 
     UserOutput toOutput(User user);
+
+    @Mapping(target = "status", constant = "ACTIVE")
+    User toActiveUser(UserOutput output);
 }

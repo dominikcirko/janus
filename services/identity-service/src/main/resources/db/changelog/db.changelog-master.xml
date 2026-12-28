@@ -6,5 +6,6 @@
 
     <include file="user.xml" relativeToChangelogFile="true"/>
     <include file="user-password.xml" relativeToChangelogFile="true"/>
+    <include file="organization-owner-registration.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
