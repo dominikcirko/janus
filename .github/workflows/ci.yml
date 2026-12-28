@@ -11,6 +11,7 @@ permissions:
   contents: read
 
 concurrency:
+  # Cancel an older PR run when new commits arrive. Let main runs finish publishing.
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -69,17 +70,23 @@ jobs:
       - name: Install kubeconform
         working-directory: ${{ runner.temp }}
         run: |
+          # Download the validator and check its checksum before running it.
           curl --fail --silent --show-error --location \
             https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
             --output kubeconform.tar.gz
           echo '9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform.tar.gz' | sha256sum --check
           mkdir -p bin
           tar -xzf kubeconform.tar.gz -C bin kubeconform
+
+          # GITHUB_PATH makes this directory available on PATH in later steps.
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Lint and render charts with local values
         run: |
+          # Use our local deployment settings to validate charts without a cluster.
           source local/kubernetes/cluster.env
           mkdir -p "$RUNNER_TEMP/manifests"
+
+          # Lint each chart, then render the Kubernetes YAML for the validator.
           for component in postgres redis kafka; do
             helm lint "infra/kubernetes/$component" --strict \
               --values "local/kubernetes/values/$component.yaml"
@@ -87,6 +94,9 @@ jobs:
               --values "local/kubernetes/values/$component.yaml" \
               > "$RUNNER_TEMP/manifests/$component.yaml"
           done
+
+          # Apicurio needs both NodePorts and matching browser-facing URLs.
+          # The array passes the same settings to lint and template.
           registry_values=(
             --values local/kubernetes/values/apicurio.yaml
             --set "registry.service.nodePort=$JANUS_REGISTRY_NODE_PORT"
@@ -97,33 +107,44 @@ jobs:
           helm lint infra/kubernetes/apicurio --strict "${registry_values[@]}"
           helm template janus-apicurio infra/kubernetes/apicurio --namespace janus \
             "${registry_values[@]}" > "$RUNNER_TEMP/manifests/apicurio.yaml"
-          for service in authorization identity tenancy logging; do
-            release="$service-service"
-            if [[ "$service" == authorization ]]; then
-              release=authorization-server
-            fi
-            port_variable="JANUS_${service^^}_NODE_PORT"
+
+          # Each row below supplies the values-file name, release name and NodePort.
+          # Read these directly instead of constructing variable names in Bash.
+          while read -r service release node_port; do
+            # Load shared settings first, then the service's overrides.
+            # The placeholder image tag is only used to render YAML, not deploy it.
             service_values=(
               --values local/kubernetes/values/services.yaml
               --values "local/kubernetes/values/$service.yaml"
               --set-string imageTag=ci
-              --set "service.nodePort=${!port_variable}"
+              --set "service.nodePort=$node_port"
             )
             helm lint infra/kubernetes/services --strict \
               "${service_values[@]}"
             helm template "$release" infra/kubernetes/services --namespace janus \
               "${service_values[@]}" \
               > "$RUNNER_TEMP/manifests/$service.yaml"
-          done
+          done <<EOF
+          authorization authorization-server $JANUS_AUTHORIZATION_NODE_PORT
+          identity identity-service $JANUS_IDENTITY_NODE_PORT
+          tenancy tenancy-service $JANUS_TENANCY_NODE_PORT
+          logging logging-service $JANUS_LOGGING_NODE_PORT
+          EOF
+
+          # Namespaces are plain YAML, so include them without rendering a chart.
           cp infra/kubernetes/namespaces.yaml "$RUNNER_TEMP/manifests/namespaces.yaml"
       - name: Validate standard resources and Strimzi custom resources
         run: |
           source local/kubernetes/cluster.env
+
+          # Check rendered fields against Kubernetes schemas and Strimzi CRD schemas.
+          # Strip the leading 'v' from our version because kubeconform expects digits.
           kubeconform -strict -summary \
             -kubernetes-version "${JANUS_KUBERNETES_VERSION#v}" \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             "$RUNNER_TEMP/manifests"
+
 
   images-pr:
     name: Build and scan PR images
@@ -139,6 +160,7 @@ jobs:
     with:
       service: ${{ matrix.service }}
       publish: false
+
 
   images-main:
     name: Build, scan and publish images
