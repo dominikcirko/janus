@@ -69,12 +69,10 @@ export const routes: Routes = [
       {
         path: 'tenants',
         title: 'Tenants | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Tenants',
-          description: 'Manage the isolated environments within your organization.',
-          icon: 'tenants',
-        },
+        loadComponent: () =>
+          import('./features/tenants/tenants-view/tenants-view.component').then(
+            (component) => component.TenantsViewComponent,
+          ),
       },
       {
         path: 'applications',

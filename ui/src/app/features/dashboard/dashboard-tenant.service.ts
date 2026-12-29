@@ -39,6 +39,12 @@ export class DashboardTenantService {
     ));
   }
 
+  refreshChoices(): Observable<readonly DashboardTenant[]> {
+    return this.http.get<readonly DashboardTenant[]>('/api/v1/dashboard/tenants', {
+      timeout: REQUEST_TIMEOUT_MS,
+    }).pipe(tap((tenants) => this.tenantList.set(tenants)));
+  }
+
   load(): Observable<void> {
     return defer(() => {
       if (this.loading() || this.switching()) {
@@ -47,10 +53,7 @@ export class DashboardTenantService {
       this.loadingState.set(true);
       this.loadErrorState.set(null);
       this.selectionErrorState.set(null);
-      return this.http.get<readonly DashboardTenant[]>('/api/v1/dashboard/tenants', {
-        timeout: REQUEST_TIMEOUT_MS,
-      }).pipe(
-        tap((tenants) => this.tenantList.set(tenants)),
+      return this.refreshChoices().pipe(
         catchError((error: unknown) => {
           this.loadErrorState.set(
             requestErrorDetails(error, 'Could not load your tenants. Please try again.').message,

@@ -1,0 +1,226 @@
+<janus-page-header
+  heading="Tenants"
+  description="Manage the environments within your selected organization."
+>
+  <div class="flex flex-wrap gap-3">
+    <button
+      janusButton
+      variant="secondary"
+      type="button"
+      [disabled]="loading() || saving() || editorOpen()"
+      (click)="load()"
+    >
+      Refresh
+    </button>
+    <button
+      janusButton
+      type="button"
+      [disabled]="loading() || saving()"
+      (click)="openEditor(null)"
+    >
+      New tenant
+    </button>
+  </div>
+</janus-page-header>
+
+@if (errorMessage()) {
+  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
+    <p>{{ errorMessage() }}</p>
+    @if (errorDetails().length) {
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+        @for (detail of errorDetails(); track $index) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+    @if (!editorOpen()) {
+      <button
+        janusButton
+        variant="secondary"
+        type="button"
+        class="mt-4"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    }
+  </div>
+}
+@if (successMessage()) {
+  <p
+    role="status"
+    class="mb-6 rounded-panel border border-border bg-surface p-4"
+  >
+    {{ successMessage() }}
+  </p>
+}
+@if (refreshWarning()) {
+  <p
+    role="alert"
+    class="mb-6 rounded-panel border border-border bg-surface p-4"
+  >
+    {{ refreshWarning() }}
+  </p>
+}
+
+@if (editorOpen()) {
+  <section
+    class="mb-8 max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+    aria-labelledby="tenant-editor-heading"
+  >
+    <h2
+      id="tenant-editor-heading"
+      class="text-base font-semibold"
+    >
+      {{ editing() ? 'Edit tenant' : 'Create tenant' }}
+    </h2>
+    <form
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      class="mt-5"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-5 sm:grid-cols-2">
+        <legend class="sr-only">Tenant details</legend>
+        <div>
+          <label for="tenant-editor-name" class="mb-1.5 block font-medium">Name</label>
+          <input
+            janusInput
+            id="tenant-editor-name"
+            formControlName="name"
+            autocomplete="off"
+            aria-required="true"
+          />
+        </div>
+        <div>
+          <label for="tenant-editor-slug" class="mb-1.5 block font-medium">Slug</label>
+          <input
+            janusInput
+            id="tenant-editor-slug"
+            formControlName="slug"
+            autocomplete="off"
+            autocapitalize="none"
+            [spellcheck]="false"
+            aria-required="true"
+          />
+        </div>
+        <div>
+          <label
+            for="tenant-editor-environment"
+            class="mb-1.5 block font-medium"
+          >
+            Environment
+          </label>
+          <select
+            janusInput
+            id="tenant-editor-environment"
+            formControlName="environment"
+            aria-required="true"
+          >
+            <option [ngValue]="null" disabled>Select an environment</option>
+            @for (environment of environments; track environment) {
+              <option [ngValue]="environment">{{ environment }}</option>
+            }
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          @if (editing(); as tenant) {
+            <p class="font-medium">Issuer</p>
+            <p class="mt-1 break-all font-mono text-sm text-muted">{{ tenant.issuer }}</p>
+          } @else {
+            <label for="tenant-editor-issuer" class="mb-1.5 block font-medium">Issuer</label>
+            <input
+              janusInput
+              id="tenant-editor-issuer"
+              type="text"
+              formControlName="issuer"
+              autocomplete="off"
+              autocapitalize="none"
+              [spellcheck]="false"
+              aria-required="true"
+              aria-describedby="tenant-issuer-hint"
+            />
+            <p
+              id="tenant-issuer-hint"
+              class="mt-1 text-xs text-muted"
+            >
+              The issuer identifier used in this tenant's access tokens.
+            </p>
+          }
+        </div>
+        <div class="flex flex-wrap justify-end gap-3 border-t border-border pt-5 sm:col-span-2">
+          <button
+            janusButton
+            variant="secondary"
+            type="button"
+            (click)="closeEditor()"
+          >
+            Cancel
+          </button>
+          <button
+            janusButton
+            type="submit"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Saving…' : 'Save tenant' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+}
+
+@if (loading()) {
+  <p role="status" class="text-muted">Loading tenants…</p>
+} @else if (loaded() && !tenants().length) {
+  <janus-empty-state
+    heading="No tenants"
+    description="Create a tenant to add an environment to this organization."
+    icon="tenants"
+  />
+} @else if (tenants().length) {
+  <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+    <table class="w-full text-left text-sm">
+      <caption class="sr-only">Tenants in your selected organization</caption>
+      <thead class="border-b border-border bg-surface-muted text-xs text-muted">
+        <tr>
+          <th scope="col" class="px-5 py-3 font-semibold">Tenant</th>
+          <th scope="col" class="px-5 py-3 font-semibold">Environment</th>
+          <th scope="col" class="px-5 py-3 font-semibold">Status</th>
+          <th scope="col" class="px-5 py-3 font-semibold">Issuer</th>
+          <th scope="col" class="px-5 py-3 font-semibold"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (tenant of tenants(); track tenant.id) {
+          <tr>
+            <th scope="row" class="px-5 py-4 font-medium">
+              <p>{{ tenant.name }}</p>
+              <p class="mt-1 font-normal text-muted">{{ tenant.slug }}</p>
+            </th>
+            <td class="px-5 py-4">{{ tenant.environment }}</td>
+            <td class="px-5 py-4">{{ tenant.status }}</td>
+            <td
+              class="max-w-xs break-all px-5 py-4 font-mono text-xs text-muted"
+            >
+              {{ tenant.issuer }}
+            </td>
+            <td class="px-5 py-4 text-right">
+              <button
+                janusButton
+                variant="secondary"
+                type="button"
+                [disabled]="saving()"
+                [attr.aria-label]="'Edit ' + tenant.name"
+                (click)="openEditor(tenant)"
+              >
+                Edit
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
