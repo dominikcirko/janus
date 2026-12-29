@@ -14,10 +14,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.jspecify.annotations.NonNull;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -31,6 +33,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.SimpleRequestExpectationManager;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.ModelAndView;
@@ -148,9 +151,21 @@ public class TokenVerifierConfigIntegrationTest {
     @BeforeEach
     void setUp() {
         var builder = RestClient.builder();
-        server = MockRestServiceServer.bindTo(builder).build();
+        var expectations = new SimpleRequestExpectationManager();
+        server = MockRestServiceServer.bindTo(builder).build(expectations);
         contextRunner = new ApplicationContextRunner()
                 .withUserConfiguration(TokenVerifierConfig.class)
+                .withBean(BeanPostProcessor.class, () -> new BeanPostProcessor() {
+                    @Override
+                    public @NonNull Object postProcessAfterInitialization(@NonNull Object bean, @NonNull String name) {
+                        if ("tenancyServiceRestClient".equals(name) && bean instanceof RestClient client) {
+                            var clientBuilder = client.mutate();
+                            MockRestServiceServer.bindTo(clientBuilder).build(expectations);
+                            return clientBuilder.build();
+                        }
+                        return bean;
+                    }
+                })
                 .withBean(PropertySourcesPlaceholderConfigurer.class, PropertySourcesPlaceholderConfigurer::new)
                 .withBean(ObjectMapper.class, ObjectMapper::new)
                 .withBean(RedisConnectionFactory.class, () -> connectionFactoryMock)
