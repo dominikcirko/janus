@@ -8,4 +8,7 @@ export type IconName =
   | 'settings'
   | 'search'
   | 'arrow-left'
-  | 'arrow-right';
+  | 'arrow-right'
+  | 'more-horizontal'
+  | 'close'
+  | 'check-circle';

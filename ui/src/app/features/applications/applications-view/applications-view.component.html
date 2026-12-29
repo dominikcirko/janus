@@ -51,10 +51,10 @@
   <p role="status" class="text-muted">Loading applications…</p>
 } @else if (result(); as result) {
   @if (result.content.length) {
-    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+    <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Applications in the selected tenant</caption>
-        <thead class="border-b border-border bg-surface-muted text-xs text-muted">
+        <thead class="border-b-2 border-border text-xs text-muted">
           <tr>
             <th scope="col" class="px-5 py-3 font-semibold">Application</th>
             <th scope="col" class="px-5 py-3 font-semibold">Type</th>
@@ -62,7 +62,7 @@
             <th scope="col" class="px-5 py-3 font-semibold">Authentication method</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border">
+        <tbody class="divide-y divide-border-muted">
           @for (application of result.content; track application.client_id) {
             <tr>
               <th scope="row" class="px-5 py-4 font-medium">

@@ -3,7 +3,7 @@
   description="Manage user identities in the selected tenant."
 >
   <div class="flex flex-wrap gap-3">
-    <button janusButton variant="secondary" type="button" [disabled]="loading()" (click)="load()">
+    <button janusButton variant="secondary" type="button" [disabled]="loading() || pendingDelete() !== null" (click)="load()">
       Refresh
     </button>
     <a
@@ -35,27 +35,49 @@
   <p role="status" class="text-muted">Loading users…</p>
 } @else if (users(); as users) {
   @if (users.length) {
-    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+    <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Users in the selected tenant</caption>
-        <thead class="border-b border-border bg-surface-muted text-xs text-muted">
+        <thead class="border-b-2 border-border text-xs text-muted">
           <tr>
-            <th scope="col" class="px-5 py-3 font-semibold">User</th>
+            <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Picture</span></th>
+            <th scope="col" class="px-5 py-3 font-semibold">Name</th>
             <th scope="col" class="px-5 py-3 font-semibold">Status</th>
             <th scope="col" class="px-5 py-3 font-semibold">Email verification</th>
+            <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-border">
+        <tbody class="divide-y divide-border-muted">
           @for (user of users; track user.id) {
             <tr>
+              <td class="px-3 py-4">
+                <janus-avatar [name]="displayName(user)" [picture]="user.pictureUri" />
+              </td>
               <th scope="row" class="px-5 py-4 font-medium">
                 <a [routerLink]="['/users', user.id]" class="break-words hover:underline">
-                  {{ user.displayName || user.email }}
+                  {{ displayName(user) }}
                 </a>
                 <p class="mt-1 break-all font-normal text-muted">{{ user.email }}</p>
               </th>
               <td class="px-5 py-4">{{ user.status }}</td>
               <td class="px-5 py-4">{{ user.emailVerified ? 'Verified' : 'Not verified' }}</td>
+              <td class="px-3 py-4 text-right">
+                <janus-action-menu
+                  [menuId]="'user-actions-' + user.id"
+                  [label]="'Actions for ' + user.email"
+                >
+                  <a
+                    [routerLink]="['/users', user.id]"
+                    [queryParams]="{ edit: 'true' }"
+                    class="flex min-h-10 items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted"
+                  >Edit</a>
+                  <button
+                    type="button"
+                    (click)="pendingDelete.set(user)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-danger hover:bg-surface-muted"
+                  >Delete</button>
+                </janus-action-menu>
+              </td>
             </tr>
           }
         </tbody>
@@ -68,4 +90,12 @@
       icon="users"
     />
   }
+}
+
+@if (pendingDelete(); as user) {
+  <janus-user-delete-dialog
+    [user]="user"
+    (dismissed)="pendingDelete.set(null)"
+    (deleted)="userDeleted($event)"
+  />
 }

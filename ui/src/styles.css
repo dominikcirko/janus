@@ -14,6 +14,7 @@
   --color-muted: #5c5e63;
   --color-subtle: #76787d;
   --color-border: #d3d4d1;
+  --color-border-muted: #e6e7e2;
   --color-link: #285cda;
   --color-link-hover: #1948b2;
   --color-focus: #285cda;
@@ -21,6 +22,12 @@
   --color-action-hover: #303236;
   --color-on-action: #ffffff;
   --color-danger: #a52b2b;
+  --color-success: #166534;
+  --color-avatar-blue: #2563eb;
+  --color-avatar-green: #15803d;
+  --color-avatar-purple: #7e22ce;
+  --color-avatar-orange: #c2410c;
+  --color-avatar-fallback: #6b7280;
   --color-sidebar: #18191b;
   --color-sidebar-hover: #25272a;
   --color-sidebar-active: #35373b;

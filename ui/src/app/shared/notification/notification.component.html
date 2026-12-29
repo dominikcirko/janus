@@ -1,0 +1,14 @@
+@if (notifications.message(); as message) {
+  <div class="fixed right-5 bottom-5 left-5 z-50 flex items-center gap-3 rounded-panel border border-border bg-surface p-4 shadow-panel sm:left-auto sm:max-w-md">
+    <janus-icon name="check-circle" class="text-xl text-success" />
+    <p class="flex-1">{{ message }}</p>
+    <button
+      type="button"
+      aria-label="Dismiss notification"
+      (click)="notifications.dismiss()"
+      class="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-muted"
+    >
+      <janus-icon name="close" class="text-lg" />
+    </button>
+  </div>
+}

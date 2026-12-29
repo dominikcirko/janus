@@ -5,7 +5,21 @@
 <janus-page-header
   [heading]="created() ? 'User created' : userId() ? 'User profile' : 'Create user'"
   [description]="userId() ? 'View account details and update the user profile.' : 'Add a user identity to the selected tenant.'"
-/>
+>
+  @if (userId() && user(); as user) {
+    <div class="flex gap-3">
+      <button janusButton type="button" [disabled]="saving() || editing()" (click)="setEditing(true)">
+        Edit
+      </button>
+      <button
+        type="button"
+        [disabled]="saving()"
+        (click)="pendingDelete.set(user)"
+        class="inline-flex min-h-10 items-center justify-center rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-danger hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+      >Delete</button>
+    </div>
+  }
+</janus-page-header>
 
 @if (errorMessage()) {
   <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
@@ -23,11 +37,6 @@
       </button>
     }
   </div>
-}
-@if (saved() && !created()) {
-  <p role="status" class="mb-6 rounded-panel border border-border bg-surface p-4">
-    User profile updated.
-  </p>
 }
 
 @if (created()) {
@@ -64,7 +73,10 @@
       aria-labelledby="user-account-heading"
       class="mb-6 max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
     >
-      <h2 id="user-account-heading" class="text-base font-semibold">Account details</h2>
+      <div class="flex items-center gap-3">
+        <janus-avatar [name]="displayName(user)" [picture]="user.pictureUri" />
+        <h2 id="user-account-heading" class="text-base font-semibold">Account details</h2>
+      </div>
       <dl class="mt-5 grid gap-5 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <dt class="font-medium">User ID</dt>
@@ -91,80 +103,91 @@
     class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
   >
     <h2 id="user-profile-heading" class="text-base font-semibold">Profile</h2>
-    <p class="mt-2 text-sm text-muted">Profile fields are optional. Use Clear to remove a value.</p>
-    <form
-      novalidate
-      [formGroup]="form"
-      (ngSubmit)="save()"
-      [attr.aria-busy]="saving()"
-      class="mt-6"
-    >
-      <fieldset [disabled]="saving()" class="min-w-0 space-y-6">
-        <legend class="sr-only">User profile settings</legend>
-        @if (!userId()) {
-          <fieldset [formGroup]="credentialsForm" class="min-w-0">
-            <legend class="mb-4 font-semibold">Sign-in details</legend>
-            <div class="grid gap-5 sm:grid-cols-2">
+    @if (!userId() || editing()) {
+      <p class="mt-2 text-sm text-muted">Profile fields are optional. Use Clear to remove a value.</p>
+      <form
+        novalidate
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        [attr.aria-busy]="saving()"
+        class="mt-6"
+      >
+        <fieldset [disabled]="saving()" class="min-w-0 space-y-6">
+          <legend class="sr-only">User profile settings</legend>
+          @if (!userId()) {
+            <fieldset [formGroup]="credentialsForm" class="min-w-0">
+              <legend class="mb-4 font-semibold">Sign-in details</legend>
+              <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label for="user-email" class="mb-1.5 block font-medium">Email</label>
+                  <input
+                    janusInput
+                    id="user-email"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    [spellcheck]="false"
+                    aria-required="true"
+                  />
+                </div>
+                <div>
+                  <label for="user-password" class="mb-1.5 block font-medium">Password</label>
+                  <input
+                    janusInput
+                    id="user-password"
+                    type="password"
+                    formControlName="password"
+                    autocomplete="new-password"
+                    aria-required="true"
+                  />
+                </div>
+              </div>
+            </fieldset>
+          }
+          <div class="grid gap-5 sm:grid-cols-2">
+            @for (field of profileFields; track field.key) {
               <div>
-                <label for="user-email" class="mb-1.5 block font-medium">Email</label>
+                <div class="mb-1.5 flex items-center justify-between gap-3">
+                  <label [for]="'user-' + field.key" class="font-medium">{{ field.label }}</label>
+                  @if (form.controls[field.key].value !== null) {
+                    <button
+                      type="button"
+                      class="min-h-8 px-2 text-sm text-link hover:underline"
+                      [attr.aria-label]="'Clear ' + field.label"
+                      (click)="form.controls[field.key].reset()"
+                    >Clear</button>
+                  }
+                </div>
                 <input
                   janusInput
-                  id="user-email"
-                  type="email"
-                  formControlName="email"
+                  [id]="'user-' + field.key"
+                  [formControlName]="field.key"
                   autocomplete="off"
-                  autocapitalize="none"
-                  [spellcheck]="false"
-                  aria-required="true"
                 />
               </div>
-              <div>
-                <label for="user-password" class="mb-1.5 block font-medium">Password</label>
-                <input
-                  janusInput
-                  id="user-password"
-                  type="password"
-                  formControlName="password"
-                  autocomplete="new-password"
-                  aria-required="true"
-                />
-              </div>
-            </div>
-          </fieldset>
+            }
+          </div>
+          <div class="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
+            @if (user()) {
+              <button janusButton variant="secondary" type="button" (click)="setEditing(false)">Cancel</button>
+            }
+            <button janusButton type="submit" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : userId() ? 'Save changes' : 'Create user' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    } @else if (user(); as user) {
+      <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+        @for (field of profileFields; track field.key) {
+          <div>
+            <dt class="font-medium">{{ field.label }}</dt>
+            <dd class="mt-1 break-words text-muted">{{ user[field.key] || '—' }}</dd>
+          </div>
         }
-        <div class="grid gap-5 sm:grid-cols-2">
-          @for (field of profileFields; track field.key) {
-            <div>
-              <div class="mb-1.5 flex items-center justify-between gap-3">
-                <label [for]="'user-' + field.key" class="font-medium">{{ field.label }}</label>
-                @if (form.controls[field.key].value !== null) {
-                  <button
-                    type="button"
-                    class="min-h-8 px-2 text-sm text-link hover:underline"
-                    [attr.aria-label]="'Clear ' + field.label"
-                    (click)="form.controls[field.key].reset()"
-                  >Clear</button>
-                }
-              </div>
-              <input
-                janusInput
-                [id]="'user-' + field.key"
-                [formControlName]="field.key"
-                autocomplete="off"
-              />
-            </div>
-          }
-        </div>
-        <div class="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
-          @if (user()) {
-            <button janusButton variant="secondary" type="button" (click)="resetForm()">Reset changes</button>
-          }
-          <button janusButton type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : userId() ? 'Save changes' : 'Create user' }}
-          </button>
-        </div>
-      </fieldset>
-    </form>
+      </dl>
+    }
   </section>
 
   @if (user(); as user) {
@@ -182,4 +205,12 @@
       </div>
     </details>
   }
+}
+
+@if (pendingDelete(); as user) {
+  <janus-user-delete-dialog
+    [user]="user"
+    (dismissed)="pendingDelete.set(null)"
+    (deleted)="userDeleted()"
+  />
 }

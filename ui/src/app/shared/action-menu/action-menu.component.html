@@ -1,0 +1,27 @@
+<button
+  #trigger
+  type="button"
+  [disabled]="disabled()"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="menuId()"
+  [attr.popovertarget]="menuId()"
+  (click)="toggle($event)"
+  class="inline-flex size-9 items-center justify-center rounded-control border border-border bg-surface hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <janus-icon name="more-horizontal" class="text-lg" />
+</button>
+<div
+  #panel
+  [id]="menuId()"
+  popover="auto"
+  role="group"
+  [attr.aria-label]="label()"
+  [style.top.px]="top()"
+  [style.left.px]="left()"
+  (click)="close()"
+  (toggle)="visibilityChanged()"
+  class="fixed right-auto bottom-auto m-0 min-w-40 rounded-control border border-border bg-surface p-1 text-left shadow-panel"
+>
+  <ng-content />
+</div>

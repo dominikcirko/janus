@@ -172,10 +172,10 @@
     icon="tenants"
   />
 } @else if (tenants().length) {
-  <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+  <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
       <caption class="sr-only">Tenants in your selected organization</caption>
-      <thead class="border-b border-border bg-surface-muted text-xs text-muted">
+      <thead class="border-b-2 border-border text-xs text-muted">
         <tr>
           <th scope="col" class="px-5 py-3 font-semibold">Tenant</th>
           <th scope="col" class="px-5 py-3 font-semibold">Environment</th>
@@ -184,7 +184,7 @@
           <th scope="col" class="px-5 py-3 font-semibold"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="divide-y divide-border-muted">
         @for (tenant of tenants(); track tenant.id) {
           <tr>
             <th scope="row" class="px-5 py-4 font-medium">

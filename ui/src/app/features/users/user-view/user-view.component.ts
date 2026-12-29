@@ -1,13 +1,17 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, EMPTY, finalize, skip, startWith, Subject, switchMap, takeUntil, tap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY, finalize, map, skip, startWith, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { NotificationService } from '../../../shared/notification/notification.service';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
+import { UserDeleteDialogComponent } from '../user-delete-dialog/user-delete-dialog.component';
+import { userDisplayName } from '../user-display-name';
 import { User } from '../user.model';
 import { UserService } from '../user.service';
 
@@ -20,19 +24,23 @@ import { UserService } from '../user.service';
     PageHeaderComponent,
     ButtonDirective,
     InputDirective,
+    AvatarComponent,
+    UserDeleteDialogComponent,
   ],
   templateUrl: './user-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserViewComponent implements OnInit {
+  protected readonly displayName = userDisplayName;
   protected readonly form;
   protected readonly credentialsForm;
+  protected readonly editing;
   protected readonly userId = signal<string | null>(null);
   protected readonly user = signal<User | null>(null);
   protected readonly created = computed(() => this.userId() === null && this.user() !== null);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly saved = signal(false);
+  protected readonly pendingDelete = signal<User | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
   protected readonly profileFields = [
@@ -48,6 +56,8 @@ export class UserViewComponent implements OnInit {
     forms: NonNullableFormBuilder,
     private readonly service: UserService,
     private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly notifications: NotificationService,
     private readonly destroyRef: DestroyRef,
   ) {
     this.form = forms.group({
@@ -57,6 +67,10 @@ export class UserViewComponent implements OnInit {
       pictureUri: forms.control<string | null>(null),
     });
     this.credentialsForm = forms.group({ email: '', password: '' });
+    this.editing = toSignal(
+      route.queryParamMap.pipe(map((parameters) => parameters.get('edit') === 'true')),
+      { initialValue: false },
+    );
   }
 
   ngOnInit(): void {
@@ -108,6 +122,22 @@ export class UserViewComponent implements OnInit {
     this.clearFeedback();
   }
 
+  protected setEditing(editing: boolean): void {
+    this.resetForm();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { edit: editing ? 'true' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected userDeleted(): void {
+    this.pendingDelete.set(null);
+    this.notifications.success('User deleted successfully.');
+    void this.router.navigate(['/users']);
+  }
+
   protected save(): void {
     const userId = this.userId();
     const current = this.user();
@@ -119,6 +149,7 @@ export class UserViewComponent implements OnInit {
       ? this.service.update(userId, { ...profile, userMetadata: current.userMetadata })
       : this.service.create({ ...profile, ...this.credentialsForm.getRawValue(), userMetadata: {} });
     this.saving.set(true);
+    this.notifications.dismiss();
     this.clearFeedback();
     operation.pipe(
       takeUntil(this.route.paramMap.pipe(skip(1))),
@@ -128,8 +159,12 @@ export class UserViewComponent implements OnInit {
       next: (user) => {
         this.user.set(user);
         this.credentialsForm.reset();
-        this.resetForm();
-        this.saved.set(true);
+        if (userId !== null) {
+          this.setEditing(false);
+          this.notifications.success('User updated successfully.');
+        } else {
+          this.resetForm();
+        }
       },
       error: (error: unknown) => this.showError(
         error,
@@ -143,7 +178,6 @@ export class UserViewComponent implements OnInit {
   private clearFeedback(): void {
     this.errorMessage.set(null);
     this.errorDetails.set([]);
-    this.saved.set(false);
   }
 
   private showError(error: unknown, fallback: string): void {
