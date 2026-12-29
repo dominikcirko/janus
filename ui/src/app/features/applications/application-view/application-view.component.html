@@ -252,33 +252,32 @@
           <fieldset [formGroup]="registrationForm" class="min-w-0 space-y-5 border-t border-border pt-5">
             <legend class="pr-3 font-semibold">OAuth settings</legend>
             <p class="text-sm text-muted">Leave these settings unchanged to use the server defaults.</p>
-            <div>
-              <label for="application-auth-method" class="mb-1.5 block font-medium">
-                Token endpoint authentication
-              </label>
-              <select janusInput id="application-auth-method" formControlName="token_endpoint_auth_method">
-                <option [ngValue]="null">Use server default</option>
-                <option value="none">None — public client</option>
-                <option value="client_secret_basic">Client secret basic — confidential client</option>
-              </select>
-            </div>
-            <janus-multi-select-dropdown
+            <janus-dropdown
+              inputId="application-auth-method"
+              label="Token endpoint authentication"
+              [options]="authenticationMethods"
+              [value]="registrationForm.controls.token_endpoint_auth_method.value"
+              [disabled]="saving()"
+              (valueChange)="registrationForm.controls.token_endpoint_auth_method.setValue($event)"
+            />
+            <janus-dropdown
               inputId="application-grants"
               label="Grant types"
               placeholder="Use server default"
               [options]="grants"
-              [value]="registrationForm.controls.grant_types.value"
+              [multiple]="true"
+              [values]="registrationForm.controls.grant_types.value"
               [disabled]="saving()"
-              (valueChange)="registrationForm.controls.grant_types.setValue($event)"
+              (valuesChange)="registrationForm.controls.grant_types.setValue($event)"
             />
-            <div>
-              <label for="application-responses" class="mb-1.5 block font-medium">Response types</label>
-              <select janusInput id="application-responses" formControlName="response_types">
-                <option [ngValue]="null">Use server default</option>
-                <option [ngValue]="['code']">Authorization code (code)</option>
-                <option [ngValue]="[]">None</option>
-              </select>
-            </div>
+            <janus-dropdown
+              inputId="application-responses"
+              label="Response types"
+              [options]="responseTypes"
+              [value]="registrationForm.controls.response_types.value"
+              [disabled]="saving()"
+              (valueChange)="registrationForm.controls.response_types.setValue($event)"
+            />
             <button janusButton variant="secondary" type="button" (click)="registrationForm.reset()">
               Reset OAuth settings
             </button>

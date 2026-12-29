@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiPage } from '../../../core/http/api-page.model';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
+import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
+import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
-import { InputDirective } from '../../../shared/input/input.directive';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { PageNavComponent } from '../../../shared/page-nav/page-nav.component';
 import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
@@ -17,19 +18,25 @@ import { ApplicationService } from '../application.service';
 @Component({
   selector: 'janus-applications-view',
   imports: [
-    ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
     PageNavComponent,
     EmptyStateComponent,
     ButtonDirective,
-    InputDirective,
+    DropdownComponent,
   ],
   templateUrl: './applications-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApplicationsViewComponent implements OnInit {
   protected readonly sortControl = new FormControl('clientName,asc', { nonNullable: true });
+  protected readonly sortOptions: readonly DropdownOption<string>[] = [
+    { value: 'clientName,asc', label: 'Name: A–Z' },
+    { value: 'clientName,desc', label: 'Name: Z–A' },
+    { value: 'clientId,asc', label: 'Client ID' },
+    { value: 'type,asc', label: 'Client type' },
+    { value: 'status,asc', label: 'Status' },
+  ];
   protected readonly result = signal<ApiPage<ClientMetadata> | null>(null);
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

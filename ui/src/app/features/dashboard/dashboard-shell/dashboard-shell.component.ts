@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ButtonDirective } from '../../../shared/button/button.directive';
+import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { InputDirective } from '../../../shared/input/input.directive';
 import { TENANT_NAVIGATION, WORKSPACE_NAVIGATION } from '../dashboard-navigation';
 import { DashboardTenantService } from '../dashboard-tenant.service';
 
@@ -18,8 +17,7 @@ import { DashboardTenantService } from '../dashboard-tenant.service';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    ReactiveFormsModule,
-    InputDirective,
+    DropdownComponent,
     ButtonDirective,
     EmptyStateComponent,
   ],
@@ -30,30 +28,17 @@ import { DashboardTenantService } from '../dashboard-tenant.service';
 export class DashboardShellComponent implements OnInit {
   protected readonly workspaceNavigation = WORKSPACE_NAVIGATION;
   protected readonly tenantNavigation = TENANT_NAVIGATION;
-  protected readonly tenantControl = new FormControl('', { nonNullable: true });
+  protected readonly tenantOptions = computed(() => this.dashboard.tenants().map((tenant) => ({
+    value: tenant.tenantId,
+    label: `${tenant.organizationName} / ${tenant.tenantName} (${tenant.environment})`,
+  })));
 
   constructor(
     protected readonly dashboard: DashboardTenantService,
     private readonly auth: AuthService,
     private readonly router: Router,
     private readonly destroyRef: DestroyRef,
-  ) {
-    effect(() => {
-      this.tenantControl.setValue(this.dashboard.activeTenant()?.tenantId ?? '', { emitEvent: false });
-      if (
-        this.dashboard.loading() || this.dashboard.switching() ||
-        !this.dashboard.tenants().length || this.dashboard.loadError()
-      ) {
-        this.tenantControl.disable({ emitEvent: false });
-      } else {
-        this.tenantControl.enable({ emitEvent: false });
-      }
-    });
-    this.tenantControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((tenantId) => {
-      this.tenantControl.setValue(this.dashboard.activeTenant()?.tenantId ?? '', { emitEvent: false });
-      this.observe(this.dashboard.select(tenantId));
-    });
-  }
+  ) {}
 
   ngOnInit(): void {
     this.reloadTenants();
@@ -61,6 +46,10 @@ export class DashboardShellComponent implements OnInit {
 
   protected reloadTenants(): void {
     this.observe(this.dashboard.load());
+  }
+
+  protected selectTenant(tenantId: string): void {
+    this.observe(this.dashboard.select(tenantId));
   }
 
   private observe(operation: Observable<void>): void {

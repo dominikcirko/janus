@@ -13,14 +13,14 @@
 <fieldset [disabled]="loading()" class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <legend class="sr-only">Application list controls</legend>
   <div class="w-full sm:w-64">
-    <label for="application-sort" class="mb-1.5 block font-medium">Sort by</label>
-    <select janusInput id="application-sort" [formControl]="sortControl">
-      <option value="clientName,asc">Name: A–Z</option>
-      <option value="clientName,desc">Name: Z–A</option>
-      <option value="clientId,asc">Client ID</option>
-      <option value="type,asc">Client type</option>
-      <option value="status,asc">Status</option>
-    </select>
+    <janus-dropdown
+      inputId="application-sort"
+      label="Sort by"
+      [options]="sortOptions"
+      [value]="sortControl.value"
+      [disabled]="loading()"
+      (valueChange)="sortControl.setValue($event)"
+    />
   </div>
   <button janusButton variant="secondary" type="button" (click)="load()">Refresh</button>
 </fieldset>

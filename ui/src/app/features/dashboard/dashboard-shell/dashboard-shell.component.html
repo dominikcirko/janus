@@ -102,15 +102,16 @@
       </div>
       <div class="flex flex-wrap items-end gap-3 py-3">
         <div class="w-full sm:w-80">
-          <label for="dashboard-tenant" class="mb-1 block text-xs font-medium text-muted">Tenant</label>
-          <select janusInput id="dashboard-tenant" [formControl]="tenantControl" [attr.aria-busy]="dashboard.switching()">
-            <option value="" disabled>Select a tenant</option>
-            @for (tenant of dashboard.tenants(); track tenant.tenantId) {
-              <option [value]="tenant.tenantId">
-                {{ tenant.organizationName }} / {{ tenant.tenantName }} ({{ tenant.environment }})
-              </option>
-            }
-          </select>
+          <janus-dropdown
+            inputId="dashboard-tenant"
+            label="Tenant"
+            placeholder="Select a tenant"
+            [options]="tenantOptions()"
+            [value]="dashboard.activeTenant()?.tenantId ?? null"
+            [disabled]="dashboard.loading() || dashboard.switching() || !dashboard.tenants().length || dashboard.loadError() !== null"
+            [attr.aria-busy]="dashboard.switching()"
+            (valueChange)="selectTenant($event)"
+          />
         </div>
         <button
           janusButton

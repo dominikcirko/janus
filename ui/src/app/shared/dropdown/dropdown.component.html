@@ -34,17 +34,43 @@
     class="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-control border border-border bg-surface p-1 shadow-panel"
   >
     @for (option of options(); track option.value) {
-      <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-3 py-2 hover:bg-surface-muted">
-        <input
-          #choice
-          type="checkbox"
-          [checked]="value()?.includes(option.value) ?? false"
+      @if (multiple()) {
+        <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-3 py-2 hover:bg-surface-muted">
+          <input
+            #choice
+            type="checkbox"
+            [checked]="isSelected(option.value)"
+            [disabled]="disabled()"
+            (change)="toggle(option.value, choice.checked)"
+            class="size-4 shrink-0 accent-action"
+          />
+          <span>{{ option.label }}</span>
+        </label>
+      } @else {
+        <button
+          type="button"
           [disabled]="disabled()"
-          (change)="toggle(option.value, choice.checked)"
-          class="size-4 shrink-0 accent-action"
-        />
-        <span>{{ option.label }}</span>
-      </label>
+          [attr.aria-pressed]="isSelected(option.value)"
+          [class.bg-surface-muted]="isSelected(option.value)"
+          (click)="choose(option.value)"
+          class="flex min-h-10 w-full items-center justify-between gap-3 rounded-control px-3 py-2 text-left hover:bg-surface-muted"
+        >
+          <span>{{ option.label }}</span>
+          @if (isSelected(option.value)) {
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              class="size-4 shrink-0"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          }
+        </button>
+      }
     }
   </div>
 }

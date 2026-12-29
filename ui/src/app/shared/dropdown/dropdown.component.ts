@@ -5,15 +5,15 @@ import {
   effect,
   ElementRef,
   input,
-  model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import { DropdownOption } from './dropdown.model';
 
 @Component({
-  selector: 'janus-multi-select-dropdown',
-  templateUrl: './multi-select-dropdown.component.html',
+  selector: 'janus-dropdown',
+  templateUrl: './dropdown.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
@@ -22,17 +22,25 @@ import { DropdownOption } from './dropdown.model';
     '(keydown.escape)': 'closeWithKeyboard($event)',
   },
 })
-export class MultiSelectDropdownComponent<T extends string> {
+export class DropdownComponent<T> {
   readonly inputId = input.required<string>();
   readonly label = input.required<string>();
   readonly options = input.required<readonly DropdownOption<T>[]>();
-  readonly placeholder = input('Select options');
+  readonly placeholder = input('Select an option');
+  readonly multiple = input(false);
   readonly disabled = input(false);
-  readonly value = model<readonly T[] | null>(null);
+  readonly value = input<T | null>(null);
+  readonly values = input<readonly T[] | null>(null);
+  readonly valueChange = output<T>();
+  readonly valuesChange = output<readonly T[]>();
 
   protected readonly open = signal(false);
   protected readonly summary = computed(() => {
-    const selected = this.value();
+    if (!this.multiple()) {
+      return this.options().find((option) => Object.is(option.value, this.value()))?.label
+        ?? this.placeholder();
+    }
+    const selected = this.values();
     if (selected === null) {
       return this.placeholder();
     }
@@ -53,8 +61,20 @@ export class MultiSelectDropdownComponent<T extends string> {
   }
 
   protected toggle(value: T, checked: boolean): void {
-    const selected = this.value() ?? [];
-    this.value.set(checked ? [...selected, value] : selected.filter((item) => item !== value));
+    const selected = this.values() ?? [];
+    this.valuesChange.emit(checked ? [...selected, value] : selected.filter((item) => item !== value));
+  }
+
+  protected choose(value: T): void {
+    this.valueChange.emit(value);
+    this.open.set(false);
+    this.trigger().nativeElement.focus();
+  }
+
+  protected isSelected(value: T): boolean {
+    return this.multiple()
+      ? this.values()?.includes(value) ?? false
+      : Object.is(this.value(), value);
   }
 
   protected closeOutside(event: PointerEvent): void {

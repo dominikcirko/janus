@@ -16,7 +16,7 @@ import {
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
-import { MultiSelectDropdownComponent } from '../../../shared/dropdown/multi-select-dropdown.component';
+import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { InputDirective } from '../../../shared/input/input.directive';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import {
@@ -35,7 +35,7 @@ import { ApplicationService } from '../application.service';
     PageHeaderComponent,
     ButtonDirective,
     InputDirective,
-    MultiSelectDropdownComponent,
+    DropdownComponent,
   ],
   templateUrl: './application-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +56,16 @@ export class ApplicationViewComponent implements OnInit {
     { value: 'refresh_token', label: 'Refresh token' },
     { value: 'client_credentials', label: 'Client credentials' },
     { value: 'urn:ietf:params:oauth:grant-type:device_code', label: 'Device code' },
+  ];
+  protected readonly authenticationMethods: readonly DropdownOption<ClientAuthenticationMethod | null>[] = [
+    { value: null, label: 'Use server default' },
+    { value: 'none', label: 'None — public client' },
+    { value: 'client_secret_basic', label: 'Client secret basic — confidential client' },
+  ];
+  protected readonly responseTypes: readonly DropdownOption<readonly 'code'[] | null>[] = [
+    { value: null, label: 'Use server default' },
+    { value: ['code'], label: 'Authorization code (code)' },
+    { value: [], label: 'None' },
   ];
 
   private readonly reload = new Subject<void>();

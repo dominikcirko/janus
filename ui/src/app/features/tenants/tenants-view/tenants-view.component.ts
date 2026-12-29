@@ -4,6 +4,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
+import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
+import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { InputDirective } from '../../../shared/input/input.directive';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
@@ -19,6 +21,7 @@ import { TenantService } from '../tenant.service';
     EmptyStateComponent,
     ButtonDirective,
     InputDirective,
+    DropdownComponent,
   ],
   templateUrl: './tenants-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +38,10 @@ export class TenantsViewComponent implements OnInit {
   protected readonly errorDetails = signal<readonly string[]>([]);
   protected readonly successMessage = signal<string | null>(null);
   protected readonly refreshWarning = signal<string | null>(null);
-  protected readonly environments: readonly TenantEnvironment[] = [
-    'DEVELOPMENT',
-    'STAGING',
-    'PRODUCTION',
+  protected readonly environments: readonly DropdownOption<TenantEnvironment>[] = [
+    { value: 'DEVELOPMENT', label: 'DEVELOPMENT' },
+    { value: 'STAGING', label: 'STAGING' },
+    { value: 'PRODUCTION', label: 'PRODUCTION' },
   ];
 
   constructor(

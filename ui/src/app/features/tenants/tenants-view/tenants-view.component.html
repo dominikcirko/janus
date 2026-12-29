@@ -106,23 +106,15 @@
           />
         </div>
         <div>
-          <label
-            for="tenant-editor-environment"
-            class="mb-1.5 block font-medium"
-          >
-            Environment
-          </label>
-          <select
-            janusInput
-            id="tenant-editor-environment"
-            formControlName="environment"
-            aria-required="true"
-          >
-            <option [ngValue]="null" disabled>Select an environment</option>
-            @for (environment of environments; track environment) {
-              <option [ngValue]="environment">{{ environment }}</option>
-            }
-          </select>
+          <janus-dropdown
+            inputId="tenant-editor-environment"
+            label="Environment"
+            placeholder="Select an environment"
+            [options]="environments"
+            [value]="form.controls.environment.value"
+            [disabled]="saving()"
+            (valueChange)="form.controls.environment.setValue($event)"
+          />
         </div>
         <div class="sm:col-span-2">
           @if (editing(); as tenant) {

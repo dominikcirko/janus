@@ -1,4 +1,4 @@
-export interface DropdownOption<T extends string> {
+export interface DropdownOption<T> {
   readonly value: T;
   readonly label: string;
 }
