@@ -77,12 +77,26 @@ export const routes: Routes = [
       {
         path: 'applications',
         title: 'Applications | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Applications',
-          description: 'Connect your applications to Janus to authenticate their users.',
-          icon: 'applications',
-        },
+        loadComponent: () =>
+          import('./features/applications/applications-view/applications-view.component').then(
+            (component) => component.ApplicationsViewComponent,
+          ),
+      },
+      {
+        path: 'applications/new',
+        title: 'Register application | Janus',
+        loadComponent: () =>
+          import('./features/applications/application-view/application-view.component').then(
+            (component) => component.ApplicationViewComponent,
+          ),
+      },
+      {
+        path: 'applications/:clientId',
+        title: 'Application | Janus',
+        loadComponent: () =>
+          import('./features/applications/application-view/application-view.component').then(
+            (component) => component.ApplicationViewComponent,
+          ),
       },
       {
         path: 'users',

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, Injectable, signal } from '@angular/core';
-import { catchError, defer, finalize, Observable, of, switchMap, tap, throwError } from 'rxjs';
+import { catchError, defer, finalize, Observable, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { requestErrorDetails } from '../../core/http/request-error';
 import { DashboardTenant } from './dashboard-tenant.model';
@@ -88,6 +88,6 @@ export class DashboardTenantService {
         }),
         finalize(() => this.switchingState.set(false)),
       );
-    });
+    }).pipe(shareReplay({ bufferSize: 1, refCount: false }));
   }
 }

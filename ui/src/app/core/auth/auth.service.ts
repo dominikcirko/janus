@@ -243,9 +243,6 @@ export class AuthService {
       if (!current) {
         throw new Error('Please sign in to continue.');
       }
-      if (current.tenantId === tenantId) {
-        return of(current);
-      }
       const ready = this.refreshRequest ?? of(current);
       this.selectionTarget = tenantId;
       this.selectionRequest = ready.pipe(

@@ -20,7 +20,13 @@ function serviceUrl(setting) {
 
 module.exports = [
   {
-    context: ['/oauth2/**', '/api/v1/organizations/register', '/api/v1/dashboard/**'],
+    context: [
+      '/oauth2/**',
+      '/api/v1/organizations/register',
+      '/api/v1/dashboard/**',
+      '/api/v1/clients',
+      '/api/v1/clients/**',
+    ],
     target: serviceUrl('JANUS_AUTHORIZATION_SERVER_URL'),
     changeOrigin: true,
   },

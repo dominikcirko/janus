@@ -1,0 +1,299 @@
+<a routerLink="/applications" class="mb-5 inline-flex min-h-10 items-center font-medium hover:underline">
+  &larr; Applications
+</a>
+
+<janus-page-header
+  [heading]="clientId() ? 'Application details' : 'Register application'"
+  [description]="clientId() ? 'View the OAuth configuration and update application metadata.' : 'Register an OAuth client in your selected tenant.'"
+/>
+
+@if (errorMessage()) {
+  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
+    <p>{{ errorMessage() }}</p>
+    @if (errorDetails().length) {
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+        @for (detail of errorDetails(); track $index) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+    @if (clientId() && !application() && !loading()) {
+      <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+        Try again
+      </button>
+    }
+  </div>
+}
+@if (saved()) {
+  <p role="status" class="mb-6 rounded-panel border border-border bg-surface p-4">
+    Application updated.
+  </p>
+}
+
+@if (registered(); as registered) {
+  <section
+    aria-labelledby="application-registered-heading"
+    class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+  >
+    <h2 id="application-registered-heading" role="status" class="text-lg font-semibold">
+      Application registered
+    </h2>
+    <dl class="mt-6 space-y-5">
+      <div>
+        <dt class="font-medium">Client ID</dt>
+        <dd class="mt-1 select-all break-all font-mono text-sm">{{ registered.client_id }}</dd>
+      </div>
+      @if (registered.client_secret; as secret) {
+        <div>
+          <dt class="font-medium">Client secret</dt>
+          <dd class="mt-2 select-all break-all rounded-control border border-border bg-surface-muted p-3 font-mono text-sm">
+            {{ secret }}
+          </dd>
+        </div>
+      }
+    </dl>
+    @if (registered.client_secret) {
+      <p class="mt-5 text-sm text-muted">
+        Save this secret securely now. It will disappear when you leave this page and cannot be retrieved later.
+      </p>
+    } @else {
+      <p class="mt-5 text-sm text-muted">This client does not use a client secret.</p>
+    }
+    <a
+      [routerLink]="['/applications', registered.client_id]"
+      class="mt-6 inline-flex min-h-10 items-center font-semibold hover:underline"
+    >
+      Open application &rarr;
+    </a>
+  </section>
+} @else if (loading()) {
+  <p role="status" class="text-muted">Loading application…</p>
+} @else if (!clientId() || application()) {
+  @if (application(); as application) {
+    <section
+      aria-labelledby="application-configuration-heading"
+      class="mb-6 max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+    >
+      <h2 id="application-configuration-heading" class="text-base font-semibold">OAuth configuration</h2>
+      <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <dt class="font-medium">Client ID</dt>
+          <dd class="mt-1 select-all break-all font-mono text-sm text-muted">{{ application.client_id }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Type</dt>
+          <dd class="mt-1 text-muted">{{ application.client_type }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Status</dt>
+          <dd class="mt-1 text-muted">{{ application.client_status }}</dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt class="font-medium">Token endpoint authentication</dt>
+          <dd class="mt-1 font-mono text-sm text-muted">{{ application.token_endpoint_auth_method }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Grant types</dt>
+          <dd class="mt-1 text-muted">
+            <ul class="space-y-1">
+              @for (grant of application.grant_types; track grant) {
+                <li class="break-all font-mono text-xs">{{ grant }}</li>
+              } @empty {
+                <li>None</li>
+              }
+            </ul>
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium">Response types</dt>
+          <dd class="mt-1 font-mono text-sm text-muted">
+            {{ application.response_types.join(', ') || 'None' }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <section
+    aria-labelledby="application-metadata-heading"
+    class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+  >
+    <h2 id="application-metadata-heading" class="text-base font-semibold">Application metadata</h2>
+    <p class="mt-2 text-sm text-muted">Use Clear to remove an optional value.</p>
+    <form
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      class="mt-6"
+    >
+      <fieldset [disabled]="saving()" class="min-w-0 space-y-6">
+        <legend class="sr-only">Application settings</legend>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-3">
+            <label for="application-name" class="font-medium">
+              Application name <span class="font-normal text-muted">(optional)</span>
+            </label>
+            @if (form.controls.client_name.value !== null) {
+              <button
+                type="button"
+                class="min-h-8 px-2 text-sm text-link hover:underline"
+                aria-label="Clear application name"
+                (click)="form.controls.client_name.reset()"
+              >Clear</button>
+            }
+          </div>
+          <input janusInput id="application-name" formControlName="client_name" autocomplete="off" />
+        </div>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-3">
+            <label for="application-description" class="font-medium">
+              Description <span class="font-normal text-muted">(optional)</span>
+            </label>
+            @if (form.controls.description.value !== null) {
+              <button
+                type="button"
+                class="min-h-8 px-2 text-sm text-link hover:underline"
+                aria-label="Clear description"
+                (click)="form.controls.description.reset()"
+              >Clear</button>
+            }
+          </div>
+          <textarea janusInput id="application-description" formControlName="description" rows="3"></textarea>
+        </div>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-3">
+            <label for="application-uri" class="font-medium">
+              Application URL <span class="font-normal text-muted">(optional)</span>
+            </label>
+            @if (form.controls.client_uri.value !== null) {
+              <button
+                type="button"
+                class="min-h-8 px-2 text-sm text-link hover:underline"
+                aria-label="Clear application URL"
+                (click)="form.controls.client_uri.reset()"
+              >Clear</button>
+            }
+          </div>
+          <input
+            janusInput
+            id="application-uri"
+            formControlName="client_uri"
+            autocomplete="off"
+            autocapitalize="none"
+            [spellcheck]="false"
+          />
+        </div>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between gap-3">
+            <label for="application-scope" class="font-medium">
+              Scopes <span class="font-normal text-muted">(optional)</span>
+            </label>
+            @if (form.controls.scope.value !== null) {
+              <button
+                type="button"
+                class="min-h-8 px-2 text-sm text-link hover:underline"
+                aria-label="Clear scopes"
+                (click)="form.controls.scope.reset()"
+              >Clear</button>
+            }
+          </div>
+          <input
+            janusInput
+            id="application-scope"
+            formControlName="scope"
+            autocomplete="off"
+            autocapitalize="none"
+            [spellcheck]="false"
+            aria-describedby="application-scope-hint"
+          />
+          <p id="application-scope-hint" class="mt-1 text-xs text-muted">
+            Separate scope values with a space.
+          </p>
+        </div>
+
+        <fieldset formArrayName="redirect_uris" class="min-w-0 border-t border-border pt-5">
+          <legend class="pr-3 font-semibold">Redirect URIs</legend>
+          <p class="mb-4 text-sm text-muted">Callback addresses used after authorization.</p>
+          <div class="space-y-3">
+            @for (control of form.controls.redirect_uris.controls; track control; let index = $index) {
+              <div class="flex flex-wrap items-end gap-3 sm:flex-nowrap">
+                <div class="w-full min-w-0">
+                  <label [for]="'application-redirect-' + index" class="mb-1.5 block text-sm font-medium">
+                    Redirect URI {{ index + 1 }}
+                  </label>
+                  <input
+                    janusInput
+                    [id]="'application-redirect-' + index"
+                    [formControlName]="index"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    [spellcheck]="false"
+                  />
+                </div>
+                <button
+                  janusButton
+                  variant="secondary"
+                  type="button"
+                  [attr.aria-label]="'Remove redirect URI ' + (index + 1)"
+                  (click)="removeRedirect(index)"
+                >Remove</button>
+              </div>
+            } @empty {
+              <p class="text-sm text-muted">No redirect URIs configured.</p>
+            }
+          </div>
+          <button janusButton variant="secondary" type="button" class="mt-4" (click)="addRedirect()">
+            Add redirect URI
+          </button>
+        </fieldset>
+
+        @if (!clientId()) {
+          <fieldset [formGroup]="registrationForm" class="min-w-0 space-y-5 border-t border-border pt-5">
+            <legend class="pr-3 font-semibold">OAuth settings</legend>
+            <p class="text-sm text-muted">Leave these settings unchanged to use the server defaults.</p>
+            <div>
+              <label for="application-auth-method" class="mb-1.5 block font-medium">
+                Token endpoint authentication
+              </label>
+              <select janusInput id="application-auth-method" formControlName="token_endpoint_auth_method">
+                <option [ngValue]="null">Use server default</option>
+                <option value="none">None — public client</option>
+                <option value="client_secret_basic">Client secret basic — confidential client</option>
+              </select>
+            </div>
+            <janus-multi-select-dropdown
+              inputId="application-grants"
+              label="Grant types"
+              placeholder="Use server default"
+              [options]="grants"
+              [value]="registrationForm.controls.grant_types.value"
+              [disabled]="saving()"
+              (valueChange)="registrationForm.controls.grant_types.setValue($event)"
+            />
+            <div>
+              <label for="application-responses" class="mb-1.5 block font-medium">Response types</label>
+              <select janusInput id="application-responses" formControlName="response_types">
+                <option [ngValue]="null">Use server default</option>
+                <option [ngValue]="['code']">Authorization code (code)</option>
+                <option [ngValue]="[]">None</option>
+              </select>
+            </div>
+            <button janusButton variant="secondary" type="button" (click)="registrationForm.reset()">
+              Reset OAuth settings
+            </button>
+          </fieldset>
+        }
+
+        <div class="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
+          @if (application()) {
+            <button janusButton variant="secondary" type="button" (click)="resetForm()">Reset changes</button>
+          }
+          <button janusButton type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : clientId() ? 'Save changes' : 'Register application' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+}
