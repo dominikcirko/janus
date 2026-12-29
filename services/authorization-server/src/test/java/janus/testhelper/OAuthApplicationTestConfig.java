@@ -29,8 +29,7 @@ public class OAuthApplicationTestConfig {
     private static final Duration FAMILY_LIFETIME = Duration.ofDays(90);
     private static final String KEYSTORE_FILENAME = "signing-keys.p12";
     private static final String KEYSTORE_PASSWORD = "oauth-test-keystore-password";
-    private static final String ONBOARDING_SERVICE_TOKEN = "oauth-test-onboarding-token";
-    private static final String DASHBOARD_REDIRECT_URI = "http://localhost:4200/auth/callback";
+    public static final String DASHBOARD_REDIRECT_URI = "http://localhost:4200/auth/callback";
     private static final String TENANT_ENVIRONMENT = "DEVELOPMENT";
     public static final String AUDIENCE = "janus-api";
     private static final String KAFKA_BOOTSTRAP_SERVERS = "127.0.0.1:9092";
@@ -76,7 +75,7 @@ public class OAuthApplicationTestConfig {
         registry.add("janus.security.identity-service-url", stub::baseUrl);
         registry.add("janus.security.tenant-issuer-service-token", () -> OAuthServiceStub.SERVICE_TOKEN);
         registry.add("janus.security.credential-verification-service-token", () -> OAuthServiceStub.SERVICE_TOKEN);
-        registry.add("janus.security.organization-onboarding-service-token", () -> ONBOARDING_SERVICE_TOKEN);
+        registry.add("janus.security.organization-onboarding-service-token", () -> OAuthServiceStub.ONBOARDING_SERVICE_TOKEN);
         registry.add("janus.onboarding.issuer-base-url", stub::baseUrl);
         registry.add("janus.onboarding.dashboard-redirect-uri", () -> DASHBOARD_REDIRECT_URI);
         registry.add("janus.onboarding.tenant-environment", () -> TENANT_ENVIRONMENT);

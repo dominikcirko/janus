@@ -27,11 +27,15 @@ import janus.auth.oauth2.token.adapter.in.web.TokenController;
 import janus.auth.oauth2.token.adapter.in.web.TokenRevocationController;
 import janus.auth.oauth2.token.adapter.in.web.dto.TokenResponse;
 import janus.auth.oauth2.token.domain.exception.TokenError;
+import janus.auth.onboarding.adapter.in.web.OrganizationRegistrationController;
+import janus.auth.onboarding.adapter.in.web.dto.OrganizationRegistrationRequest;
+import janus.auth.onboarding.adapter.in.web.dto.OrganizationRegistrationResponse;
 import janus.common.TenantContext;
 import janus.messaging.events.publisher.EventPublisher;
 import janus.common.security.authorization.JanusApiScope;
 import janus.testhelper.OAuthApplicationTestConfig;
 import janus.testhelper.OAuthServiceStub;
+import janus.testhelper.SignupFailure;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeAll;
@@ -40,11 +44,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.FieldSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -86,6 +92,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -139,6 +146,23 @@ public class AuthorizationServerApplicationTests {
     private static final String TOKEN = "token";
     private static final String TENANT_CLAIM = "tenant_id";
     private static final String SPACE = " ";
+    private static final String ORGANIZATION_NAME = "Signup company";
+    private static final String TENANT_NAME = "Initial tenant";
+    private static final String TENANT_SLUG = "initial";
+    private static final String DISPLAY_NAME = "Signup owner";
+    private static final String SIGNUP_SLUG_PREFIX = "signup-";
+    private static final String SIGNUP_ERROR_PATH = "$.error.errorCode";
+    private static final String SERVICE_FAILURE_CODE = "INVALID_SERVICE_RESPONSE";
+    private static final String VALIDATION_FAILURE_CODE = "VALIDATION_ERROR";
+    private static final String CLIENT_ROW_COUNT = "SELECT count(*) FROM registered_client WHERE client_id = :clientId";
+    private static final long ONE_CLIENT = 1L;
+    private static final long NO_CLIENTS = 0L;
+    private static final int ONE_REQUEST = 1;
+    private static final int NO_REQUESTS = 0;
+    private static final int OVERLONG_DISPLAY_NAME_LENGTH = 256;
+    private static final List<String> API_VERSIONS = List.of(API_VERSION, "2", "v1", "v2");
+    private static final List<String> INVALID_COMPLETION_FIELDS =
+            List.of("id", "organizationId", "tenantId", "consoleClientId", "ownerId", "issuer");
     private static final String CODE_COUNT_QUERY = "SELECT count(*) FROM authorization_code WHERE client_id = :clientId";
     private static final String CLIENT_ID_PARAMETER = "clientId";
     private static final String CLIENT_TENANT_QUERY = "SELECT tenant_id FROM registered_client WHERE client_id = :clientId";
@@ -167,6 +191,10 @@ public class AuthorizationServerApplicationTests {
     private PendingAuthorizationResponse pending;
     private ResponseCookie sessionCookie;
     private String csrf;
+    private String redirectUri;
+    private UUID organizationId;
+    private UUID dashboardClientId;
+    private OrganizationRegistrationRequest signupRequest;
 
     @BeforeAll
     static void startServiceStub() throws IOException {
@@ -190,6 +218,7 @@ public class AuthorizationServerApplicationTests {
         tenantId = UUID.randomUUID();
         userId = UUID.randomUUID();
         serviceStub.configure(tenantId, userId, EMAIL, PASSWORD, ISSUER);
+        redirectUri = TEST_REDIRECT_URI;
     }
 
     @AfterEach
@@ -300,12 +329,186 @@ public class AuthorizationServerApplicationTests {
         consent(true, csrf).expectStatus().isBadRequest().expectBody();
     }
 
+    @ParameterizedTest
+    @FieldSource("API_VERSIONS")
+    void testWhenOrganizationSignsUp_thenLoginWithCreatedPublicClientAndAccessTenantApi(String version) throws Exception {
+        prepareSignup();
+
+        var result = signup(version).expectStatus().isOk()
+                .expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertSignup(result);
+        assertEquals(ONE_REQUEST, serviceStub.beginRequestCount());
+        assertEquals(ONE_REQUEST, serviceStub.ownerRequestCount());
+        assertEquals(ONE_REQUEST, serviceStub.completionRequestCount());
+        var replay = signup(version).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertEquals(result, replay);
+        useDashboardClient(result);
+        assertEquals(ClientType.PUBLIC, client.getType());
+        assertEquals(ClientAuthenticationMethod.NONE, client.getAuthenticationMethod());
+        assertNull(client.getClientSecretHash());
+        var code = approveAuthorization();
+        exchangeCode(code, WRONG_VERIFIER).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_GRANT.value());
+        var issued = exchangeCode(code, TEST_CODE_VERIFIER).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertToken(issued);
+        var registered = http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+                .headers(headers -> headers.setBearerAuth(issued.accessToken()))
+                .contentType(MediaType.APPLICATION_JSON).body(createValidRegisteredClientRequest()).exchange()
+                .expectStatus().isCreated().expectBody(RegisteredClientResponse.class).returnResult().getResponseBody();
+        assertNotNull(registered);
+        assertEquals(tenantId, jdbc.sql(CLIENT_TENANT_QUERY).param(CLIENT_ID_PARAMETER, registered.clientId())
+                .query(UUID.class).single());
+        var rotated = refresh(issued.refreshToken()).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertToken(rotated);
+        assertNotEquals(issued.refreshToken(), rotated.refreshToken());
+        refresh(issued.refreshToken()).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_GRANT.value());
+        refresh(rotated.refreshToken()).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_GRANT.value());
+    }
+
+    @ParameterizedTest
+    @EnumSource(SignupFailure.class)
+    void testWhenSignupFailsBeforeOrAfterRemoteCommit_thenRetrySameRequestWithoutDuplicateClient(SignupFailure failure) {
+        prepareSignup();
+        serviceStub.failNext(failure);
+
+        signup(API_VERSION).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY)
+                .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
+
+        boolean clientAlreadyStored = failure == SignupFailure.COMPLETE_BEFORE_COMMIT
+                || failure == SignupFailure.COMPLETE_AFTER_COMMIT;
+        assertEquals(clientAlreadyStored ? ONE_CLIENT : NO_CLIENTS, dashboardClientCount());
+        var previousClient = clientAlreadyStored
+                ? TenantContext.callWithTenant(tenantId, () -> clients.findByClientId(dashboardClientId.toString()).orElseThrow())
+                : null;
+        var result = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+
+        assertSignup(result);
+        useDashboardClient(result);
+        if (previousClient != null) {
+            assertEquals(previousClient, client);
+        }
+        var replay = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertEquals(result, replay);
+        assertEquals(ONE_CLIENT, dashboardClientCount());
+    }
+
+    @ParameterizedTest
+    @FieldSource("INVALID_COMPLETION_FIELDS")
+    void testWhenCompletionResponseHasDifferentIdsOrIssuer_thenRejectResultAndAllowCleanRetry(String field) {
+        prepareSignup();
+        serviceStub.corruptNextCompletion(field);
+
+        signup(API_VERSION).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY)
+                .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
+
+        assertEquals(ONE_CLIENT, dashboardClientCount());
+        var result = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertSignup(result);
+    }
+
+    @Test
+    void testWhenAnonymousSignupInvalid_thenRejectBeforeCallingOtherServicesOrWritingClient() {
+        prepareSignup();
+        var invalid = new OrganizationRegistrationRequest(null, ORGANIZATION_NAME, signupRequest.organizationSlug(),
+                TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
+
+        http.post().uri(OrganizationRegistrationController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+                .contentType(MediaType.APPLICATION_JSON).body(invalid).exchange().expectStatus().isBadRequest()
+                .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(VALIDATION_FAILURE_CODE);
+
+        assertEquals(NO_REQUESTS, serviceStub.beginRequestCount());
+        assertEquals(NO_REQUESTS, serviceStub.ownerRequestCount());
+        assertEquals(NO_REQUESTS, serviceStub.completionRequestCount());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
+        http.get().uri(OrganizationRegistrationController.PATH.replace(VERSION_VARIABLE, API_VERSION)).exchange()
+                .expectStatus().isUnauthorized().expectBody();
+        http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+                .contentType(MediaType.APPLICATION_JSON).body(createValidRegisteredClientRequest()).exchange()
+                .expectStatus().isUnauthorized().expectBody();
+    }
+
+    @Test
+    void testWhenCompletedSignupReturnsDifferentOwner_thenRejectBeforeReassigningOwnership() {
+        prepareSignup();
+        var first = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertSignup(first);
+        serviceStub.corruptNextOwnerResponse();
+
+        signup(API_VERSION).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY)
+                .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
+
+        assertEquals(ONE_REQUEST, serviceStub.completionRequestCount());
+        assertEquals(ONE_CLIENT, dashboardClientCount());
+        var replay = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertEquals(first, replay);
+    }
+
+    @Test
+    void testWhenDisplayNameTooLong_thenRejectBeforeReservingResources() {
+        prepareSignup();
+        signupRequest = new OrganizationRegistrationRequest(signupRequest.requestId(), ORGANIZATION_NAME,
+                signupRequest.organizationSlug(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD,
+                "x".repeat(OVERLONG_DISPLAY_NAME_LENGTH));
+
+        signup(API_VERSION).expectStatus().isBadRequest()
+                .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo("INVALID_REQUEST");
+
+        assertEquals(NO_REQUESTS, serviceStub.beginRequestCount());
+        assertEquals(NO_REQUESTS, serviceStub.ownerRequestCount());
+        assertEquals(NO_REQUESTS, serviceStub.completionRequestCount());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
+    }
+
+    private void prepareSignup() {
+        var requestId = UUID.randomUUID();
+        organizationId = UUID.randomUUID();
+        dashboardClientId = UUID.randomUUID();
+        signupRequest = new OrganizationRegistrationRequest(requestId, ORGANIZATION_NAME,
+                SIGNUP_SLUG_PREFIX + UUID.randomUUID(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
+        serviceStub.enableOnboarding(requestId, organizationId, dashboardClientId);
+    }
+
+    private RestTestClient.ResponseSpec signup(String version) {
+        return http.post().uri(OrganizationRegistrationController.PATH.replace(VERSION_VARIABLE, version))
+                .contentType(MediaType.APPLICATION_JSON).body(signupRequest).exchange();
+    }
+
+    private void assertSignup(OrganizationRegistrationResponse result) {
+        assertNotNull(result);
+        assertEquals(organizationId, result.organizationId());
+        assertEquals(tenantId, result.tenantId());
+        assertEquals(userId, result.ownerId());
+        assertEquals(dashboardClientId.toString(), result.clientId());
+        assertEquals(ISSUER, result.issuer());
+        assertEquals(ONE_CLIENT, dashboardClientCount());
+    }
+
+    private long dashboardClientCount() {
+        return jdbc.sql(CLIENT_ROW_COUNT).param(CLIENT_ID_PARAMETER, dashboardClientId.toString()).query(Long.class).single();
+    }
+
+    private void useDashboardClient(OrganizationRegistrationResponse result) {
+        client = TenantContext.callWithTenant(tenantId, () -> clients.findByClientId(result.clientId()).orElseThrow());
+        redirectUri = OAuthApplicationTestConfig.DASHBOARD_REDIRECT_URI;
+    }
+
     private void createClient(ClientAuthenticationMethod authentication) {
         var metadata = RegisteredClient.builder().clientId(UUID.randomUUID().toString()).clientName(CLIENT_NAME)
                 .authenticationMethod(authentication).status(ClientStatus.ACTIVE)
                 .type(authentication == ClientAuthenticationMethod.NONE ? ClientType.PUBLIC : ClientType.CONFIDENTIAL)
                 .clientSecretHash(authentication == ClientAuthenticationMethod.NONE ? null : passwordEncoder.encode(CLIENT_SECRET))
-                .redirectUris(Set.of(TEST_REDIRECT_URI)).grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
+                .redirectUris(Set.of(redirectUri)).grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
                 .responseTypes(Set.of(ResponseType.CODE)).scopes(SCOPES).build();
         client = TenantContext.callWithTenant(tenantId, () -> clients.save(metadata));
     }
@@ -313,7 +516,7 @@ public class AuthorizationServerApplicationTests {
     private void beginAuthorization() {
         var response = http.get().uri(builder -> builder.path(AuthorizationController.PATH)
                         .queryParam(RESPONSE_TYPE, ResponseType.CODE.value()).queryParam(CLIENT_ID, client.getClientId())
-                        .queryParam(REDIRECT_URI, TEST_REDIRECT_URI).queryParam(SCOPE, String.join(SPACE, SCOPES))
+                        .queryParam(REDIRECT_URI, redirectUri).queryParam(SCOPE, String.join(SPACE, SCOPES))
                         .queryParam(STATE_PARAMETER, STATE).queryParam(CODE_CHALLENGE_PARAMETER, CODE_CHALLENGE)
                         .queryParam(CODE_CHALLENGE_METHOD, CodeChallengeMethod.S256.value()).build())
                 .exchange().expectStatus().isOk().expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
@@ -346,7 +549,7 @@ public class AuthorizationServerApplicationTests {
         var response = consent(true, csrf).expectStatus().isSeeOther().expectBody().isEmpty();
         var callback = response.getResponseHeaders().getLocation();
         assertNotNull(callback);
-        assertEquals(TEST_REDIRECT_URI, UriComponentsBuilder.fromUri(callback).replaceQuery(null).toUriString());
+        assertEquals(redirectUri, UriComponentsBuilder.fromUri(callback).replaceQuery(null).toUriString());
         assertEquals(STATE, responseParameter(callback, STATE_PARAMETER));
         return responseParameter(callback, CODE);
     }
@@ -361,7 +564,7 @@ public class AuthorizationServerApplicationTests {
         var form = new LinkedMultiValueMap<String, String>();
         form.add(GRANT_TYPE, GrantType.AUTHORIZATION_CODE.value());
         form.add(CODE, code);
-        form.add(REDIRECT_URI, TEST_REDIRECT_URI);
+        form.add(REDIRECT_URI, redirectUri);
         form.add(CODE_VERIFIER, verifier);
         return postOAuth(TokenController.PATH, form);
     }
