@@ -161,6 +161,8 @@ services:
 
   authorization-server:
     image: janus/authorization-server:local
+    environment:
+      JANUS_DASHBOARD_CLIENT_ID: ${JANUS_DASHBOARD_CLIENT_ID:?Required}
     build:
       context: ../..
       dockerfile: services/authorization-server/Dockerfile

@@ -165,7 +165,8 @@ public final class OAuthServiceStub implements AutoCloseable {
             if (AUTHENTICATION_PATH.equals(path)) {
                 credentialRequests.incrementAndGet();
                 var request = objectMapper.readValue(exchange.getRequestBody(), CredentialRequest.class);
-                if (ownerCreated && tenantId.equals(request.tenantId()) && email.equals(request.email())
+                var accountTenant = onboardingRequestId == null ? tenantId : OAuthApplicationTestConfig.DASHBOARD_TENANT_ID;
+                if (ownerCreated && accountTenant.equals(request.tenantId()) && email.equals(request.email())
                         && password.equals(request.password())) {
                     reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(new CredentialResponse(userId)));
                 } else {
@@ -175,7 +176,11 @@ public final class OAuthServiceStub implements AutoCloseable {
             }
             var tenantPath = TENANT_PATH + tenantId;
             var memberPath = tenantPath + MEMBERS_PATH + userId;
-            if ((tenantPath + ISSUER_SUFFIX).equals(path)) {
+            var dashboardPath = TENANT_PATH + OAuthApplicationTestConfig.DASHBOARD_TENANT_ID;
+            if ((dashboardPath + ISSUER_SUFFIX).equals(path)) {
+                reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(
+                        Map.of(ISSUER_KEY, OAuthApplicationTestConfig.DASHBOARD_ISSUER)));
+            } else if ((tenantPath + ISSUER_SUFFIX).equals(path)) {
                 reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(Map.of(ISSUER_KEY, issuer)));
             } else if ((memberPath + AUTHORITY_SUFFIX).equals(path)) {
                 reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(
@@ -239,7 +244,8 @@ public final class OAuthServiceStub implements AutoCloseable {
     private void registerOwner(HttpExchange exchange) throws IOException {
         ownerRequests.incrementAndGet();
         var request = objectMapper.readValue(exchange.getRequestBody(), OrganizationOwnerRegistrationRequest.class);
-        if (!reserved || !onboardingRequestId.equals(request.requestId()) || !tenantId.equals(request.tenantId())
+        if (!reserved || !onboardingRequestId.equals(request.requestId())
+                || !OAuthApplicationTestConfig.DASHBOARD_TENANT_ID.equals(request.tenantId())
                 || !email.equals(request.email()) || (!ownerCreated && !password.equals(request.password()))) {
             reply(exchange, HttpStatus.BAD_REQUEST, null);
             return;

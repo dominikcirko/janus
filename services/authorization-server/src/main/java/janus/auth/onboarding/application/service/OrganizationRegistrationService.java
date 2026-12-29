@@ -1,11 +1,11 @@
 package janus.auth.onboarding.application.service;
 
+import janus.auth.dashboard.application.service.DashboardLoginService;
 import janus.auth.onboarding.application.port.out.OrganizationOnboardingClient;
 import janus.auth.onboarding.application.port.out.OrganizationOwnerRegistrar;
 import janus.auth.onboarding.application.port.usecase.OrganizationRegistrationUseCase;
 import janus.auth.onboarding.application.port.usecase.model.OrganizationRegistrationInput;
 import janus.auth.onboarding.application.port.usecase.model.OrganizationRegistrationOutput;
-import janus.common.TenantContext;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ public class OrganizationRegistrationService implements OrganizationRegistration
 
     private final OrganizationOnboardingClient onboarding;
     private final OrganizationOwnerRegistrar owners;
-    private final DashboardClientRegistrationService dashboardClients;
+    private final DashboardLoginService dashboardLogin;
 
     @Override
     public OrganizationRegistrationOutput register(OrganizationRegistrationInput input) {
@@ -30,15 +30,12 @@ public class OrganizationRegistrationService implements OrganizationRegistration
         if (input.displayName() != null && input.displayName().length() > MAX_DISPLAY_NAME_LENGTH) {
             throw new InvalidRequestException("Display name must not exceed " + MAX_DISPLAY_NAME_LENGTH + " characters");
         }
+        var login = dashboardLogin.getLogin();
         var reservation = onboarding.begin(input);
-        var ownerId = owners.register(reservation.tenantId(), input);
+        var ownerId = owners.register(login.tenantId(), input);
         if (reservation.ownerId() != null && !reservation.ownerId().equals(ownerId)) {
             throw new InvalidServiceResponseException("Onboarding returned a different owner account");
         }
-        TenantContext.callWithTenant(reservation.tenantId(), () -> {
-            dashboardClients.register(reservation.dashboardClientId());
-            return null;
-        });
         var completed = onboarding.complete(input.requestId(), ownerId);
         if (!reservation.organizationId().equals(completed.organizationId())
                 || !reservation.tenantId().equals(completed.tenantId())
@@ -47,6 +44,6 @@ public class OrganizationRegistrationService implements OrganizationRegistration
             throw new InvalidServiceResponseException("Onboarding completion returned inconsistent signup details");
         }
         return new OrganizationRegistrationOutput(completed.organizationId(), completed.tenantId(),
-                completed.ownerId(), completed.dashboardClientId().toString(), completed.issuer());
+                completed.ownerId(), login.clientId(), login.issuer());
     }
 }

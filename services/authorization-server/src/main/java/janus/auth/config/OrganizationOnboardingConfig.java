@@ -5,6 +5,7 @@ import janus.auth.onboarding.adapter.out.http.TenancyServiceOnboardingClient;
 import janus.auth.onboarding.application.port.out.OrganizationOnboardingClient;
 import janus.auth.onboarding.application.port.out.OrganizationOwnerRegistrar;
 import janus.auth.properties.OrganizationOnboardingProperties;
+import janus.auth.properties.DashboardLoginProperties;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +19,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(OrganizationOnboardingProperties.class)
+@EnableConfigurationProperties({OrganizationOnboardingProperties.class, DashboardLoginProperties.class})
 public class OrganizationOnboardingConfig {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);

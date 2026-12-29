@@ -84,6 +84,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+import janus.auth.dashboard.application.service.DashboardLoginService;
+
 import static janus.auth.oauth2.client.testdata.RegisteredClientTestDataFactory.createValidRegisteredClientRequest;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CODE_VERIFIER;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_REDIRECT_URI;
@@ -195,6 +197,7 @@ public class AuthorizationServerApplicationTests {
     private UUID organizationId;
     private UUID dashboardClientId;
     private OrganizationRegistrationRequest signupRequest;
+    private Set<String> requestedScopes;
 
     @BeforeAll
     static void startServiceStub() throws IOException {
@@ -219,6 +222,7 @@ public class AuthorizationServerApplicationTests {
         userId = UUID.randomUUID();
         serviceStub.configure(tenantId, userId, EMAIL, PASSWORD, ISSUER);
         redirectUri = TEST_REDIRECT_URI;
+        requestedScopes = SCOPES;
     }
 
     @AfterEach
@@ -331,7 +335,7 @@ public class AuthorizationServerApplicationTests {
 
     @ParameterizedTest
     @FieldSource("API_VERSIONS")
-    void testWhenOrganizationSignsUp_thenLoginWithCreatedPublicClientAndAccessTenantApi(String version) throws Exception {
+    void testWhenOrganizationSignsUp_thenLoginWithSharedClientWithoutTenantPermissions(String version) throws Exception {
         prepareSignup();
 
         var result = signup(version).expectStatus().isOk()
@@ -354,13 +358,10 @@ public class AuthorizationServerApplicationTests {
         var issued = exchangeCode(code, TEST_CODE_VERIFIER).expectStatus().isOk()
                 .expectBody(TokenResponse.class).returnResult().getResponseBody();
         assertToken(issued);
-        var registered = http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+        http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
                 .headers(headers -> headers.setBearerAuth(issued.accessToken()))
                 .contentType(MediaType.APPLICATION_JSON).body(createValidRegisteredClientRequest()).exchange()
-                .expectStatus().isCreated().expectBody(RegisteredClientResponse.class).returnResult().getResponseBody();
-        assertNotNull(registered);
-        assertEquals(tenantId, jdbc.sql(CLIENT_TENANT_QUERY).param(CLIENT_ID_PARAMETER, registered.clientId())
-                .query(UUID.class).single());
+                .expectStatus().isForbidden().expectBody();
         var rotated = refresh(issued.refreshToken()).expectStatus().isOk()
                 .expectBody(TokenResponse.class).returnResult().getResponseBody();
         assertToken(rotated);
@@ -380,24 +381,19 @@ public class AuthorizationServerApplicationTests {
         signup(API_VERSION).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY)
                 .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
 
-        boolean clientAlreadyStored = failure == SignupFailure.COMPLETE_BEFORE_COMMIT
-                || failure == SignupFailure.COMPLETE_AFTER_COMMIT;
-        assertEquals(clientAlreadyStored ? ONE_CLIENT : NO_CLIENTS, dashboardClientCount());
-        var previousClient = clientAlreadyStored
-                ? TenantContext.callWithTenant(tenantId, () -> clients.findByClientId(dashboardClientId.toString()).orElseThrow())
-                : null;
+        assertEquals(NO_CLIENTS, dashboardClientCount());
+        var previousClient = TenantContext.callWithTenant(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID,
+                () -> clients.findByClientId(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID).orElseThrow());
         var result = signup(API_VERSION).expectStatus().isOk()
                 .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
 
         assertSignup(result);
         useDashboardClient(result);
-        if (previousClient != null) {
-            assertEquals(previousClient, client);
-        }
+        assertEquals(previousClient, client);
         var replay = signup(API_VERSION).expectStatus().isOk()
                 .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
         assertEquals(result, replay);
-        assertEquals(ONE_CLIENT, dashboardClientCount());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
     }
 
     @ParameterizedTest
@@ -409,7 +405,7 @@ public class AuthorizationServerApplicationTests {
         signup(API_VERSION).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY)
                 .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
 
-        assertEquals(ONE_CLIENT, dashboardClientCount());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
         var result = signup(API_VERSION).expectStatus().isOk()
                 .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
         assertSignup(result);
@@ -448,7 +444,7 @@ public class AuthorizationServerApplicationTests {
                 .expectBody().jsonPath(SIGNUP_ERROR_PATH).isEqualTo(SERVICE_FAILURE_CODE);
 
         assertEquals(ONE_REQUEST, serviceStub.completionRequestCount());
-        assertEquals(ONE_CLIENT, dashboardClientCount());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
         var replay = signup(API_VERSION).expectStatus().isOk()
                 .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
         assertEquals(first, replay);
@@ -471,6 +467,18 @@ public class AuthorizationServerApplicationTests {
     }
 
     private void prepareSignup() {
+        TenantContext.callWithTenant(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID, () -> {
+            if (clients.findByClientId(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID).isEmpty()) {
+                clients.save(RegisteredClient.builder().clientId(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID)
+                        .clientName(CLIENT_NAME).type(ClientType.PUBLIC).status(ClientStatus.ACTIVE)
+                        .authenticationMethod(ClientAuthenticationMethod.NONE)
+                        .redirectUris(Set.of(OAuthApplicationTestConfig.DASHBOARD_REDIRECT_URI))
+                        .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
+                        .responseTypes(Set.of(ResponseType.CODE)).scopes(Set.of(DashboardLoginService.ACCESS_SCOPE))
+                        .build());
+            }
+            return null;
+        });
         var requestId = UUID.randomUUID();
         organizationId = UUID.randomUUID();
         dashboardClientId = UUID.randomUUID();
@@ -489,9 +497,11 @@ public class AuthorizationServerApplicationTests {
         assertEquals(organizationId, result.organizationId());
         assertEquals(tenantId, result.tenantId());
         assertEquals(userId, result.ownerId());
-        assertEquals(dashboardClientId.toString(), result.clientId());
-        assertEquals(ISSUER, result.issuer());
-        assertEquals(ONE_CLIENT, dashboardClientCount());
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID, result.clientId());
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_ISSUER, result.issuer());
+        assertEquals(NO_CLIENTS, dashboardClientCount());
+        assertEquals(ONE_CLIENT, jdbc.sql(CLIENT_ROW_COUNT)
+                .param(CLIENT_ID_PARAMETER, OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID).query(Long.class).single());
     }
 
     private long dashboardClientCount() {
@@ -499,7 +509,9 @@ public class AuthorizationServerApplicationTests {
     }
 
     private void useDashboardClient(OrganizationRegistrationResponse result) {
-        client = TenantContext.callWithTenant(tenantId, () -> clients.findByClientId(result.clientId()).orElseThrow());
+        client = TenantContext.callWithTenant(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID,
+                () -> clients.findByClientId(result.clientId()).orElseThrow());
+        requestedScopes = Set.of(DashboardLoginService.ACCESS_SCOPE);
         redirectUri = OAuthApplicationTestConfig.DASHBOARD_REDIRECT_URI;
     }
 
@@ -516,7 +528,7 @@ public class AuthorizationServerApplicationTests {
     private void beginAuthorization() {
         var response = http.get().uri(builder -> builder.path(AuthorizationController.PATH)
                         .queryParam(RESPONSE_TYPE, ResponseType.CODE.value()).queryParam(CLIENT_ID, client.getClientId())
-                        .queryParam(REDIRECT_URI, redirectUri).queryParam(SCOPE, String.join(SPACE, SCOPES))
+                        .queryParam(REDIRECT_URI, redirectUri).queryParam(SCOPE, String.join(SPACE, requestedScopes))
                         .queryParam(STATE_PARAMETER, STATE).queryParam(CODE_CHALLENGE_PARAMETER, CODE_CHALLENGE)
                         .queryParam(CODE_CHALLENGE_METHOD, CodeChallengeMethod.S256.value()).build())
                 .exchange().expectStatus().isOk().expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
@@ -590,7 +602,7 @@ public class AuthorizationServerApplicationTests {
         assertNotNull(token);
         assertEquals(BEARER, token.tokenType());
         assertEquals(ACCESS_LIFETIME.toSeconds(), token.expiresIn());
-        assertEquals(SCOPES, Set.copyOf(Arrays.asList(token.scope().split(SPACE))));
+        assertEquals(requestedScopes, Set.copyOf(Arrays.asList(token.scope().split(SPACE))));
         assertNotNull(token.refreshToken());
         var jwksBytes = http.get().uri(JwksController.PATH + "/jwks").exchange().expectStatus().isOk()
                 .expectBody().returnResult().getResponseBody();
@@ -602,11 +614,12 @@ public class AuthorizationServerApplicationTests {
         assertTrue(jwt.verify(new ECDSAVerifier(key.toECPublicKey())));
         assertEquals("at+jwt", jwt.getHeader().getType().toString());
         assertEquals(userId.toString(), jwt.getJWTClaimsSet().getSubject());
-        assertEquals(ISSUER, jwt.getJWTClaimsSet().getIssuer());
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID.equals(client.getClientId())
+                ? OAuthApplicationTestConfig.DASHBOARD_ISSUER : ISSUER, jwt.getJWTClaimsSet().getIssuer());
         assertEquals(List.of(OAuthApplicationTestConfig.AUDIENCE), jwt.getJWTClaimsSet().getAudience());
-        assertEquals(tenantId.toString(), jwt.getJWTClaimsSet().getStringClaim(TENANT_CLAIM));
+        assertEquals(client.getTenantId().toString(), jwt.getJWTClaimsSet().getStringClaim(TENANT_CLAIM));
         assertEquals(client.getClientId(), jwt.getJWTClaimsSet().getStringClaim(CLIENT_ID));
-        assertEquals(SCOPES, Set.copyOf(Arrays.asList(jwt.getJWTClaimsSet().getStringClaim(SCOPE).split(SPACE))));
+        assertEquals(requestedScopes, Set.copyOf(Arrays.asList(jwt.getJWTClaimsSet().getStringClaim(SCOPE).split(SPACE))));
         assertTrue(jwt.getJWTClaimsSet().getExpirationTime().toInstant().isAfter(Instant.now()));
     }
 

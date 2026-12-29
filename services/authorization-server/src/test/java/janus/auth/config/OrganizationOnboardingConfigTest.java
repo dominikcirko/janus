@@ -91,7 +91,8 @@ public class OrganizationOnboardingConfigTest {
         contextRunner = new ApplicationContextRunner().withUserConfiguration(OrganizationOnboardingHttpClientTestConfig.class)
                 .withPropertyValues("test.tenancy-url=" + url(tenancyServer), "test.identity-url=" + url(identityServer),
                         TOKEN_PROPERTY + SERVICE_TOKEN, "janus.onboarding.issuer-base-url=" + ISSUER_BASE,
-                        CALLBACK_PROPERTY + CALLBACK, ENVIRONMENT_PROPERTY + ENVIRONMENT);
+                        CALLBACK_PROPERTY + CALLBACK, ENVIRONMENT_PROPERTY + ENVIRONMENT,
+                        "janus.dashboard.client-id=" + CLIENT_ID);
     }
 
     @AfterEach

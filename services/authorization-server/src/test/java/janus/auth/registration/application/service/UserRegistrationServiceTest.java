@@ -5,6 +5,7 @@ import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.client.application.service.ClientTenantResolver;
 import janus.auth.oauth2.client.domain.type.ClientStatus;
+import janus.auth.properties.DashboardLoginProperties;
 import janus.auth.registration.application.port.out.UserRegistrar;
 import janus.auth.registration.application.port.usecase.model.UserRegistrationInput;
 import janus.common.TenantContext;
@@ -26,23 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.OTHER_TENANT_ID;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.TEST_CLIENT_ID;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.TEST_EMAIL;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.TEST_TENANT_ID;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.TEST_USER_ID;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.createInputWithEmail;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.createInputWithMetadata;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.createInputWithPassword;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.createInputWithoutProfile;
-import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.createValidInput;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static janus.auth.registration.testdata.UserRegistrationTestDataFactory.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class UserRegistrationServiceTest {
@@ -64,8 +51,9 @@ public class UserRegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
+        var propertiesMock = new DashboardLoginProperties("test_client_id");
         service = new UserRegistrationService(new ClientTenantResolver(tenantLookupMock),
-                clientRepositoryMock, userRegistrarMock);
+                clientRepositoryMock, userRegistrarMock, propertiesMock);
         activeClient = RegisteredClient.builder().clientId(TEST_CLIENT_ID).tenantId(TEST_TENANT_ID)
                 .status(ClientStatus.ACTIVE).build();
     }

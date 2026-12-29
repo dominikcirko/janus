@@ -52,7 +52,7 @@ public class DashboardClientRegistrationIntegrationTest {
     private static final String CLIENT_COUNT = "SELECT count(*) FROM registered_client WHERE tenant_id = :tenant";
     private static final String REJECT_CALLBACK = """
             ALTER TABLE registered_client_redirect_uri ADD CONSTRAINT ck_test_dashboard_callback
-            CHECK (redirect_uri <> '%s')
+            CHECK (redirect_uri <> '%s') NOT VALID
             """;
     private static final String ALLOW_CALLBACK =
             "ALTER TABLE registered_client_redirect_uri DROP CONSTRAINT ck_test_dashboard_callback";

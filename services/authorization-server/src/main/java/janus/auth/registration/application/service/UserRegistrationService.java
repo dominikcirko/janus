@@ -2,6 +2,7 @@ package janus.auth.registration.application.service;
 
 import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
 import janus.auth.oauth2.client.application.service.ClientTenantResolver;
+import janus.auth.properties.DashboardLoginProperties;
 import janus.auth.registration.application.port.out.UserRegistrar;
 import janus.auth.registration.application.port.usecase.UserRegistrationUseCase;
 import janus.auth.registration.application.port.usecase.model.UserRegistrationInput;
@@ -20,6 +21,7 @@ public class UserRegistrationService implements UserRegistrationUseCase {
     private final ClientTenantResolver clientTenantResolver;
     private final RegisteredClientRepository clientRepository;
     private final UserRegistrar userRegistrar;
+    private final DashboardLoginProperties dashboardLogin;
 
     @Override
     public UUID register(String clientId, UserRegistrationInput input) {
@@ -36,6 +38,9 @@ public class UserRegistrationService implements UserRegistrationUseCase {
             throw new InvalidRequestException("User metadata must not be null");
         }
 
+        if (dashboardLogin.clientId().equals(clientId)) {
+            throw new ForbiddenException("Dashboard accounts must be registered through organization signup");
+        }
         UUID tenantId = clientTenantResolver.resolveClientTenant(clientId);
         return TenantContext.callWithTenant(tenantId, () -> {
             var client = clientRepository.findByClientId(clientId)

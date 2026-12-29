@@ -38,6 +38,8 @@ server:
         same-site: lax
 
 janus:
+  dashboard:
+    client-id: ${JANUS_DASHBOARD_CLIENT_ID}
   onboarding:
     issuer-base-url: ${JANUS_ISSUER}
     dashboard-redirect-uri: ${JANUS_DASHBOARD_REDIRECT_URI}

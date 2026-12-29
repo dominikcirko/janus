@@ -11,6 +11,7 @@ import org.testcontainers.containers.GenericContainer;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.UUID;
 
 @TestConfiguration(proxyBeanMethods = false)
 @Import(TestcontainersConfiguration.class)
@@ -30,6 +31,9 @@ public class OAuthApplicationTestConfig {
     private static final String KEYSTORE_FILENAME = "signing-keys.p12";
     private static final String KEYSTORE_PASSWORD = "oauth-test-keystore-password";
     public static final String DASHBOARD_REDIRECT_URI = "http://localhost:4200/auth/callback";
+    public static final String DASHBOARD_CLIENT_ID = "dashboard-login-client";
+    public static final UUID DASHBOARD_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000201");
+    public static final String DASHBOARD_ISSUER = "https://authorization.example/dashboard";
     private static final String TENANT_ENVIRONMENT = "DEVELOPMENT";
     public static final String AUDIENCE = "janus-api";
     private static final String KAFKA_BOOTSTRAP_SERVERS = "127.0.0.1:9092";
@@ -78,6 +82,7 @@ public class OAuthApplicationTestConfig {
         registry.add("janus.security.organization-onboarding-service-token", () -> OAuthServiceStub.ONBOARDING_SERVICE_TOKEN);
         registry.add("janus.onboarding.issuer-base-url", stub::baseUrl);
         registry.add("janus.onboarding.dashboard-redirect-uri", () -> DASHBOARD_REDIRECT_URI);
+        registry.add("janus.dashboard.client-id", () -> DASHBOARD_CLIENT_ID);
         registry.add("janus.onboarding.tenant-environment", () -> TENANT_ENVIRONMENT);
         registry.add("janus.security.clock-skew-seconds", () -> CLOCK_SKEW_SECONDS);
         registry.add("janus.jose.jwks-uri", () -> stub.baseUrl() + OAuthServiceStub.JWKS_PATH);
