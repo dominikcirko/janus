@@ -60,13 +60,11 @@ export const routes: Routes = [
       },
       {
         path: 'organizations',
-        title: 'Organizations | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Organizations',
-          description: 'Manage your organizations and their administrators.',
-          icon: 'organizations',
-        },
+        title: 'Organization | Janus',
+        loadComponent: () =>
+          import('./features/organizations/organization-view/organization-view.component').then(
+            (component) => component.OrganizationViewComponent,
+          ),
       },
       {
         path: 'tenants',

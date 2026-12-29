@@ -1,24 +1,32 @@
-const target = process.env['JANUS_AUTHORIZATION_SERVER_URL'];
+function serviceUrl(setting) {
+  const target = process.env[setting];
 
-if (!target?.trim()) {
-  throw new Error('JANUS_AUTHORIZATION_SERVER_URL is required to start the development proxy');
-}
+  if (!target?.trim()) {
+    throw new Error(`${setting} is required to start the development proxy`);
+  }
 
-let url;
-try {
-  url = new URL(target);
-} catch {
-  throw new Error('JANUS_AUTHORIZATION_SERVER_URL must be a valid HTTP or HTTPS URL');
-}
+  let url;
+  try {
+    url = new URL(target);
+  } catch {
+    throw new Error(`${setting} must be a valid HTTP or HTTPS URL`);
+  }
 
-if (!['http:', 'https:'].includes(url.protocol)) {
-  throw new Error('JANUS_AUTHORIZATION_SERVER_URL must use HTTP or HTTPS');
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    throw new Error(`${setting} must use HTTP or HTTPS`);
+  }
+  return target;
 }
 
 module.exports = [
   {
     context: ['/oauth2/**', '/api/v1/organizations/register', '/api/v1/dashboard/**'],
-    target,
+    target: serviceUrl('JANUS_AUTHORIZATION_SERVER_URL'),
+    changeOrigin: true,
+  },
+  {
+    context: ['/api/v1/organizations/**'],
+    target: serviceUrl('JANUS_TENANCY_SERVICE_URL'),
     changeOrigin: true,
   },
 ];

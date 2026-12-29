@@ -33,6 +33,12 @@ export class DashboardTenantService {
     private readonly auth: AuthService,
   ) {}
 
+  updateOrganizationName(organizationId: string, organizationName: string): void {
+    this.tenantList.update((tenants) => tenants.map((tenant) =>
+      tenant.organizationId === organizationId ? { ...tenant, organizationName } : tenant,
+    ));
+  }
+
   load(): Observable<void> {
     return defer(() => {
       if (this.loading() || this.switching()) {

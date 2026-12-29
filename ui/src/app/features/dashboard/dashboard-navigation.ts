@@ -2,7 +2,7 @@ import { DashboardNavigationItem } from './dashboard-navigation.model';
 
 export const WORKSPACE_NAVIGATION: readonly DashboardNavigationItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: 'tenants' },
-  { label: 'Organizations', path: '/organizations', icon: 'organizations' },
+  { label: 'Organization', path: '/organizations', icon: 'organizations' },
   { label: 'Tenants', path: '/tenants', icon: 'tenants' },
 ];
 
