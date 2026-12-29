@@ -217,6 +217,7 @@ public class AuthorizationServerApplicationTests {
     private RestTestClient http;
     private UUID tenantId;
     private UUID userId;
+    private String email;
     private RegisteredClient client;
     private PendingAuthorizationResponse pending;
     private ResponseCookie sessionCookie;
@@ -248,7 +249,8 @@ public class AuthorizationServerApplicationTests {
         http = RestTestClient.bindToServer(factory).baseUrl(LOOPBACK_BASE + port).build();
         tenantId = UUID.randomUUID();
         userId = UUID.randomUUID();
-        serviceStub.configure(tenantId, userId, EMAIL, PASSWORD, ISSUER);
+        email = UUID.randomUUID() + "+" + EMAIL;
+        serviceStub.configure(tenantId, userId, email, PASSWORD, ISSUER);
         redirectUri = TEST_REDIRECT_URI;
         requestedScopes = SCOPES;
     }
@@ -328,7 +330,7 @@ public class AuthorizationServerApplicationTests {
         var oldSession = sessionCookie.getValue();
         http.post().uri(AuthorizationLoginController.PATH).cookie(SESSION_COOKIE, oldSession)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new AuthorizationLoginRequest(pending.attemptId(), EMAIL, PASSWORD))
+                .body(new AuthorizationLoginRequest(pending.attemptId(), email, PASSWORD))
                 .exchange().expectStatus().isForbidden().expectBody();
         assertEquals(NO_CREDENTIAL_CALLS, serviceStub.credentialRequestCount());
 
@@ -455,7 +457,7 @@ public class AuthorizationServerApplicationTests {
     void testWhenAnonymousSignupInvalid_thenRejectBeforeCallingOtherServicesOrWritingClient() {
         prepareSignup();
         var invalid = new OrganizationRegistrationRequest(null, ORGANIZATION_NAME, signupRequest.organizationSlug(),
-                TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
+                TENANT_NAME, TENANT_SLUG, email, PASSWORD, DISPLAY_NAME);
 
         http.post().uri(OrganizationRegistrationController.PATH.replace(VERSION_VARIABLE, API_VERSION))
                 .contentType(MediaType.APPLICATION_JSON).body(invalid).exchange().expectStatus().isBadRequest()
@@ -494,7 +496,7 @@ public class AuthorizationServerApplicationTests {
     void testWhenDisplayNameTooLong_thenRejectBeforeReservingResources() {
         prepareSignup();
         signupRequest = new OrganizationRegistrationRequest(signupRequest.requestId(), ORGANIZATION_NAME,
-                signupRequest.organizationSlug(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD,
+                signupRequest.organizationSlug(), TENANT_NAME, TENANT_SLUG, email, PASSWORD,
                 "x".repeat(OVERLONG_DISPLAY_NAME_LENGTH));
 
         signup(API_VERSION).expectStatus().isBadRequest()
@@ -580,7 +582,8 @@ public class AuthorizationServerApplicationTests {
         serviceStub.setMembershipsUnavailable(true);
 
         tenantList(selected).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody();
-        refresh(selected.refreshToken()).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody();
+        refresh(selected.refreshToken()).expectStatus().isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo("server_error");
         assertFalse(isFamilyRevoked(selected));
         serviceStub.setMembershipsUnavailable(false);
         var replacement = refresh(selected.refreshToken()).expectStatus().isOk()
@@ -701,7 +704,7 @@ public class AuthorizationServerApplicationTests {
         organizationId = UUID.randomUUID();
         dashboardClientId = UUID.randomUUID();
         signupRequest = new OrganizationRegistrationRequest(requestId, ORGANIZATION_NAME,
-                SIGNUP_SLUG_PREFIX + UUID.randomUUID(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
+                SIGNUP_SLUG_PREFIX + UUID.randomUUID(), TENANT_NAME, TENANT_SLUG, email, PASSWORD, DISPLAY_NAME);
         serviceStub.enableOnboarding(requestId, organizationId, dashboardClientId);
     }
 
@@ -784,7 +787,7 @@ public class AuthorizationServerApplicationTests {
     private void login() {
         var response = http.post().uri(AuthorizationLoginController.PATH).cookie(SESSION_COOKIE, sessionCookie.getValue())
                 .header(pending.csrfHeaderName(), csrf).contentType(MediaType.APPLICATION_JSON)
-                .body(new AuthorizationLoginRequest(pending.attemptId(), EMAIL, PASSWORD))
+                .body(new AuthorizationLoginRequest(pending.attemptId(), email, PASSWORD))
                 .exchange().expectStatus().isNoContent().expectBody().isEmpty();
         csrf = response.getResponseHeaders().getFirst(pending.csrfHeaderName());
         sessionCookie = response.getResponseCookies().getFirst(SESSION_COOKIE);
