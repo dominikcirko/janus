@@ -34,7 +34,9 @@ export interface TokenResponse {
 }
 
 export interface AuthSession {
+  readonly contextId: string;
   readonly clientId: string;
+  readonly tenantId: string | null;
   readonly accessToken: string;
   readonly refreshToken: string;
   readonly expiresAt: number;

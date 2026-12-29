@@ -1,4 +1,11 @@
-import { HttpClient, HttpHeaders, HttpParams, HttpStatusCode } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpContext,
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpParams,
+  HttpStatusCode,
+} from '@angular/common/http';
 import { computed, Inject, Injectable, signal } from '@angular/core';
 import {
   catchError,
@@ -14,6 +21,7 @@ import {
   throwError,
 } from 'rxjs';
 import { AUTH_CONFIG } from './auth.config';
+import { SKIP_AUTH_INTERCEPTOR } from './auth-context';
 import {
   AuthConfig,
   AuthSession,
@@ -38,8 +46,12 @@ export class AuthService {
   private readonly attempt = signal<AuthorizationAttempt | null>(null);
   private readonly credentialsAccepted = signal(false);
   private refreshRequest: Observable<AuthSession> | null = null;
+  private selectionRequest: Observable<AuthSession> | null = null;
+  private selectionTarget: string | null = null;
 
   readonly hasSession = computed(() => this.session() !== null);
+  readonly sessionContext = computed(() => this.session()?.contextId ?? null);
+  readonly activeTenantId = computed(() => this.session()?.tenantId ?? null);
   readonly canLogin = computed(() => this.attempt() !== null && !this.credentialsAccepted());
   readonly canConsent = this.credentialsAccepted.asReadonly();
 
@@ -185,7 +197,7 @@ export class AuthService {
           code_verifier: pending.verifier,
         },
       }), { timeout: REQUEST_TIMEOUT_MS }).pipe(
-        tap((tokens) => this.saveTokens(pending.clientId, tokens)),
+        tap((tokens) => this.saveTokens(pending.clientId, tokens, null, crypto.randomUUID())),
         map(() => undefined),
       );
     });
@@ -193,6 +205,12 @@ export class AuthService {
 
   accessToken(): Observable<string> {
     return defer(() => {
+      if (this.selectionRequest) {
+        return this.selectionRequest.pipe(map((selected) => selected.accessToken));
+      }
+      if (this.refreshRequest) {
+        return this.refreshRequest.pipe(map((refreshed) => refreshed.accessToken));
+      }
       const session = this.session();
       if (!session) {
         throw new Error('Please sign in to continue.');
@@ -203,16 +221,75 @@ export class AuthService {
     });
   }
 
-  tokenAfterRejection(rejectedToken: string): Observable<string> {
+  tokenAfterRejection(rejectedToken: string, contextId: string | null): Observable<string> {
+    return defer(() => this.selectionRequest ?? this.refreshRequest ?? of(this.session())).pipe(
+      switchMap((session) => {
+        this.assertSessionContext(contextId);
+        if (!session) {
+          throw new Error('Please sign in to continue.');
+        }
+        return session.accessToken !== rejectedToken && session.expiresAt > Date.now() + EXPIRY_MARGIN_MS
+          ? of(session.accessToken)
+          : this.refresh().pipe(map((refreshed) => refreshed.accessToken));
+      }),
+    );
+  }
+
+  assertSessionContext(contextId: string | null): void {
+    if (!contextId || this.sessionContext() !== contextId) {
+      throw new Error('Your sign-in or tenant has changed. Please try again in the current tenant.');
+    }
+  }
+
+  selectTenant(tenantId: string): Observable<void> {
     return defer(() => {
-      const session = this.session();
-      if (!session) {
+      if (this.selectionRequest) {
+        if (this.selectionTarget !== tenantId) {
+          throw new Error('Please wait for the current tenant switch to finish.');
+        }
+        return this.selectionRequest;
+      }
+      const current = this.session();
+      if (!current) {
         throw new Error('Please sign in to continue.');
       }
-      return session.accessToken !== rejectedToken
-        ? this.accessToken()
-        : this.refresh().pipe(map((refreshed) => refreshed.accessToken));
-    });
+      if (current.tenantId === tenantId) {
+        return of(current);
+      }
+      const ready = this.refreshRequest ??
+        (current.expiresAt > Date.now() + EXPIRY_MARGIN_MS ? of(current) : this.refresh());
+      this.selectionTarget = tenantId;
+      this.selectionRequest = ready.pipe(
+        switchMap((previous) =>
+          this.issueTenantSession(previous, tenantId).pipe(
+            catchError((error: unknown) => {
+              if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatusCode.Unauthorized) {
+                return throwError(() => error);
+              }
+              return this.refresh().pipe(
+                switchMap((refreshed) => this.issueTenantSession(refreshed, tenantId)),
+              );
+            }),
+          ),
+        ),
+        catchError((error: unknown) => {
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === HttpStatusCode.Unauthorized &&
+            this.sessionContext() === current.contextId
+          ) {
+            this.clearSession();
+          }
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          this.selectionRequest = null;
+          this.selectionTarget = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+      return this.selectionRequest;
+    }).pipe(map(() => undefined));
   }
 
   rejectToken(rejectedToken: string): void {
@@ -240,7 +317,7 @@ export class AuthService {
         if (this.session() !== previous) {
           throw new Error('Your sign-in session has changed. Please try again.');
         }
-        return this.saveTokens(previous.clientId, tokens);
+        return this.saveTokens(previous.clientId, tokens, previous.tenantId, previous.contextId);
       }),
       catchError((error: unknown) => {
         if (this.session() === previous) {
@@ -256,7 +333,32 @@ export class AuthService {
     return this.refreshRequest;
   }
 
-  private saveTokens(clientId: string, tokens: TokenResponse): AuthSession {
+  private issueTenantSession(previous: AuthSession, tenantId: string): Observable<AuthSession> {
+    if (this.session() !== previous) {
+      return throwError(() => new Error('Your sign-in session has changed. Please try again.'));
+    }
+    return this.http.post<TokenResponse>(
+      this.url(`/api/v1/dashboard/tenants/${encodeURIComponent(tenantId)}/select`),
+      null,
+      {
+        headers: { Authorization: `Bearer ${previous.accessToken}` },
+        context: new HttpContext().set(SKIP_AUTH_INTERCEPTOR, true),
+        timeout: REQUEST_TIMEOUT_MS,
+      },
+    ).pipe(map((tokens) => {
+      if (this.session() !== previous) {
+        throw new Error('Your sign-in session has changed. Please try again.');
+      }
+      return this.saveTokens(previous.clientId, tokens, tenantId, crypto.randomUUID());
+    }));
+  }
+
+  private saveTokens(
+    clientId: string,
+    tokens: TokenResponse,
+    tenantId: string | null,
+    contextId: string,
+  ): AuthSession {
     if (
       !tokens.access_token ||
       !tokens.refresh_token ||
@@ -269,7 +371,9 @@ export class AuthService {
       throw new Error('Janus returned an incomplete dashboard token response. Please sign in again.');
     }
     const session: AuthSession = {
+      contextId,
       clientId,
+      tenantId,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       expiresAt: Date.now() + tokens.expires_in * MILLISECONDS_PER_SECOND,
@@ -290,6 +394,8 @@ export class AuthService {
       const stored: AuthSession | null = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null');
       if (
         stored &&
+        typeof stored.contextId === 'string' && stored.contextId &&
+        (stored.tenantId === null || (typeof stored.tenantId === 'string' && stored.tenantId)) &&
         typeof stored.clientId === 'string' && stored.clientId &&
         typeof stored.accessToken === 'string' && stored.accessToken &&
         typeof stored.refreshToken === 'string' && stored.refreshToken &&

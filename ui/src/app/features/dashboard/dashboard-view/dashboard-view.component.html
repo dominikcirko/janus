@@ -1,0 +1,27 @@
+@if (dashboard.activeTenant(); as tenant) {
+  <janus-page-header
+    heading="Dashboard"
+    [description]="tenant.organizationName + ' / ' + tenant.tenantName"
+  />
+  <section class="rounded-panel border border-border bg-surface p-6 shadow-panel" aria-labelledby="tenant-heading">
+    <h2 id="tenant-heading" class="text-base font-semibold">Selected tenant</h2>
+    <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+      <div>
+        <dt class="text-xs font-medium text-muted">Organization</dt>
+        <dd class="mt-1 font-medium">{{ tenant.organizationName }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-muted">Tenant</dt>
+        <dd class="mt-1 font-medium">{{ tenant.tenantName }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-muted">Environment</dt>
+        <dd class="mt-1">{{ tenant.environment }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium text-muted">Your role</dt>
+        <dd class="mt-1">{{ tenant.role }}</dd>
+      </div>
+    </dl>
+  </section>
+}

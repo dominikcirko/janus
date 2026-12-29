@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { tenantGuard } from './features/dashboard/tenant.guard';
 
 const loadFeaturePlaceholder = () =>
   import('./shared/feature-placeholder/feature-placeholder.component').then(
@@ -43,7 +44,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
-    canActivateChild: [authGuard],
+    canActivateChild: [authGuard, tenantGuard],
     loadComponent: () =>
       import('./features/dashboard/dashboard-shell/dashboard-shell.component').then(
         (component) => component.DashboardShellComponent,
@@ -52,13 +53,10 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Dashboard',
-          description: 'Manage your organization and its tenants.',
-          icon: 'tenants',
-          message: 'Tenant selection is not available yet.',
-        },
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-view/dashboard-view.component').then(
+            (component) => component.DashboardViewComponent,
+          ),
       },
       {
         path: 'organizations',
