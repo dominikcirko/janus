@@ -38,6 +38,7 @@ public class UserScopePolicy {
             JanusApiScope.PASSWORDS_RESET,
             JanusApiScope.TENANTS_READ,
             JanusApiScope.TENANTS_WRITE,
+            JanusApiScope.CLIENTS_READ,
             JanusApiScope.CLIENTS_WRITE,
             JanusApiScope.LOGS_READ
     );

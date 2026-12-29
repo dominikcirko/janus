@@ -13,6 +13,7 @@ public enum JanusApiScope {
     ORGANIZATIONS_WRITE("organizations:write"),
     TENANTS_READ("tenants:read"),
     TENANTS_WRITE("tenants:write"),
+    CLIENTS_READ("clients:read"),
     CLIENTS_WRITE("clients:write"),
     LOGS_READ("logs:read");
 

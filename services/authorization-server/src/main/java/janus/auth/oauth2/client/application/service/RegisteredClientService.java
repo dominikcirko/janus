@@ -5,13 +5,19 @@ import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
 import janus.auth.oauth2.client.application.port.usecase.RegisteredClientUseCase;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientCreateInput;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientOutput;
+import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
+import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientMetadataOutput;
+import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientUpdateInput;
 import janus.auth.oauth2.client.domain.exception.RegisteredClientError;
 import janus.auth.oauth2.client.domain.exception.RegisteredClientException;
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
 import janus.auth.oauth2.common.RedirectUriParameters;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.common.type.ResponseType;
+import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -72,6 +78,37 @@ public class RegisteredClientService implements RegisteredClientUseCase {
         var registeredClient = repository.save(client);
 
         return mapper.toOutput(registeredClient, clientSecret);
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'CLIENTS_READ') and hasAnyRole('ADMIN', 'OWNER')")
+    @Transactional(readOnly = true)
+    public Page<RegisteredClientMetadataOutput> getClients(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toMetadataOutput);
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'CLIENTS_READ') and hasAnyRole('ADMIN', 'OWNER')")
+    @Transactional(readOnly = true)
+    public RegisteredClientMetadataOutput getClient(String clientId) {
+        return mapper.toMetadataOutput(findClient(clientId));
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'CLIENTS_WRITE') and hasAnyRole('ADMIN', 'OWNER')")
+    @Transactional
+    public RegisteredClientMetadataOutput updateClient(String clientId, RegisteredClientUpdateInput input) {
+        var client = findClient(clientId);
+        validateRegistration(new RegisteredClientCreateInput(
+                input.redirectUris(), client.getAuthenticationMethod(), client.getGrantTypes(),
+                client.getResponseTypes(), input.clientName(), input.clientUri(), input.scope(), input.description()));
+        var updatedClient = mapper.toUpdatedClient(input, client);
+        return mapper.toMetadataOutput(repository.updateMetadata(updatedClient));
+    }
+
+    private RegisteredClient findClient(String clientId) {
+        return repository.findByClientId(clientId)
+                .orElseThrow(() -> new ResourceNotFoundException("Client", "clientId", clientId));
     }
 
     /**

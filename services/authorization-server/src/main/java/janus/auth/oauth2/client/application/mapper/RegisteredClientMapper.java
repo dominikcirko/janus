@@ -3,6 +3,8 @@ package janus.auth.oauth2.client.application.mapper;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientCreateInput;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientOutput;
+import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientMetadataOutput;
+import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClientUpdateInput;
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
 import janus.auth.oauth2.client.domain.type.ClientType;
 import org.mapstruct.Mapper;
@@ -51,6 +53,17 @@ public interface RegisteredClientMapper {
             RegisteredClient client,
             String clientSecret
     );
+
+    @Mapping(target = "tokenEndpointAuthMethod", source = "authenticationMethod")
+    @Mapping(target = "scope", source = "scopes", qualifiedByName = "toScope")
+    RegisteredClientMetadataOutput toMetadataOutput(RegisteredClient client);
+
+    @Mapping(target = "redirectUris", source = "input.redirectUris")
+    @Mapping(target = "clientName", source = "input.clientName")
+    @Mapping(target = "clientUri", source = "input.clientUri")
+    @Mapping(target = "scopes", source = "input.scope", qualifiedByName = "toScopes")
+    @Mapping(target = "description", source = "input.description")
+    RegisteredClient toUpdatedClient(RegisteredClientUpdateInput input, RegisteredClient client);
 
     /**
      * Derives Janus's internal public/confidential type from the authentication method.

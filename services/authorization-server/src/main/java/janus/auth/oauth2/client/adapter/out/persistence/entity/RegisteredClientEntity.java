@@ -36,6 +36,7 @@ public class RegisteredClientEntity extends AbstractEntity {
     private ClientType type;
 
     @Builder.Default
+    @Setter
     @ElementCollection
     @Column(name = "redirect_uri", nullable = false, columnDefinition = "TEXT")
     @CollectionTable(
@@ -44,6 +45,7 @@ public class RegisteredClientEntity extends AbstractEntity {
     )
     private Set<String> redirectUris = new HashSet<>();
 
+    @Setter
     @Column(name = "client_name")
     private String clientName;
 
@@ -83,6 +85,7 @@ public class RegisteredClientEntity extends AbstractEntity {
             name = "registered_client_scope",
             joinColumns = @JoinColumn(name = "registered_client_id", nullable = false)
     )
+    @Setter
     private Set<String> scopes = new HashSet<>();
 
     @ElementCollection
@@ -95,9 +98,11 @@ public class RegisteredClientEntity extends AbstractEntity {
     )
     private Set<ResponseType> responseTypes = new HashSet<>();
 
+    @Setter
     @Column(name = "client_uri", columnDefinition = "TEXT")
     private String clientUri;
 
+    @Setter
     @Column(columnDefinition = "TEXT")
     private String description;
 }
