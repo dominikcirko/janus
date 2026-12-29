@@ -5,10 +5,6 @@ readonly CREDENTIALS_FILE=".env"
 readonly SECRET_LENGTH_BYTES=32
 
 create_credentials_if_missing() {
-    if [[ -e "$CREDENTIALS_FILE" ]]; then
-        return
-    fi
-
     local credential_names=(
         JANUS_POSTGRES_PASSWORD
         JANUS_REDIS_PASSWORD
@@ -22,14 +18,20 @@ create_credentials_if_missing() {
     local secret
 
     for name in "${credential_names[@]}"; do
+        if [[ -e "$CREDENTIALS_FILE" ]] && grep -q "^${name}=" "$CREDENTIALS_FILE"; then
+            continue
+        fi
         secret="$(openssl rand -hex "$SECRET_LENGTH_BYTES")"
         credentials+=("$name=$secret")
     done
 
+    if [[ ${#credentials[@]} -eq 0 ]]; then
+        return
+    fi
+
     (
         umask 077
-        set -o noclobber
-        printf '%s\n' "${credentials[@]}" > "$CREDENTIALS_FILE"
+        printf '\n%s\n' "${credentials[@]}" >> "$CREDENTIALS_FILE"
     )
 }
 
