@@ -41,6 +41,7 @@ cd "$script_directory"
 create_credentials_if_missing
 
 printf '%s\n' \
+    'Frontend: http://localhost:4200' \
     'Authorization: http://localhost:8080' \
     'Identity: http://localhost:8081' \
     'Tenancy: http://localhost:8082' \

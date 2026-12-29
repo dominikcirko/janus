@@ -206,7 +206,33 @@ services:
       redis:
         condition: service_healthy
 
+  frontend:
+    image: node:26.15.1-alpine
+    init: true
+    working_dir: /workspace
+    command:
+      - sh
+      - -c
+      - |
+        npm install --global npm@12.2.3 --no-audit --no-fund &&
+        npm ci --no-audit --no-fund &&
+        exec npm start -- --host 0.0.0.0 --port 4200
+    environment:
+      JANUS_AUTHORIZATION_SERVER_URL: http://authorization-server:8080
+      JANUS_TENANCY_SERVICE_URL: http://tenancy-service:8080
+    ports: ["127.0.0.1:4200:4200"]
+    volumes:
+      - ../../ui:/workspace:ro
+      - frontend-node-modules:/workspace/node_modules
+      - frontend-cache:/workspace/.angular
+    depends_on:
+      - authorization-server
+      - identity-service
+      - tenancy-service
+
 volumes:
   postgres-data:
   kafka-data:
   signing-keys:
+  frontend-node-modules:
+  frontend-cache:
