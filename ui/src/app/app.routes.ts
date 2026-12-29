@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
 
 const loadFeaturePlaceholder = () =>
   import('./shared/feature-placeholder/feature-placeholder.component').then(
@@ -18,21 +19,47 @@ export const routes: Routes = [
   {
     path: 'auth/login',
     title: 'Sign in | Janus',
-    loadComponent: loadFeaturePlaceholder,
-    data: {
-      heading: 'Sign in',
-      description: 'Access your Janus dashboard.',
-      icon: 'users',
-      message: 'Sign-in is not available yet.',
-    },
+    loadComponent: () =>
+      import('./features/authentication/login-view/login-view.component').then(
+        (component) => component.LoginViewComponent,
+      ),
+  },
+  {
+    path: 'auth/consent',
+    title: 'Dashboard access | Janus',
+    loadComponent: () =>
+      import('./features/authentication/consent-view/consent-view.component').then(
+        (component) => component.ConsentViewComponent,
+      ),
+  },
+  {
+    path: 'auth/callback',
+    title: 'Signing in | Janus',
+    loadComponent: () =>
+      import('./features/authentication/callback-view/callback-view.component').then(
+        (component) => component.CallbackViewComponent,
+      ),
   },
   {
     path: '',
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () =>
       import('./features/console/console-shell/console-shell.component').then(
         (component) => component.ConsoleShellComponent,
       ),
     children: [
+      {
+        path: 'dashboard',
+        title: 'Dashboard | Janus',
+        loadComponent: loadFeaturePlaceholder,
+        data: {
+          heading: 'Dashboard',
+          description: 'Manage your organization and its tenants.',
+          icon: 'tenants',
+          message: 'Tenant selection is not available yet.',
+        },
+      },
       {
         path: 'organizations',
         title: 'Organizations | Janus',

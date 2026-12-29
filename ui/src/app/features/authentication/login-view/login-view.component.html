@@ -1,0 +1,68 @@
+<janus-auth-layout heading="Sign in" description="Access your Janus dashboard.">
+  @if (loading()) {
+    <p role="status" class="text-muted">Preparing sign-in…</p>
+  }
+  @if (errorMessage()) {
+    <p role="alert" class="mb-5 rounded-control border border-danger p-3 text-danger">
+      {{ errorMessage() }}
+    </p>
+  }
+  <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading() || submitting()">
+    <fieldset [disabled]="loading() || submitting() || !auth.canLogin()" class="space-y-5">
+      <legend class="sr-only">Account credentials</legend>
+      <div>
+        <label for="login-email" class="mb-1.5 block font-medium">Email</label>
+        <input
+          janusInput
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          autocapitalize="none"
+          [spellcheck]="false"
+          required
+          [attr.aria-invalid]="form.controls.email.invalid && (form.controls.email.touched || submitted())"
+          aria-describedby="login-email-error"
+        />
+        <p
+          id="login-email-error"
+          [hidden]="!form.controls.email.invalid || (!form.controls.email.touched && !submitted())"
+          class="mt-1 text-xs text-danger"
+        >
+          Enter a valid email address.
+        </p>
+      </div>
+      <div>
+        <label for="login-password" class="mb-1.5 block font-medium">Password</label>
+        <input
+          janusInput
+          id="login-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          required
+          [attr.aria-invalid]="form.controls.password.invalid && (form.controls.password.touched || submitted())"
+          aria-describedby="login-password-error"
+        />
+        <p
+          id="login-password-error"
+          [hidden]="!form.controls.password.invalid || (!form.controls.password.touched && !submitted())"
+          class="mt-1 text-xs text-danger"
+        >
+          Enter your password.
+        </p>
+      </div>
+      <button janusButton type="submit" [disabled]="submitting()" class="w-full">
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </fieldset>
+  </form>
+  @if (errorMessage() && !loading() && !submitting()) {
+    <button janusButton variant="text" type="button" (click)="initialize()" class="mt-3">
+      Start sign-in again
+    </button>
+  }
+  <p class="mt-6 border-t border-border pt-5 text-sm text-muted">
+    New to Janus? <a routerLink="/auth/register" class="font-medium hover:underline">Create an organization</a>
+  </p>
+</janus-auth-layout>

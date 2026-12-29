@@ -1,0 +1,19 @@
+<janus-auth-layout heading="Allow dashboard access?" description="You are signing in to the Janus dashboard.">
+  <p class="text-muted">
+    Allow the dashboard to access your dashboard account. You will select which tenant to manage after sign-in.
+  </p>
+  @if (errorMessage()) {
+    <p role="alert" class="mt-5 rounded-control border border-danger p-3 text-danger">
+      {{ errorMessage() }}
+    </p>
+    <a routerLink="/auth/login" class="mt-4 inline-block font-medium hover:underline">Start sign-in again</a>
+  }
+  <div class="mt-6 flex justify-end gap-3" [attr.aria-busy]="submitting()">
+    <button janusButton variant="secondary" type="button" [disabled]="submitting() || !auth.canConsent()" (click)="respond(false)">
+      Cancel
+    </button>
+    <button janusButton type="button" [disabled]="submitting() || !auth.canConsent()" (click)="respond(true)">
+      {{ submitting() ? 'Continuing…' : 'Allow access' }}
+    </button>
+  </div>
+</janus-auth-layout>
