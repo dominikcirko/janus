@@ -78,6 +78,8 @@ janus:
   security:
     protected-paths:
       - /api/*
+    public-get-paths:
+      - /api/{version}/dashboard/login
     public-post-paths:
       - /api/{version}/users/register
       - /api/{version}/organizations/register

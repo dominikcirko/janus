@@ -8,18 +8,26 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class PublicApiEndpoints implements RequestMatcher {
 
     private final List<RequestMatcher> endpoints;
 
     public PublicApiEndpoints(List<String> paths) {
+        this(paths, List.of());
+    }
+
+    public PublicApiEndpoints(List<String> postPaths, List<String> getPaths) {
         try {
-            endpoints = paths.stream()
-                    .<RequestMatcher>map(path -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, path))
+            endpoints = Stream.concat(
+                    postPaths.stream().<RequestMatcher>map(path ->
+                            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, path)),
+                    getPaths.stream().<RequestMatcher>map(path ->
+                            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path)))
                     .toList();
         } catch (IllegalArgumentException ex) {
-            throw new InvalidConfigurationException("Public POST paths must be valid request patterns");
+            throw new InvalidConfigurationException("Public API paths must be valid request patterns");
         }
     }
 

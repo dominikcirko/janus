@@ -13,12 +13,19 @@ public record TokenVerifierProperties(
         URI tenantIssuerServiceUrl,
         String tenantIssuerServiceToken,
         List<String> protectedPaths,
-        List<String> publicPostPaths
+        List<String> publicPostPaths,
+        List<String> publicGetPaths
 ) {
 
     public TokenVerifierProperties(String audience, URI tenantIssuerServiceUrl,
                                    String tenantIssuerServiceToken, List<String> protectedPaths) {
-        this(audience, tenantIssuerServiceUrl, tenantIssuerServiceToken, protectedPaths, List.of());
+        this(audience, tenantIssuerServiceUrl, tenantIssuerServiceToken, protectedPaths, List.of(), List.of());
+    }
+
+    public TokenVerifierProperties(String audience, URI tenantIssuerServiceUrl,
+                                   String tenantIssuerServiceToken, List<String> protectedPaths,
+                                   List<String> publicPostPaths) {
+        this(audience, tenantIssuerServiceUrl, tenantIssuerServiceToken, protectedPaths, publicPostPaths, List.of());
     }
 
     @ConstructorBinding
@@ -48,10 +55,14 @@ public record TokenVerifierProperties(
             }
         }
         protectedPaths = List.copyOf(protectedPaths);
-        if (publicPostPaths != null
-                && publicPostPaths.stream().anyMatch(path -> path == null || !path.startsWith("/api/"))) {
-            throw new InvalidConfigurationException("Public POST paths must start with /api/");
+        publicPostPaths = copyPublicPaths(publicPostPaths, "POST");
+        publicGetPaths = copyPublicPaths(publicGetPaths, "GET");
+    }
+
+    private static List<String> copyPublicPaths(List<String> paths, String method) {
+        if (paths != null && paths.stream().anyMatch(path -> path == null || !path.startsWith("/api/"))) {
+            throw new InvalidConfigurationException("Public " + method + " paths must start with /api/");
         }
-        publicPostPaths = publicPostPaths == null ? List.of() : List.copyOf(publicPostPaths);
+        return paths == null ? List.of() : List.copyOf(paths);
     }
 }

@@ -65,7 +65,7 @@ public class TokenVerifierConfig {
             TokenVerifierProperties properties) {
 
         var filter = new AccessTokenAuthenticationFilter(accessTokenVerifier, exceptionResolver,
-                new PublicApiEndpoints(properties.publicPostPaths()));
+                new PublicApiEndpoints(properties.publicPostPaths(), properties.publicGetPaths()));
         var registration = new FilterRegistrationBean<>(filter);
         registration.setUrlPatterns(properties.protectedPaths());
         registration.setOrder(0);
@@ -77,7 +77,8 @@ public class TokenVerifierConfig {
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             TokenVerifierProperties properties) {
 
-        var filter = new TenantContextFilter(exceptionResolver, new PublicApiEndpoints(properties.publicPostPaths()));
+        var filter = new TenantContextFilter(exceptionResolver,
+                new PublicApiEndpoints(properties.publicPostPaths(), properties.publicGetPaths()));
         var registration = new FilterRegistrationBean<>(filter);
         registration.setUrlPatterns(properties.protectedPaths());
         registration.setOrder(1);

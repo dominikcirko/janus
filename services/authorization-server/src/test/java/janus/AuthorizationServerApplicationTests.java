@@ -11,6 +11,9 @@ import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationController;
 import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationLoginController;
 import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationLogoutController;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationConsentRequest;
+import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationCompletionResponse;
+import janus.auth.dashboard.adapter.in.web.DashboardLoginController;
+import janus.auth.dashboard.adapter.in.web.dto.DashboardLoginResponse;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.PendingAuthorizationResponse;
 import janus.auth.oauth2.client.adapter.in.web.RegisteredClientController;
@@ -319,15 +322,18 @@ public class AuthorizationServerApplicationTests {
     }
 
     @Test
-    void testWhenConsentDenied_thenRedirectErrorWithoutIssuingCode() {
+    void testWhenConsentDenied_thenReturnErrorCallbackWithoutIssuingCode() {
         createClient(ClientAuthenticationMethod.NONE);
         beginAuthorization();
         login();
 
-        var denial = consent(false, csrf).expectStatus().isSeeOther().expectBody().isEmpty();
+        var denial = consent(false, csrf).expectStatus().isOk()
+                .expectHeader().doesNotExist(HttpHeaders.LOCATION)
+                .expectBody(AuthorizationCompletionResponse.class).returnResult().getResponseBody();
 
-        assertEquals(ACCESS_DENIED_CODE, responseParameter(denial.getResponseHeaders().getLocation(), ERROR));
-        assertEquals(STATE, responseParameter(denial.getResponseHeaders().getLocation(), STATE_PARAMETER));
+        assertNotNull(denial);
+        assertEquals(ACCESS_DENIED_CODE, responseParameter(denial.redirectUrl(), ERROR));
+        assertEquals(STATE, responseParameter(denial.redirectUrl(), STATE_PARAMETER));
         assertEquals(Long.valueOf(NO_CODES), jdbc.sql(CODE_COUNT_QUERY)
                 .param(CLIENT_ID_PARAMETER, client.getClientId()).query(Long.class).single());
         consent(true, csrf).expectStatus().isBadRequest().expectBody();
@@ -337,6 +343,15 @@ public class AuthorizationServerApplicationTests {
     @FieldSource("API_VERSIONS")
     void testWhenOrganizationSignsUp_thenLoginWithSharedClientWithoutTenantPermissions(String version) throws Exception {
         prepareSignup();
+
+        var login = http.get().uri(DashboardLoginController.PATH.replace(VERSION_VARIABLE, version))
+                .exchange().expectStatus().isOk().expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
+                .expectBody(DashboardLoginResponse.class).returnResult().getResponseBody();
+        assertNotNull(login);
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID, login.clientId());
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_ISSUER, login.issuer());
+        http.post().uri(DashboardLoginController.PATH.replace(VERSION_VARIABLE, version))
+                .exchange().expectStatus().isUnauthorized().expectBody();
 
         var result = signup(version).expectStatus().isOk()
                 .expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
@@ -558,8 +573,11 @@ public class AuthorizationServerApplicationTests {
     private String approveAuthorization() {
         beginAuthorization();
         login();
-        var response = consent(true, csrf).expectStatus().isSeeOther().expectBody().isEmpty();
-        var callback = response.getResponseHeaders().getLocation();
+        var response = consent(true, csrf).expectStatus().isOk()
+                .expectHeader().doesNotExist(HttpHeaders.LOCATION)
+                .expectBody(AuthorizationCompletionResponse.class).returnResult().getResponseBody();
+        assertNotNull(response);
+        var callback = response.redirectUrl();
         assertNotNull(callback);
         assertEquals(redirectUri, UriComponentsBuilder.fromUri(callback).replaceQuery(null).toUriString());
         assertEquals(STATE, responseParameter(callback, STATE_PARAMETER));

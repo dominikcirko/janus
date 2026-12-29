@@ -3,13 +3,13 @@ package janus.auth.oauth2.authorization.adapter.in.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationConsentRequest;
+import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationCompletionResponse;
 import janus.auth.oauth2.authorization.application.port.usecase.AuthorizationUseCase;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationOutput;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,8 +27,8 @@ public class AuthorizationConsentController {
 
     private final AuthorizationUseCase authorizationUseCase;
 
-    @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> consent(@Valid @RequestBody AuthorizationConsentRequest request,
+    @PostMapping(path = PATH, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AuthorizationCompletionResponse> consent(@Valid @RequestBody AuthorizationConsentRequest request,
                                         HttpServletRequest servletRequest) {
         var session = servletRequest.getSession(false);
         if (session == null) {
@@ -61,9 +61,9 @@ public class AuthorizationConsentController {
         if (output.state() != null) {
             parameters.put("state", output.state());
         }
-        return ResponseEntity.status(HttpStatus.SEE_OTHER)
-                .location(AuthorizationRedirectUri.appendParameters(output.validatedRedirectUri(), parameters))
+        return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .build();
+                .body(new AuthorizationCompletionResponse(
+                        AuthorizationRedirectUri.appendParameters(output.validatedRedirectUri(), parameters)));
     }
 }

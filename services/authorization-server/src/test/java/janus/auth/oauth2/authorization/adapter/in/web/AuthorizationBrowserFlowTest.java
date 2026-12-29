@@ -54,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class AuthorizationBrowserFlowTest extends AuthorizationBrowserTestSupport {
 
     private static final String CODE = "authorization code&value";
+    private static final String REDIRECT_URL_PATH = "$.redirectUrl";
     private static final String CSRF_PARAMETER = "_csrf";
     private static final String INVALID_REQUEST_CODE = "INVALID_REQUEST";
     private static final String FORBIDDEN_CODE = "FORBIDDEN";
@@ -105,9 +106,10 @@ public class AuthorizationBrowserFlowTest extends AuthorizationBrowserTestSuppor
                 .thenReturn(new AuthorizationOutput(REDIRECT_URI, CODE, STATE));
         var consentRequest = consentRequest(session, newCsrf, true);
         mockMvc.perform(consentRequest)
-                .andExpect(status().isSeeOther())
+                .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
-                .andExpect(header().string(HttpHeaders.LOCATION,
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
+                .andExpect(jsonPath(REDIRECT_URL_PATH).value(
                         REDIRECT_URI + "&code=authorization+code%26value&state=state+%26+return%3D%2Fprofile"));
         assertNull(session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE));
         verify(authorizationUseCaseMock).completeAuthorization(authenticated.id(), authenticated.pendingAuthorization(), USER_ID, true);
@@ -302,7 +304,7 @@ public class AuthorizationBrowserFlowTest extends AuthorizationBrowserTestSuppor
     }
 
     @Test
-    void testWhenConsentApprovedWithoutState_thenRedirectWithCodeOnly() throws Exception {
+    void testWhenConsentApprovedWithoutState_thenReturnCallbackWithCodeOnly() throws Exception {
         var authorization = beginAuthorization();
         var session = (MockHttpSession) authorization.getRequest().getSession(false);
         var authenticated = authenticateAttempt(session);
@@ -311,15 +313,16 @@ public class AuthorizationBrowserFlowTest extends AuthorizationBrowserTestSuppor
                 .thenReturn(new AuthorizationOutput(REDIRECT_URI, CODE, null));
 
         mockMvc.perform(consentRequest(session, token, true))
-                .andExpect(status().isSeeOther())
+                .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
-                .andExpect(header().string(HttpHeaders.LOCATION, REDIRECT_URI + "&code=authorization+code%26value"));
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
+                .andExpect(jsonPath(REDIRECT_URL_PATH).value(REDIRECT_URI + "&code=authorization+code%26value"));
 
         assertNull(session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE));
     }
 
     @Test
-    void testWhenConsentDeniedWithValidatedRedirect_thenRedirectErrorAndConsumeAttempt() throws Exception {
+    void testWhenConsentDeniedWithValidatedRedirect_thenReturnErrorCallbackAndConsumeAttempt() throws Exception {
         var authorization = beginAuthorization();
         var session = (MockHttpSession) authorization.getRequest().getSession(false);
         var authenticated = authenticateAttempt(session);
@@ -328,9 +331,10 @@ public class AuthorizationBrowserFlowTest extends AuthorizationBrowserTestSuppor
                 .thenThrow(new AuthorizationException(AuthorizationError.ACCESS_DENIED, REJECTION_MESSAGE, REDIRECT_URI, STATE));
 
         mockMvc.perform(consentRequest(session, token, false))
-                .andExpect(status().isSeeOther())
+                .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
-                .andExpect(header().string(HttpHeaders.LOCATION,
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
+                .andExpect(jsonPath(REDIRECT_URL_PATH).value(
                         REDIRECT_URI + "&error=access_denied&error_description=Consent+denied&state=state+%26+return%3D%2Fprofile"));
 
         assertNull(session.getAttribute(AuthorizationAttempt.SESSION_ATTRIBUTE));

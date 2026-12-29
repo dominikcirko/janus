@@ -1,6 +1,7 @@
 package janus.auth.oauth2.authorization.adapter.in.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationCompletionResponse;
 import janus.auth.oauth2.authorization.domain.exception.AuthorizationException;
 import janus.common.exceptionhandler.dto.ApiResponse;
 import janus.common.exceptionhandler.dto.ErrorDetails;
@@ -8,11 +9,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.HandlerMapping;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -29,7 +33,7 @@ import java.util.LinkedHashMap;
 public class AuthorizationExceptionHandler {
 
     @ExceptionHandler(AuthorizationException.class)
-    ResponseEntity<ApiResponse<Void>> handleAuthorizationException(
+    ResponseEntity<Object> handleAuthorizationException(
             AuthorizationException ex,
             HttpServletRequest request
     ) {
@@ -37,6 +41,12 @@ public class AuthorizationExceptionHandler {
 
         if (ex.getValidatedRedirectUri() == null) {
             return localErrorResponse(ex, request);
+        }
+
+        if (AuthorizationConsentController.PATH.equals(
+                request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)) || acceptsJson(request)) {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(new AuthorizationCompletionResponse(buildErrorRedirectUri(ex)));
         }
 
         HttpStatus redirectStatus = HttpStatus.FOUND;
@@ -50,6 +60,12 @@ public class AuthorizationExceptionHandler {
                 .build();
     }
 
+    private boolean acceptsJson(HttpServletRequest request) {
+        return MediaType.parseMediaTypes(request.getHeader(HttpHeaders.ACCEPT)).stream()
+                .anyMatch(type -> type.getQualityValue() > 0
+                        && type.equalsTypeAndSubtype(MediaType.APPLICATION_JSON));
+    }
+
     private URI buildErrorRedirectUri(AuthorizationException ex) {
         var parameters = new LinkedHashMap<String, String>();
         parameters.put("error", ex.getErrorCode());
@@ -60,7 +76,7 @@ public class AuthorizationExceptionHandler {
         return AuthorizationRedirectUri.appendParameters(ex.getValidatedRedirectUri(), parameters);
     }
 
-    private ResponseEntity<ApiResponse<Void>> localErrorResponse(
+    private ResponseEntity<Object> localErrorResponse(
             AuthorizationException ex,
             HttpServletRequest request
     ) {

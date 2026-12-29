@@ -1,6 +1,7 @@
 package janus.auth.dashboard.application.service;
 
 import janus.auth.dashboard.application.port.usecase.model.DashboardLogin;
+import janus.auth.dashboard.application.port.usecase.DashboardLoginUseCase;
 import janus.auth.oauth2.client.application.port.out.ClientTenantLookup;
 import janus.auth.oauth2.client.application.port.out.RegisteredClientRepository;
 import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class DashboardLoginService {
+public class DashboardLoginService implements DashboardLoginUseCase {
 
     public static final String ACCESS_SCOPE = "dashboard:access";
 
@@ -28,6 +29,7 @@ public class DashboardLoginService {
     private final RegisteredClientRepository clients;
     private final TenantIssuerLookup issuers;
 
+    @Override
     public DashboardLogin getLogin() {
         String clientId = properties.clientId();
         var tenantId = tenantLookup.findTenantIdByClientId(clientId)

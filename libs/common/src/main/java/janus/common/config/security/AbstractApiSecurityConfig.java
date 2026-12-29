@@ -50,7 +50,7 @@ public abstract class AbstractApiSecurityConfig {
             @Qualifier("apiSecurityContextRepository") SecurityContextRepository securityContextRepository,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             TokenVerifierProperties properties) {
-        var publicEndpoints = new PublicApiEndpoints(properties.publicPostPaths());
+        var publicEndpoints = new PublicApiEndpoints(properties.publicPostPaths(), properties.publicGetPaths());
         return http
                 .securityMatcher(request -> !publicEndpoints.matches(request))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

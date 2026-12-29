@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.csrf.CsrfToken;
 
@@ -150,14 +151,21 @@ public class AuthorizationControllerTest extends AuthorizationBrowserTestSupport
     }
 
     @Test
-    void testWhenAuthorizationErrorHasValidatedRedirect_thenReturnEncodedGetRedirect() throws Exception {
+    void testWhenAuthorizationErrorHasValidatedRedirect_thenSupportBrowserAndJsonRequests() throws Exception {
         when(authorizationUseCaseMock.authorize(any())).thenThrow(new AuthorizationException(
                 AuthorizationError.ACCESS_DENIED, REJECTION_MESSAGE, REDIRECT_URI, STATE));
+        String callback = REDIRECT_URI
+                + "&error=access_denied&error_description=Consent+required&state=state+%26+return%3D%2Fprofile";
 
         mockMvc.perform(get(AuthorizationController.PATH))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
-                .andExpect(header().string(HttpHeaders.LOCATION,
-                        REDIRECT_URI + "&error=access_denied&error_description=Consent+required&state=state+%26+return%3D%2Fprofile"));
+                .andExpect(header().string(HttpHeaders.LOCATION, callback));
+
+        mockMvc.perform(get(AuthorizationController.PATH).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, NO_STORE))
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
+                .andExpect(jsonPath("$.redirectUrl").value(callback));
     }
 }

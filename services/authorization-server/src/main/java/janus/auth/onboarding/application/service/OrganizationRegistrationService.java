@@ -1,6 +1,6 @@
 package janus.auth.onboarding.application.service;
 
-import janus.auth.dashboard.application.service.DashboardLoginService;
+import janus.auth.dashboard.application.port.usecase.DashboardLoginUseCase;
 import janus.auth.onboarding.application.port.out.OrganizationOnboardingClient;
 import janus.auth.onboarding.application.port.out.OrganizationOwnerRegistrar;
 import janus.auth.onboarding.application.port.usecase.OrganizationRegistrationUseCase;
@@ -19,7 +19,7 @@ public class OrganizationRegistrationService implements OrganizationRegistration
 
     private final OrganizationOnboardingClient onboarding;
     private final OrganizationOwnerRegistrar owners;
-    private final DashboardLoginService dashboardLogin;
+    private final DashboardLoginUseCase dashboardLogin;
 
     @Override
     public OrganizationRegistrationOutput register(OrganizationRegistrationInput input) {
