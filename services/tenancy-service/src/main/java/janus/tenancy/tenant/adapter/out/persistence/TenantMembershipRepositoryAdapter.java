@@ -3,7 +3,10 @@ package janus.tenancy.tenant.adapter.out.persistence;
 import janus.tenancy.tenant.adapter.out.persistence.mapper.TenantMembershipPersistenceMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.application.port.usecase.model.AccessibleTenant;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantStatus;
+import janus.tenancy.organization.domain.type.OrganizationStatus;
 import janus.common.tenancy.TenantRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -63,6 +66,14 @@ public class TenantMembershipRepositoryAdapter implements TenantMembershipReposi
                 .stream()
                 .map(mapper::toMembership)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccessibleTenant> findAccessibleByUserId(UUID userId) {
+        return repo.findAccessibleByUserId(userId, TenantMembershipStatus.ACTIVE,
+                        TenantStatus.ACTIVE, OrganizationStatus.ACTIVE).stream()
+                .map(mapper::toAccessibleTenant).toList();
     }
 
     @Override

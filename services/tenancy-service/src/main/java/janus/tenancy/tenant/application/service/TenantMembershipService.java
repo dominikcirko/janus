@@ -9,6 +9,7 @@ import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.application.port.usecase.model.AccessibleTenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
@@ -69,6 +70,15 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         var membership = findTenantMembership(membershipId);
 
         return mapper.toOutput(membership);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccessibleTenant> getAccessibleTenants(UUID userId) {
+        if (userId == null) {
+            throw new InvalidRequestException("Tenant membership user id must not be null");
+        }
+        return repository.findAccessibleByUserId(userId);
     }
 
     @Override

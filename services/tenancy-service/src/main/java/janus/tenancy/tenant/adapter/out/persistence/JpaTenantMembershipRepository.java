@@ -2,6 +2,8 @@ package janus.tenancy.tenant.adapter.out.persistence;
 
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantMembershipEntity;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
+import janus.tenancy.tenant.domain.type.TenantStatus;
+import janus.tenancy.organization.domain.type.OrganizationStatus;
 import janus.common.tenancy.TenantRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,5 +22,18 @@ public interface JpaTenantMembershipRepository extends JpaRepository<TenantMembe
 
     Optional<TenantMembershipEntity> findByTenantIdAndUserId(UUID tenantId, UUID userId);
     List<TenantMembershipEntity> findAllByTenantId(UUID tenantId);
+
+    @Query("""
+            select membership from TenantMembershipEntity membership
+            join fetch membership.tenant tenant
+            join fetch tenant.organization organization
+            where membership.userId = :userId and membership.status = :membershipStatus
+                and tenant.status = :tenantStatus and organization.status = :organizationStatus
+            order by lower(organization.name), lower(tenant.name), tenant.id
+            """)
+    List<TenantMembershipEntity> findAccessibleByUserId(@Param("userId") UUID userId,
+            @Param("membershipStatus") TenantMembershipStatus membershipStatus,
+            @Param("tenantStatus") TenantStatus tenantStatus,
+            @Param("organizationStatus") OrganizationStatus organizationStatus);
     boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
 }

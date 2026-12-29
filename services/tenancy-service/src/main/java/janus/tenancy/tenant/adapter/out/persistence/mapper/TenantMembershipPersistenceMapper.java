@@ -3,6 +3,7 @@ package janus.tenancy.tenant.adapter.out.persistence.mapper;
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantEntity;
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantMembershipEntity;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.application.port.usecase.model.AccessibleTenant;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -28,4 +29,11 @@ public interface TenantMembershipPersistenceMapper {
 
     @Mapping(target = "tenantId", source = "tenant.id")
     TenantMembership toMembership(TenantMembershipEntity entity);
+
+    @Mapping(target = "tenantId", source = "tenant.id")
+    @Mapping(target = "organizationId", source = "tenant.organization.id")
+    @Mapping(target = "organizationName", source = "tenant.organization.name")
+    @Mapping(target = "tenantName", source = "tenant.name")
+    @Mapping(target = "environment", source = "tenant.environment")
+    AccessibleTenant toAccessibleTenant(TenantMembershipEntity entity);
 }
