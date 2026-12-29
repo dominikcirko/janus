@@ -45,8 +45,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canActivateChild: [authGuard],
     loadComponent: () =>
-      import('./features/console/console-shell/console-shell.component').then(
-        (component) => component.ConsoleShellComponent,
+      import('./features/dashboard/dashboard-shell/dashboard-shell.component').then(
+        (component) => component.DashboardShellComponent,
       ),
     children: [
       {
@@ -136,7 +136,7 @@ export const routes: Routes = [
         loadComponent: loadFeaturePlaceholder,
         data: {
           heading: 'Page not found',
-          description: 'Use the navigation to return to the console.',
+          description: 'Use the navigation to return to the dashboard.',
           icon: 'tenants',
           message: 'This page does not exist.',
         },

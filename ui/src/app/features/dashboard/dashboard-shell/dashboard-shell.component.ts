@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { TENANT_NAVIGATION, WORKSPACE_NAVIGATION } from '../console-navigation';
+import { TENANT_NAVIGATION, WORKSPACE_NAVIGATION } from '../dashboard-navigation';
 
 @Component({
-  selector: 'janus-console-shell',
+  selector: 'janus-dashboard-shell',
   imports: [IconComponent, RouterLink, RouterLinkActive, RouterOutlet],
-  templateUrl: './console-shell.component.html',
+  templateUrl: './dashboard-shell.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConsoleShellComponent {
+export class DashboardShellComponent {
   protected readonly workspaceNavigation = WORKSPACE_NAVIGATION;
   protected readonly tenantNavigation = TENANT_NAVIGATION;
 
