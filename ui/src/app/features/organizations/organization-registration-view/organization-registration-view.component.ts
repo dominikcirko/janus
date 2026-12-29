@@ -1,24 +1,14 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
-import {
-  OrganizationRegistrationDetails,
-  OrganizationRegistrationRequest,
-} from '../organization-registration.model';
+import { OrganizationRegistrationRequest } from '../organization-registration.model';
 import { OrganizationRegistrationService } from '../organization-registration.service';
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
-const NON_BLANK_PATTERN = /\S/;
 
 @Component({
   selector: 'janus-organization-registration-view',
@@ -27,11 +17,8 @@ const NON_BLANK_PATTERN = /\S/;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizationRegistrationViewComponent {
-  protected readonly maxNameLength = 255;
-  protected readonly maxEmailLength = 320;
   protected readonly form;
   protected readonly submitting = signal(false);
-  protected readonly submitted = signal(false);
   protected readonly registered = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
@@ -43,51 +30,22 @@ export class OrganizationRegistrationViewComponent {
     private readonly registration: OrganizationRegistrationService,
     private readonly destroyRef: DestroyRef,
   ) {
-    const nameValidators = [
-      Validators.required,
-      Validators.pattern(NON_BLANK_PATTERN),
-      Validators.maxLength(this.maxNameLength),
-    ];
-    const slugValidators = [
-      Validators.required,
-      Validators.pattern(SLUG_PATTERN),
-      Validators.maxLength(this.maxNameLength),
-    ];
     this.form = forms.group({
-      organizationName: ['', nameValidators],
-      organizationSlug: ['', slugValidators],
-      tenantName: ['', nameValidators],
-      tenantSlug: ['', slugValidators],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(this.maxEmailLength)]],
-      password: ['', [Validators.required, Validators.pattern(NON_BLANK_PATTERN)]],
-      displayName: ['', Validators.maxLength(this.maxNameLength)],
+      organizationName: '',
+      organizationSlug: '',
+      tenantName: '',
+      tenantSlug: '',
+      email: '',
+      password: '',
+      displayName: '',
     });
-  }
-
-  protected invalid(control: AbstractControl): boolean {
-    return control.invalid && (control.touched || this.submitted());
   }
 
   protected submit(): void {
     if (this.submitting() || this.registered()) {
       return;
     }
-    this.submitted.set(true);
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const values = this.form.getRawValue();
-    const details: OrganizationRegistrationDetails = {
-      organizationName: values.organizationName.trim(),
-      organizationSlug: values.organizationSlug.toLowerCase(),
-      tenantName: values.tenantName.trim(),
-      tenantSlug: values.tenantSlug.toLowerCase(),
-      email: values.email.trim().toLowerCase(),
-      password: values.password,
-      displayName: values.displayName.trim() || null,
-    };
+    const details = this.form.getRawValue();
     const previous = this.attempt;
     const unchanged =
       previous !== null &&
@@ -121,30 +79,17 @@ export class OrganizationRegistrationViewComponent {
   }
 
   private showError(error: unknown): void {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0 || error.status >= 500) {
-        this.errorMessage.set(
-          'We could not confirm whether your organization was created. Retry without changing the form to safely continue.',
-        );
-        return;
-      }
-      const body: unknown = error.error;
-      if (body !== null && typeof body === 'object' && 'error' in body) {
-        const apiError = body.error;
-        if (apiError !== null && typeof apiError === 'object') {
-          if ('message' in apiError && typeof apiError.message === 'string') {
-            this.errorMessage.set(apiError.message);
-          }
-          if ('details' in apiError && Array.isArray(apiError.details)) {
-            this.errorDetails.set(
-              apiError.details.filter((detail): detail is string => typeof detail === 'string'),
-            );
-          }
-        }
-      }
+    if (
+      error instanceof HttpErrorResponse &&
+      (error.status === 0 || error.status >= HttpStatusCode.InternalServerError)
+    ) {
+      this.errorMessage.set(
+        'We could not confirm whether your organization was created. Retry without changing the form to safely continue.',
+      );
+      return;
     }
-    if (!this.errorMessage()) {
-      this.errorMessage.set('We could not create your organization. Please try again.');
-    }
+    const failure = requestErrorDetails(error, 'We could not create your organization. Please try again.');
+    this.errorMessage.set(failure.message);
+    this.errorDetails.set(failure.details);
   }
 }

@@ -37,8 +37,6 @@ const SESSION_KEY = 'janus.dashboard.session';
 const PENDING_LOGIN_KEY = 'janus.dashboard.authorization';
 const DASHBOARD_SCOPE = 'dashboard:access';
 const REQUEST_TIMEOUT_MS = 60_000;
-const EXPIRY_MARGIN_MS = 30_000;
-const MILLISECONDS_PER_SECOND = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -77,9 +75,6 @@ export class AuthService {
         }).pipe(map((login) => ({ login, pkce }))),
       ),
       switchMap(({ login, pkce }) => {
-        if (!login.clientId?.trim() || !login.issuer?.trim()) {
-          throw new Error('Dashboard login is not configured correctly.');
-        }
         const pending: PendingLogin = {
           clientId: login.clientId,
           state: randomOAuthToken(),
@@ -111,9 +106,6 @@ export class AuthService {
         if ('redirectUrl' in response) {
           this.navigateToCallback(response);
         } else {
-          if (!response.attemptId || !response.csrfToken || !response.csrfHeaderName) {
-            throw new Error('Janus returned an incomplete authorization attempt.');
-          }
           this.attempt.set(response);
         }
       }),
@@ -129,7 +121,7 @@ export class AuthService {
       }
       return this.http.post(
         this.url('/oauth2/login'),
-        { attemptId: attempt.attemptId, email: email.trim(), password },
+        { attemptId: attempt.attemptId, email, password },
         {
           headers: this.csrfHeaders(attempt),
           withCredentials: true,
@@ -139,7 +131,7 @@ export class AuthService {
       ).pipe(
         tap((response) => {
           const csrfToken = response.headers.get(attempt.csrfHeaderName);
-          if (response.status !== HttpStatusCode.NoContent || !csrfToken) {
+          if (!csrfToken) {
             throw new Error('Janus did not return the updated sign-in session. Please start again.');
           }
           this.attempt.set({ ...attempt, csrfToken });
@@ -215,9 +207,7 @@ export class AuthService {
       if (!session) {
         throw new Error('Please sign in to continue.');
       }
-      return session.expiresAt > Date.now() + EXPIRY_MARGIN_MS
-        ? of(session.accessToken)
-        : this.refresh().pipe(map((refreshed) => refreshed.accessToken));
+      return of(session.accessToken);
     });
   }
 
@@ -228,7 +218,7 @@ export class AuthService {
         if (!session) {
           throw new Error('Please sign in to continue.');
         }
-        return session.accessToken !== rejectedToken && session.expiresAt > Date.now() + EXPIRY_MARGIN_MS
+        return session.accessToken !== rejectedToken
           ? of(session.accessToken)
           : this.refresh().pipe(map((refreshed) => refreshed.accessToken));
       }),
@@ -256,8 +246,7 @@ export class AuthService {
       if (current.tenantId === tenantId) {
         return of(current);
       }
-      const ready = this.refreshRequest ??
-        (current.expiresAt > Date.now() + EXPIRY_MARGIN_MS ? of(current) : this.refresh());
+      const ready = this.refreshRequest ?? of(current);
       this.selectionTarget = tenantId;
       this.selectionRequest = ready.pipe(
         switchMap((previous) =>
@@ -359,25 +348,12 @@ export class AuthService {
     tenantId: string | null,
     contextId: string,
   ): AuthSession {
-    if (
-      !tokens.access_token ||
-      !tokens.refresh_token ||
-      tokens.token_type?.toLowerCase() !== 'bearer' ||
-      !Number.isFinite(tokens.expires_in) ||
-      tokens.expires_in <= 0 ||
-      typeof tokens.scope !== 'string' ||
-      !tokens.scope.split(' ').includes(DASHBOARD_SCOPE)
-    ) {
-      throw new Error('Janus returned an incomplete dashboard token response. Please sign in again.');
-    }
     const session: AuthSession = {
       contextId,
       clientId,
       tenantId,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
-      expiresAt: Date.now() + tokens.expires_in * MILLISECONDS_PER_SECOND,
-      scope: tokens.scope,
     };
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     this.session.set(session);
@@ -398,9 +374,7 @@ export class AuthService {
         (stored.tenantId === null || (typeof stored.tenantId === 'string' && stored.tenantId)) &&
         typeof stored.clientId === 'string' && stored.clientId &&
         typeof stored.accessToken === 'string' && stored.accessToken &&
-        typeof stored.refreshToken === 'string' && stored.refreshToken &&
-        Number.isFinite(stored.expiresAt) && stored.expiresAt > 0 &&
-        typeof stored.scope === 'string' && stored.scope.split(' ').includes(DASHBOARD_SCOPE)
+        typeof stored.refreshToken === 'string' && stored.refreshToken
       ) {
         return stored;
       }

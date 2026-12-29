@@ -39,6 +39,4 @@ export interface AuthSession {
   readonly tenantId: string | null;
   readonly accessToken: string;
   readonly refreshToken: string;
-  readonly expiresAt: number;
-  readonly scope: string;
 }

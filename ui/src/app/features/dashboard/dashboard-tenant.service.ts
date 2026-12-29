@@ -1,7 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, Injectable, signal } from '@angular/core';
 import { catchError, defer, finalize, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { requestErrorDetails } from '../../core/http/request-error';
 import { DashboardTenant } from './dashboard-tenant.model';
 
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -45,7 +46,9 @@ export class DashboardTenantService {
       }).pipe(
         tap((tenants) => this.tenantList.set(tenants)),
         catchError((error: unknown) => {
-          this.loadErrorState.set(this.errorMessage(error, 'Could not load your tenants. Please try again.'));
+          this.loadErrorState.set(
+            requestErrorDetails(error, 'Could not load your tenants. Please try again.').message,
+          );
           return throwError(() => error);
         }),
         switchMap((tenants) => {
@@ -65,36 +68,17 @@ export class DashboardTenantService {
       if (this.switching()) {
         return of(undefined);
       }
-      if (!this.tenantList().some((tenant) => tenant.tenantId === tenantId)) {
-        const error = new Error('Choose a tenant from the list.');
-        this.selectionErrorState.set(error.message);
-        throw error;
-      }
       this.switchingState.set(true);
       this.selectionErrorState.set(null);
       return this.auth.selectTenant(tenantId).pipe(
         catchError((error: unknown) => {
-          this.selectionErrorState.set(this.errorMessage(error, 'Could not switch tenants. Please try again.'));
+          this.selectionErrorState.set(
+            requestErrorDetails(error, 'Could not switch tenants. Please try again.').message,
+          );
           return throwError(() => error);
         }),
         finalize(() => this.switchingState.set(false)),
       );
     });
-  }
-
-  private errorMessage(error: unknown, fallback: string): string {
-    if (error instanceof HttpErrorResponse) {
-      const body: unknown = error.error;
-      if (
-        body && typeof body === 'object' && 'error' in body && body.error &&
-        typeof body.error === 'object' && 'message' in body.error &&
-        typeof body.error.message === 'string'
-      ) {
-        return body.error.message;
-      }
-    } else if (error instanceof Error) {
-      return error.message;
-    }
-    return fallback;
   }
 }

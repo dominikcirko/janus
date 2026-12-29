@@ -7,7 +7,7 @@
       {{ errorMessage() }}
     </p>
   }
-  <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading() || submitting()">
+  <form novalidate [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading() || submitting()">
     <fieldset [disabled]="loading() || submitting() || !auth.canLogin()" class="space-y-5">
       <legend class="sr-only">Account credentials</legend>
       <div>
@@ -20,17 +20,8 @@
           autocomplete="username"
           autocapitalize="none"
           [spellcheck]="false"
-          required
-          [attr.aria-invalid]="form.controls.email.invalid && (form.controls.email.touched || submitted())"
-          aria-describedby="login-email-error"
+          aria-required="true"
         />
-        <p
-          id="login-email-error"
-          [hidden]="!form.controls.email.invalid || (!form.controls.email.touched && !submitted())"
-          class="mt-1 text-xs text-danger"
-        >
-          Enter a valid email address.
-        </p>
       </div>
       <div>
         <label for="login-password" class="mb-1.5 block font-medium">Password</label>
@@ -40,17 +31,8 @@
           type="password"
           formControlName="password"
           autocomplete="current-password"
-          required
-          [attr.aria-invalid]="form.controls.password.invalid && (form.controls.password.touched || submitted())"
-          aria-describedby="login-password-error"
+          aria-required="true"
         />
-        <p
-          id="login-password-error"
-          [hidden]="!form.controls.password.invalid || (!form.controls.password.touched && !submitted())"
-          class="mt-1 text-xs text-danger"
-        >
-          Enter your password.
-        </p>
       </div>
       <button janusButton type="submit" [disabled]="submitting()" class="w-full">
         {{ submitting() ? 'Signing in…' : 'Sign in' }}

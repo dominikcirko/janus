@@ -30,6 +30,7 @@
       <p class="mt-2 text-xs text-muted">All fields are required unless marked optional.</p>
 
       <form
+        novalidate
         [formGroup]="form"
         (ngSubmit)="submit()"
         [attr.aria-busy]="submitting()"
@@ -51,18 +52,8 @@
                   id="organization-name"
                   formControlName="organizationName"
                   autocomplete="organization"
-                  required
-                  [maxlength]="maxNameLength"
-                  [attr.aria-invalid]="invalid(form.controls.organizationName)"
-                  aria-describedby="organization-name-error"
+                  aria-required="true"
                 />
-                <p
-                  id="organization-name-error"
-                  [hidden]="!invalid(form.controls.organizationName)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a name of up to {{ maxNameLength }} characters.
-                </p>
               </div>
               <div>
                 <label
@@ -78,23 +69,14 @@
                   autocomplete="off"
                   autocapitalize="none"
                   [spellcheck]="false"
-                  required
-                  [maxlength]="maxNameLength"
-                  [attr.aria-invalid]="invalid(form.controls.organizationSlug)"
-                  aria-describedby="organization-slug-hint organization-slug-error"
+                  aria-required="true"
+                  aria-describedby="organization-slug-hint"
                 />
                 <p
                   id="organization-slug-hint"
                   class="mt-1 text-xs text-muted"
                 >
                   Letters and numbers separated by single hyphens, such as acme-team.
-                </p>
-                <p
-                  id="organization-slug-error"
-                  [hidden]="!invalid(form.controls.organizationSlug)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a valid slug of up to {{ maxNameLength }} characters.
                 </p>
               </div>
             </div>
@@ -115,18 +97,8 @@
                   id="tenant-name"
                   formControlName="tenantName"
                   autocomplete="off"
-                  required
-                  [maxlength]="maxNameLength"
-                  [attr.aria-invalid]="invalid(form.controls.tenantName)"
-                  aria-describedby="tenant-name-error"
+                  aria-required="true"
                 />
-                <p
-                  id="tenant-name-error"
-                  [hidden]="!invalid(form.controls.tenantName)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a name of up to {{ maxNameLength }} characters.
-                </p>
               </div>
               <div>
                 <label for="tenant-slug" class="mb-1.5 block font-medium">Tenant slug</label>
@@ -137,23 +109,14 @@
                   autocomplete="off"
                   autocapitalize="none"
                   [spellcheck]="false"
-                  required
-                  [maxlength]="maxNameLength"
-                  [attr.aria-invalid]="invalid(form.controls.tenantSlug)"
-                  aria-describedby="tenant-slug-hint tenant-slug-error"
+                  aria-required="true"
+                  aria-describedby="tenant-slug-hint"
                 />
                 <p
                   id="tenant-slug-hint"
                   class="mt-1 text-xs text-muted"
                 >
                   Letters and numbers separated by single hyphens, such as acme-dev.
-                </p>
-                <p
-                  id="tenant-slug-error"
-                  [hidden]="!invalid(form.controls.tenantSlug)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a valid slug of up to {{ maxNameLength }} characters.
                 </p>
               </div>
             </div>
@@ -174,17 +137,7 @@
                   id="display-name"
                   formControlName="displayName"
                   autocomplete="name"
-                  [maxlength]="maxNameLength"
-                  [attr.aria-invalid]="invalid(form.controls.displayName)"
-                  aria-describedby="display-name-error"
                 />
-                <p
-                  id="display-name-error"
-                  [hidden]="!invalid(form.controls.displayName)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Use up to {{ maxNameLength }} characters.
-                </p>
               </div>
               <div>
                 <label for="owner-email" class="mb-1.5 block font-medium">Email</label>
@@ -196,18 +149,8 @@
                   autocomplete="email"
                   autocapitalize="none"
                   [spellcheck]="false"
-                  required
-                  [maxlength]="maxEmailLength"
-                  [attr.aria-invalid]="invalid(form.controls.email)"
-                  aria-describedby="owner-email-error"
+                  aria-required="true"
                 />
-                <p
-                  id="owner-email-error"
-                  [hidden]="!invalid(form.controls.email)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a valid email address of up to {{ maxEmailLength }} characters.
-                </p>
               </div>
               <div>
                 <label for="owner-password" class="mb-1.5 block font-medium">Password</label>
@@ -217,17 +160,8 @@
                   type="password"
                   formControlName="password"
                   autocomplete="new-password"
-                  required
-                  [attr.aria-invalid]="invalid(form.controls.password)"
-                  aria-describedby="owner-password-error"
+                  aria-required="true"
                 />
-                <p
-                  id="owner-password-error"
-                  [hidden]="!invalid(form.controls.password)"
-                  class="mt-1 text-xs text-danger"
-                >
-                  Enter a password that is not blank.
-                </p>
               </div>
             </div>
           </fieldset>
