@@ -6,6 +6,26 @@ const loadFeaturePlaceholder = () =>
   );
 
 export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'auth/register' },
+  {
+    path: 'auth/register',
+    title: 'Create organization | Janus',
+    loadComponent: () =>
+      import('./features/organizations/organization-registration-view/organization-registration-view.component').then(
+        (component) => component.OrganizationRegistrationViewComponent,
+      ),
+  },
+  {
+    path: 'auth/login',
+    title: 'Sign in | Janus',
+    loadComponent: loadFeaturePlaceholder,
+    data: {
+      heading: 'Sign in',
+      description: 'Access your Janus dashboard.',
+      icon: 'users',
+      message: 'Sign-in is not available yet.',
+    },
+  },
   {
     path: '',
     loadComponent: () =>
@@ -13,7 +33,6 @@ export const routes: Routes = [
         (component) => component.ConsoleShellComponent,
       ),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'organizations' },
       {
         path: 'organizations',
         title: 'Organizations | Janus',

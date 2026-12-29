@@ -1,0 +1,262 @@
+<main class="min-h-dvh px-5 py-8 sm:px-8 sm:py-12">
+  <header class="mx-auto mb-8 max-w-3xl">
+    <a routerLink="/" class="text-xl font-bold tracking-wide text-content">JANUS</a>
+  </header>
+
+  <section
+    class="mx-auto max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-10"
+    aria-labelledby="signup-heading"
+  >
+    @if (registered()) {
+      <div role="status">
+        <h1 id="signup-heading" class="text-2xl font-semibold tracking-tight">Your organization is ready</h1>
+        <p class="mt-3 text-muted">
+          {{ form.controls.organizationName.value }} has been created. Sign in with your owner account to access the dashboard.
+        </p>
+      </div>
+      <a
+        routerLink="/auth/login"
+        class="mt-6 inline-flex min-h-10 items-center font-semibold hover:underline"
+      >
+        Continue to sign in <span aria-hidden="true" class="ml-2">&rarr;</span>
+      </a>
+    } @else {
+      <h1 id="signup-heading" class="text-2xl font-semibold tracking-tight">Create your organization</h1>
+      <p
+        class="mt-2 text-muted"
+      >
+        Set up your organization, its first tenant and your owner account.
+      </p>
+      <p class="mt-2 text-xs text-muted">All fields are required unless marked optional.</p>
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        [attr.aria-busy]="submitting()"
+        class="mt-8 space-y-8"
+      >
+        <fieldset [disabled]="submitting()" aria-label="Organization signup" class="min-w-0 space-y-8">
+          <fieldset class="min-w-0">
+            <legend class="mb-4 text-base font-semibold">Organization</legend>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label
+                  for="organization-name"
+                  class="mb-1.5 block font-medium"
+                >
+                  Organization name
+                </label>
+                <input
+                  janusInput
+                  id="organization-name"
+                  formControlName="organizationName"
+                  autocomplete="organization"
+                  required
+                  [maxlength]="maxNameLength"
+                  [attr.aria-invalid]="invalid(form.controls.organizationName)"
+                  aria-describedby="organization-name-error"
+                />
+                <p
+                  id="organization-name-error"
+                  [hidden]="!invalid(form.controls.organizationName)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a name of up to {{ maxNameLength }} characters.
+                </p>
+              </div>
+              <div>
+                <label
+                  for="organization-slug"
+                  class="mb-1.5 block font-medium"
+                >
+                  Organization slug
+                </label>
+                <input
+                  janusInput
+                  id="organization-slug"
+                  formControlName="organizationSlug"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  [spellcheck]="false"
+                  required
+                  [maxlength]="maxNameLength"
+                  [attr.aria-invalid]="invalid(form.controls.organizationSlug)"
+                  aria-describedby="organization-slug-hint organization-slug-error"
+                />
+                <p
+                  id="organization-slug-hint"
+                  class="mt-1 text-xs text-muted"
+                >
+                  Letters and numbers separated by single hyphens, such as acme-team.
+                </p>
+                <p
+                  id="organization-slug-error"
+                  [hidden]="!invalid(form.controls.organizationSlug)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a valid slug of up to {{ maxNameLength }} characters.
+                </p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="min-w-0 border-t border-border pt-6">
+            <legend class="pr-3 text-base font-semibold">First tenant</legend>
+            <p
+              class="mb-4 text-sm text-muted"
+            >
+              A tenant is an isolated environment for your applications and users.
+            </p>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="tenant-name" class="mb-1.5 block font-medium">Tenant name</label>
+                <input
+                  janusInput
+                  id="tenant-name"
+                  formControlName="tenantName"
+                  autocomplete="off"
+                  required
+                  [maxlength]="maxNameLength"
+                  [attr.aria-invalid]="invalid(form.controls.tenantName)"
+                  aria-describedby="tenant-name-error"
+                />
+                <p
+                  id="tenant-name-error"
+                  [hidden]="!invalid(form.controls.tenantName)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a name of up to {{ maxNameLength }} characters.
+                </p>
+              </div>
+              <div>
+                <label for="tenant-slug" class="mb-1.5 block font-medium">Tenant slug</label>
+                <input
+                  janusInput
+                  id="tenant-slug"
+                  formControlName="tenantSlug"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  [spellcheck]="false"
+                  required
+                  [maxlength]="maxNameLength"
+                  [attr.aria-invalid]="invalid(form.controls.tenantSlug)"
+                  aria-describedby="tenant-slug-hint tenant-slug-error"
+                />
+                <p
+                  id="tenant-slug-hint"
+                  class="mt-1 text-xs text-muted"
+                >
+                  Letters and numbers separated by single hyphens, such as acme-dev.
+                </p>
+                <p
+                  id="tenant-slug-error"
+                  [hidden]="!invalid(form.controls.tenantSlug)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a valid slug of up to {{ maxNameLength }} characters.
+                </p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="min-w-0 border-t border-border pt-6">
+            <legend class="pr-3 text-base font-semibold">Owner account</legend>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label
+                  for="display-name"
+                  class="mb-1.5 block font-medium"
+                >
+                  Display name <span class="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  janusInput
+                  id="display-name"
+                  formControlName="displayName"
+                  autocomplete="name"
+                  [maxlength]="maxNameLength"
+                  [attr.aria-invalid]="invalid(form.controls.displayName)"
+                  aria-describedby="display-name-error"
+                />
+                <p
+                  id="display-name-error"
+                  [hidden]="!invalid(form.controls.displayName)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Use up to {{ maxNameLength }} characters.
+                </p>
+              </div>
+              <div>
+                <label for="owner-email" class="mb-1.5 block font-medium">Email</label>
+                <input
+                  janusInput
+                  id="owner-email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  autocapitalize="none"
+                  [spellcheck]="false"
+                  required
+                  [maxlength]="maxEmailLength"
+                  [attr.aria-invalid]="invalid(form.controls.email)"
+                  aria-describedby="owner-email-error"
+                />
+                <p
+                  id="owner-email-error"
+                  [hidden]="!invalid(form.controls.email)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a valid email address of up to {{ maxEmailLength }} characters.
+                </p>
+              </div>
+              <div>
+                <label for="owner-password" class="mb-1.5 block font-medium">Password</label>
+                <input
+                  janusInput
+                  id="owner-password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  required
+                  [attr.aria-invalid]="invalid(form.controls.password)"
+                  aria-describedby="owner-password-error"
+                />
+                <p
+                  id="owner-password-error"
+                  [hidden]="!invalid(form.controls.password)"
+                  class="mt-1 text-xs text-danger"
+                >
+                  Enter a password that is not blank.
+                </p>
+              </div>
+            </div>
+          </fieldset>
+
+          @if (errorMessage()) {
+            <div role="alert" class="rounded-control border border-danger p-4 text-danger">
+              <p>{{ errorMessage() }}</p>
+              @if (errorDetails().length) {
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                  @for (detail of errorDetails(); track $index) {
+                    <li>{{ detail }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+            <p
+              class="text-sm text-muted"
+            >
+              Already have an account? <a routerLink="/auth/login" class="font-medium hover:underline">Sign in</a>
+            </p>
+            <button janusButton type="submit" [disabled]="submitting()">
+              {{ submitting() ? 'Creating organization…' : 'Create organization' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+  </section>
+</main>
