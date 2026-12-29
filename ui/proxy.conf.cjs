@@ -35,4 +35,9 @@ module.exports = [
     target: serviceUrl('JANUS_TENANCY_SERVICE_URL'),
     changeOrigin: true,
   },
+  {
+    context: ['/api/v1/users', '/api/v1/users/**'],
+    target: serviceUrl('JANUS_IDENTITY_SERVICE_URL'),
+    changeOrigin: true,
+  },
 ];

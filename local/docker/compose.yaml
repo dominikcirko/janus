@@ -220,6 +220,7 @@ services:
     environment:
       JANUS_AUTHORIZATION_SERVER_URL: http://authorization-server:8080
       JANUS_TENANCY_SERVICE_URL: http://tenancy-service:8080
+      JANUS_IDENTITY_SERVICE_URL: http://identity-service:8080
     ports: ["127.0.0.1:4200:4200"]
     volumes:
       - ../../ui:/workspace:ro

@@ -101,12 +101,26 @@ export const routes: Routes = [
       {
         path: 'users',
         title: 'Users | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Users',
-          description: 'Manage user identities in the selected tenant.',
-          icon: 'users',
-        },
+        loadComponent: () =>
+          import('./features/users/users-view/users-view.component').then(
+            (component) => component.UsersViewComponent,
+          ),
+      },
+      {
+        path: 'users/new',
+        title: 'Create user | Janus',
+        loadComponent: () =>
+          import('./features/users/user-view/user-view.component').then(
+            (component) => component.UserViewComponent,
+          ),
+      },
+      {
+        path: 'users/:userId',
+        title: 'User profile | Janus',
+        loadComponent: () =>
+          import('./features/users/user-view/user-view.component').then(
+            (component) => component.UserViewComponent,
+          ),
       },
       {
         path: 'members',

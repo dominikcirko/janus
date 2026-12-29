@@ -1,0 +1,71 @@
+<janus-page-header
+  heading="Users"
+  description="Manage user identities in the selected tenant."
+>
+  <div class="flex flex-wrap gap-3">
+    <button janusButton variant="secondary" type="button" [disabled]="loading()" (click)="load()">
+      Refresh
+    </button>
+    <a
+      routerLink="/users/new"
+      class="inline-flex min-h-10 items-center rounded-control border border-action bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover"
+    >
+      Create user
+    </a>
+  </div>
+</janus-page-header>
+
+@if (errorMessage()) {
+  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
+    <p>{{ errorMessage() }}</p>
+    @if (errorDetails().length) {
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+        @for (detail of errorDetails(); track $index) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+    <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+      Try again
+    </button>
+  </div>
+}
+
+@if (loading()) {
+  <p role="status" class="text-muted">Loading users…</p>
+} @else if (users(); as users) {
+  @if (users.length) {
+    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Users in the selected tenant</caption>
+        <thead class="border-b border-border bg-surface-muted text-xs text-muted">
+          <tr>
+            <th scope="col" class="px-5 py-3 font-semibold">User</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Status</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Email verification</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (user of users; track user.id) {
+            <tr>
+              <th scope="row" class="px-5 py-4 font-medium">
+                <a [routerLink]="['/users', user.id]" class="break-words hover:underline">
+                  {{ user.displayName || user.email }}
+                </a>
+                <p class="mt-1 break-all font-normal text-muted">{{ user.email }}</p>
+              </th>
+              <td class="px-5 py-4">{{ user.status }}</td>
+              <td class="px-5 py-4">{{ user.emailVerified ? 'Verified' : 'Not verified' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <janus-empty-state
+      heading="No users"
+      description="Create a user to add an identity to this tenant."
+      icon="users"
+    />
+  }
+}

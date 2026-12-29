@@ -1,0 +1,185 @@
+<a routerLink="/users" class="mb-5 inline-flex min-h-10 items-center font-medium hover:underline">
+  &larr; Users
+</a>
+
+<janus-page-header
+  [heading]="created() ? 'User created' : userId() ? 'User profile' : 'Create user'"
+  [description]="userId() ? 'View account details and update the user profile.' : 'Add a user identity to the selected tenant.'"
+/>
+
+@if (errorMessage()) {
+  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
+    <p>{{ errorMessage() }}</p>
+    @if (errorDetails().length) {
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+        @for (detail of errorDetails(); track $index) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+    @if (userId() && !user() && !loading()) {
+      <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+        Try again
+      </button>
+    }
+  </div>
+}
+@if (saved() && !created()) {
+  <p role="status" class="mb-6 rounded-panel border border-border bg-surface p-4">
+    User profile updated.
+  </p>
+}
+
+@if (created()) {
+  @if (user(); as user) {
+    <section
+      aria-labelledby="user-created-heading"
+      class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+    >
+      <h2 id="user-created-heading" role="status" class="text-lg font-semibold">User created</h2>
+      <p class="mt-2 break-all text-muted">{{ user.email }}</p>
+      <dl class="mt-6 space-y-5">
+        <div>
+          <dt class="font-medium">User ID</dt>
+          <dd class="mt-1 select-all break-all font-mono text-sm text-muted">{{ user.id }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Status</dt>
+          <dd class="mt-1 text-muted">{{ user.status }}</dd>
+        </div>
+      </dl>
+      <a
+        [routerLink]="['/users', user.id]"
+        class="mt-6 inline-flex min-h-10 items-center font-semibold hover:underline"
+      >
+        Open user profile &rarr;
+      </a>
+    </section>
+  }
+} @else if (loading()) {
+  <p role="status" class="text-muted">Loading user…</p>
+} @else if (!userId() || user()) {
+  @if (user(); as user) {
+    <section
+      aria-labelledby="user-account-heading"
+      class="mb-6 max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+    >
+      <h2 id="user-account-heading" class="text-base font-semibold">Account details</h2>
+      <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <dt class="font-medium">User ID</dt>
+          <dd class="mt-1 select-all break-all font-mono text-sm text-muted">{{ user.id }}</dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt class="font-medium">Email</dt>
+          <dd class="mt-1 break-all text-muted">{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Status</dt>
+          <dd class="mt-1 text-muted">{{ user.status }}</dd>
+        </div>
+        <div>
+          <dt class="font-medium">Email verification</dt>
+          <dd class="mt-1 text-muted">{{ user.emailVerified ? 'Verified' : 'Not verified' }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <section
+    aria-labelledby="user-profile-heading"
+    class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+  >
+    <h2 id="user-profile-heading" class="text-base font-semibold">Profile</h2>
+    <p class="mt-2 text-sm text-muted">Profile fields are optional. Use Clear to remove a value.</p>
+    <form
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      class="mt-6"
+    >
+      <fieldset [disabled]="saving()" class="min-w-0 space-y-6">
+        <legend class="sr-only">User profile settings</legend>
+        @if (!userId()) {
+          <fieldset [formGroup]="credentialsForm" class="min-w-0">
+            <legend class="mb-4 font-semibold">Sign-in details</legend>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="user-email" class="mb-1.5 block font-medium">Email</label>
+                <input
+                  janusInput
+                  id="user-email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  [spellcheck]="false"
+                  aria-required="true"
+                />
+              </div>
+              <div>
+                <label for="user-password" class="mb-1.5 block font-medium">Password</label>
+                <input
+                  janusInput
+                  id="user-password"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  aria-required="true"
+                />
+              </div>
+            </div>
+          </fieldset>
+        }
+        <div class="grid gap-5 sm:grid-cols-2">
+          @for (field of profileFields; track field.key) {
+            <div>
+              <div class="mb-1.5 flex items-center justify-between gap-3">
+                <label [for]="'user-' + field.key" class="font-medium">{{ field.label }}</label>
+                @if (form.controls[field.key].value !== null) {
+                  <button
+                    type="button"
+                    class="min-h-8 px-2 text-sm text-link hover:underline"
+                    [attr.aria-label]="'Clear ' + field.label"
+                    (click)="form.controls[field.key].reset()"
+                  >Clear</button>
+                }
+              </div>
+              <input
+                janusInput
+                [id]="'user-' + field.key"
+                [formControlName]="field.key"
+                autocomplete="off"
+              />
+            </div>
+          }
+        </div>
+        <div class="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
+          @if (user()) {
+            <button janusButton variant="secondary" type="button" (click)="resetForm()">Reset changes</button>
+          }
+          <button janusButton type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : userId() ? 'Save changes' : 'Create user' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  @if (user(); as user) {
+    <details class="mt-6 max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8">
+      <summary class="cursor-pointer font-semibold">Metadata</summary>
+      <div class="mt-5 space-y-5">
+        <div>
+          <h3 class="font-medium">User metadata</h3>
+          <pre class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-control bg-surface-muted p-3 font-mono text-xs">{{ user.userMetadata | json }}</pre>
+        </div>
+        <div>
+          <h3 class="font-medium">System metadata</h3>
+          <pre class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-control bg-surface-muted p-3 font-mono text-xs">{{ user.systemMetadata | json }}</pre>
+        </div>
+      </div>
+    </details>
+  }
+}
