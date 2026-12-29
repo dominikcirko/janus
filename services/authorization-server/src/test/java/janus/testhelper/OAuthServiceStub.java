@@ -11,6 +11,7 @@ import janus.auth.onboarding.adapter.out.http.dto.OrganizationOwnerRegistrationR
 import janus.auth.onboarding.adapter.out.http.dto.OrganizationOwnerRegistrationResponse;
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.dto.TenantRoleResponse;
+import janus.common.tenancy.dto.TenantAccessResponse;
 import janus.common.tenancy.dto.UserAuthorityResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,9 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -33,7 +37,9 @@ public final class OAuthServiceStub implements AutoCloseable {
     private static final String LOOPBACK_ADDRESS = "127.0.0.1";
     private static final String ROOT_PATH = "/";
     private static final String AUTHENTICATION_PATH = "/internal/identity/authenticate";
-    private static final String TENANT_PATH = "/internal/tenants/";
+    private static final String TENANTS_PATH = "/internal/tenants";
+    private static final String TENANT_PATH = TENANTS_PATH + "/";
+    private static final String ENVIRONMENT = "DEVELOPMENT";
     private static final String MEMBERS_PATH = "/members/";
     private static final String AUTHORITY_SUFFIX = "/authority";
     private static final String ROLE_SUFFIX = "/role";
@@ -49,6 +55,9 @@ public final class OAuthServiceStub implements AutoCloseable {
     private static final int NO_REQUESTS = 0;
     private static final long NO_RESPONSE_BODY = -1L;
 
+    private final ConcurrentMap<UUID, TenantAccessResponse> accessibleTenants = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, String> tenantIssuers = new ConcurrentHashMap<>();
+    private volatile boolean membershipsUnavailable;
     private final HttpServer server;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicInteger credentialRequests = new AtomicInteger(NO_REQUESTS);
@@ -82,6 +91,9 @@ public final class OAuthServiceStub implements AutoCloseable {
     }
 
     public void configure(UUID tenantId, UUID userId, String email, String password, String issuer) {
+        accessibleTenants.clear();
+        tenantIssuers.clear();
+        membershipsUnavailable = false;
         this.tenantId = tenantId;
         this.userId = userId;
         this.email = email;
@@ -108,6 +120,20 @@ public final class OAuthServiceStub implements AutoCloseable {
         this.organizationId = organizationId;
         this.dashboardClientId = dashboardClientId;
         ownerCreated = false;
+    }
+
+    public void grantTenantAccess(UUID tenantId, UUID organizationId, String issuer, TenantRole role) {
+        tenantIssuers.put(tenantId, issuer);
+        accessibleTenants.put(tenantId, new TenantAccessResponse(tenantId, organizationId,
+                "Organization " + organizationId, "Tenant " + tenantId, ENVIRONMENT, role));
+    }
+
+    public void revokeTenantAccess(UUID tenantId) {
+        accessibleTenants.remove(tenantId);
+    }
+
+    public void setMembershipsUnavailable(boolean unavailable) {
+        membershipsUnavailable = unavailable;
     }
 
     public void failNext(SignupFailure failure) {
@@ -162,6 +188,35 @@ public final class OAuthServiceStub implements AutoCloseable {
                 reply(exchange, HttpStatus.SERVICE_UNAVAILABLE, null);
                 return;
             }
+            if (TENANTS_PATH.equals(path)) {
+                if (membershipsUnavailable) {
+                    reply(exchange, HttpStatus.SERVICE_UNAVAILABLE, null);
+                } else if (("userId=" + userId).equals(exchange.getRequestURI().getQuery())) {
+                    reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(List.copyOf(accessibleTenants.values())));
+                } else {
+                    reply(exchange, HttpStatus.FORBIDDEN, null);
+                }
+                return;
+            }
+            for (var entry : tenantIssuers.entrySet()) {
+                var targetPath = TENANT_PATH + entry.getKey();
+                var memberPath = targetPath + MEMBERS_PATH + userId;
+                if ((targetPath + ISSUER_SUFFIX).equals(path)) {
+                    reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(Map.of(ISSUER_KEY, entry.getValue())));
+                    return;
+                }
+                var membership = accessibleTenants.get(entry.getKey());
+                if ((memberPath + ROLE_SUFFIX).equals(path)) {
+                    reply(exchange, membership == null ? HttpStatus.NOT_FOUND : HttpStatus.OK,
+                            membership == null ? null : objectMapper.writeValueAsBytes(new TenantRoleResponse(membership.role())));
+                    return;
+                }
+                if ((memberPath + AUTHORITY_SUFFIX).equals(path)) {
+                    reply(exchange, HttpStatus.OK, objectMapper.writeValueAsBytes(new UserAuthorityResponse(
+                            membership == null ? null : membership.role(), completed && tenantId.equals(entry.getKey()), false)));
+                    return;
+                }
+            }
             if (AUTHENTICATION_PATH.equals(path)) {
                 credentialRequests.incrementAndGet();
                 var request = objectMapper.readValue(exchange.getRequestBody(), CredentialRequest.class);
@@ -205,7 +260,8 @@ public final class OAuthServiceStub implements AutoCloseable {
         if (onboardingRequestId == null) {
             return TenantRole.ADMIN;
         }
-        return completed ? TenantRole.OWNER : null;
+        var membership = accessibleTenants.get(tenantId);
+        return membership == null ? null : membership.role();
     }
 
     private void handleOnboarding(HttpExchange exchange, String path) throws IOException {
@@ -272,7 +328,10 @@ public final class OAuthServiceStub implements AutoCloseable {
         if (fail(exchange, SignupFailure.COMPLETE_BEFORE_COMMIT)) {
             return;
         }
-        completed = true;
+        if (!completed) {
+            completed = true;
+            grantTenantAccess(tenantId, organizationId, issuer, TenantRole.OWNER);
+        }
         if (fail(exchange, SignupFailure.COMPLETE_AFTER_COMMIT)) {
             return;
         }

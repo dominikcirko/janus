@@ -1,6 +1,8 @@
 package janus.auth.oauth2.token.application.service;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.properties.DashboardLoginProperties;
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.common.type.GrantType;
@@ -28,6 +30,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static janus.auth.oauth2.token.testdata.RefreshTokenTestDataFactory.FAMILY_LIFETIME;
@@ -49,6 +52,7 @@ import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CLIENT_
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_REFRESH_TOKEN;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_SCOPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -65,6 +69,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class RefreshTokenServiceTest {
 
+    private static final UUID TARGET_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000501");
     private static final String HASH_ALGORITHM = "SHA-256";
     private static final String OTHER_CLIENT_ID = "another-client";
     private static final String EXTRA_SCOPE = "calendar:admin";
@@ -98,6 +103,55 @@ public class RefreshTokenServiceTest {
     @AfterEach
     void tearDown() {
         clock.close();
+    }
+
+    @Test
+    void testWhenSelectedTenantGrantRotated_thenKeepTargetAndOriginalPermissions() throws Exception {
+        var grant = new RefreshTokenGrant(TEST_USER_ID, TEST_CLIENT_ID, TEST_AUDIENCE, GRANTED_SCOPES,
+                TEST_NOW.plus(FAMILY_LIFETIME), TARGET_TENANT_ID);
+        var dashboard = RegisteredClient.builder().clientId(TEST_CLIENT_ID)
+                .grantTypes(Set.of(GrantType.REFRESH_TOKEN)).scopes(Set.of(DashboardLoginProperties.ACCESS_SCOPE)).build();
+        when(repositoryMock.findByTokenHashForUpdate(tokenHash)).thenReturn(Optional.of(createToken(tokenHash, grant)));
+        when(tenantAccessVerifierMock.hasAccess(TARGET_TENANT_ID, TEST_USER_ID)).thenReturn(true);
+        when(repositoryMock.markConsumed(tokenHash, TEST_NOW)).thenReturn(true);
+
+        var result = service.rotate(TEST_REFRESH_TOKEN, null, dashboard).orElseThrow();
+
+        assertEquals(TARGET_TENANT_ID, result.targetTenantId());
+        assertEquals(GRANTED_SCOPES, result.scopes());
+        assertNotEquals(TEST_REFRESH_TOKEN, result.refreshToken());
+        verify(repositoryMock).saveToken(TEST_FAMILY_ID, hash(result.refreshToken()), TEST_NOW.plus(TOKEN_LIFETIME));
+        verify(repositoryMock, never()).createFamily(any());
+    }
+
+    @Test
+    void testWhenSelectedTenantMembershipRevoked_thenRevokeFamilyWithoutRotating() {
+        var grant = new RefreshTokenGrant(TEST_USER_ID, TEST_CLIENT_ID, TEST_AUDIENCE, GRANTED_SCOPES,
+                TEST_NOW.plus(FAMILY_LIFETIME), TARGET_TENANT_ID);
+        when(repositoryMock.findByTokenHashForUpdate(tokenHash)).thenReturn(Optional.of(createToken(tokenHash, grant)));
+        when(tenantAccessVerifierMock.hasAccess(TARGET_TENANT_ID, TEST_USER_ID)).thenReturn(false);
+
+        assertTrue(service.rotate(TEST_REFRESH_TOKEN, null, client).isEmpty());
+
+        verify(repositoryMock).revokeFamily(TEST_FAMILY_ID, TEST_NOW);
+        verify(repositoryMock, never()).markConsumed(any(), any());
+        verify(repositoryMock, never()).saveToken(any(), any(), any());
+    }
+
+    @Test
+    void testWhenSelectedTenantLookupFails_thenLeaveRefreshGrantAvailableForRetry() {
+        var grant = new RefreshTokenGrant(TEST_USER_ID, TEST_CLIENT_ID, TEST_AUDIENCE, GRANTED_SCOPES,
+                TEST_NOW.plus(FAMILY_LIFETIME), TARGET_TENANT_ID);
+        var failure = new InvalidServiceResponseException("Tenancy unavailable");
+        when(repositoryMock.findByTokenHashForUpdate(tokenHash)).thenReturn(Optional.of(createToken(tokenHash, grant)));
+        when(tenantAccessVerifierMock.hasAccess(TARGET_TENANT_ID, TEST_USER_ID)).thenThrow(failure);
+
+        assertSame(failure, assertThrows(InvalidServiceResponseException.class,
+                () -> service.rotate(TEST_REFRESH_TOKEN, null, client)));
+
+        verify(repositoryMock, never()).revokeFamily(any(), any());
+        verify(repositoryMock, never()).markConsumed(any(), any());
+        verify(repositoryMock, never()).saveToken(any(), any(), any());
     }
 
     @Test

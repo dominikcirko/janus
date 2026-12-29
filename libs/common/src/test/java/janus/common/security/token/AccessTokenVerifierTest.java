@@ -28,6 +28,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static janus.common.security.token.testdata.AccessTokenTestDataFactory.OTHER_TENANT_ID;
@@ -49,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -83,6 +85,9 @@ public class AccessTokenVerifierTest {
     private static final String TENANT_ID_CLAIM = "tenant_id";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final UUID DASHBOARD_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000099");
+    private static final int TWO_MEMBERSHIP_CHECKS = 2;
+
 
     private static KeyPair signingKeyPair;
     private static KeyPair otherSigningKeyPair;
@@ -135,6 +140,58 @@ public class AccessTokenVerifierTest {
                 Set.of(TEST_AUDIENCE), Set.of(USERS_READ_SCOPE, USERS_WRITE_SCOPE)), result);
         verify(jwksKeyProviderMock).getKey(TEST_KID);
         verify(tenantIssuerClientMock).getIssuer(TEST_TENANT_ID);
+        verifyNoInteractions(tenantRoleClientMock);
+    }
+
+    @Test
+    void testWhenMembershipRevoked_thenRejectSameSignedTokenWithoutWaitingForExpiry() throws Exception {
+        trustSigningKeyAndIssuer();
+        claims.put(SUBJECT_CLAIM, DASHBOARD_USER_ID.toString());
+        claims.put(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM, true);
+        var token = signToken(header, claims, signingKeyPair.getPrivate());
+        when(tenantRoleClientMock.hasActiveMembership(TEST_TENANT_ID, DASHBOARD_USER_ID)).thenReturn(true, false);
+
+        assertEquals(DASHBOARD_USER_ID.toString(), accessTokenVerifier.verify(token).subject());
+        assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
+
+        verify(tenantRoleClientMock, times(TWO_MEMBERSHIP_CHECKS))
+                .hasActiveMembership(TEST_TENANT_ID, DASHBOARD_USER_ID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {JSON_STRING, JSON_NUMBER, JSON_EMPTY_ARRAY, JSON_NULL})
+    void testWhenMembershipRequirementIsNotBoolean_thenRejectWithoutMembershipLookup(String json) throws Exception {
+        trustSigningKeyAndIssuer();
+        claims.set(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM, OBJECT_MAPPER.readTree(json));
+        var token = signToken(header, claims, signingKeyPair.getPrivate());
+
+        assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
+
+        verifyNoInteractions(tenantRoleClientMock);
+    }
+
+    @Test
+    void testWhenMembershipLookupUnavailable_thenDoNotAcceptSignedTenantToken() throws Exception {
+        trustSigningKeyAndIssuer();
+        claims.put(SUBJECT_CLAIM, DASHBOARD_USER_ID.toString());
+        claims.put(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM, true);
+        var token = signToken(header, claims, signingKeyPair.getPrivate());
+        var failure = new InvalidServiceResponseException("Tenancy unavailable");
+        when(tenantRoleClientMock.hasActiveMembership(TEST_TENANT_ID, DASHBOARD_USER_ID)).thenThrow(failure);
+
+        assertSame(failure, assertThrows(InvalidServiceResponseException.class, () -> accessTokenVerifier.verify(token)));
+    }
+
+    @Test
+    void testWhenSelectedTenantTokenSignedWithWrongKey_thenRejectBeforeMembershipLookup() throws Exception {
+        claims.put(SUBJECT_CLAIM, DASHBOARD_USER_ID.toString());
+        claims.put(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM, true);
+        when(jwksKeyProviderMock.getKey(TEST_KID)).thenReturn((ECPublicKey) signingKeyPair.getPublic());
+        var token = signToken(header, claims, otherSigningKeyPair.getPrivate());
+
+        assertThrows(InvalidAccessTokenException.class, () -> accessTokenVerifier.verify(token));
+
+        verifyNoInteractions(tenantIssuerClientMock, tenantRoleClientMock);
     }
 
     @ParameterizedTest

@@ -2,6 +2,7 @@ package janus;
 
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.dto.UserAuthorityResponse;
+import janus.common.tenancy.dto.TenantAccessResponse;
 import janus.tenancy.onboarding.adapter.in.web.InternalOrganizationOnboardingController;
 import janus.tenancy.onboarding.adapter.in.web.dto.OrganizationOnboardingCompletionRequest;
 import janus.tenancy.onboarding.adapter.in.web.dto.OrganizationOnboardingRequest;
@@ -50,6 +51,8 @@ import java.net.http.HttpClient;
 import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.List;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -225,4 +228,44 @@ public class TenancyApplicationIntegrationTest {
                     completed.tenantId(), TenantRole.OWNER, TenantMembershipStatus.ACTIVE));
         });
     }
+    @Test
+    void testWhenListingUserTenants_thenExcludeOtherUsersAndInactiveMembershipTenantOrOrganization() {
+        var user = UUID.randomUUID();
+        var allowed = seedTenantMembership(user, OrganizationStatus.ACTIVE, TenantStatus.ACTIVE,
+                TenantMembershipStatus.ACTIVE);
+        seedTenantMembership(user, OrganizationStatus.SUSPENDED, TenantStatus.ACTIVE, TenantMembershipStatus.ACTIVE);
+        seedTenantMembership(user, OrganizationStatus.ACTIVE, TenantStatus.SUSPENDED, TenantMembershipStatus.ACTIVE);
+        seedTenantMembership(user, OrganizationStatus.ACTIVE, TenantStatus.ACTIVE, TenantMembershipStatus.SUSPENDED);
+        seedTenantMembership(UUID.randomUUID(), OrganizationStatus.ACTIVE, TenantStatus.ACTIVE,
+                TenantMembershipStatus.ACTIVE);
+        var path = InternalTenantMembershipController.PATH + "?userId=" + user;
+
+        http.get().uri(path).exchange().expectStatus().isUnauthorized().expectBody();
+        var access = http.get().uri(path)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.SERVICE_TOKEN)).exchange()
+                .expectStatus().isOk().expectBody(TenantAccessResponse[].class).returnResult().getResponseBody();
+
+        assertNotNull(access);
+        assertEquals(List.of(allowed), Arrays.stream(access).map(TenantAccessResponse::tenantId).toList());
+        var unknown = http.get().uri(InternalTenantMembershipController.PATH + "?userId=" + UUID.randomUUID())
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.SERVICE_TOKEN)).exchange()
+                .expectStatus().isOk().expectBody(TenantAccessResponse[].class).returnResult().getResponseBody();
+        assertNotNull(unknown);
+        assertEquals(List.of(), Arrays.asList(unknown));
+    }
+
+    private UUID seedTenantMembership(UUID user, OrganizationStatus organizationStatus, TenantStatus tenantStatus,
+                                       TenantMembershipStatus membershipStatus) {
+        return new TransactionTemplate(transactionManager).execute(_ -> {
+            var organization = organizations.save(OrganizationEntity.builder().name(ORGANIZATION_NAME)
+                    .slug(SLUG_PREFIX + UUID.randomUUID()).status(organizationStatus).build());
+            var tenant = tenants.save(TenantEntity.builder().organization(organization).name(TENANT_NAME)
+                    .slug(SLUG_PREFIX + UUID.randomUUID()).environment(TenantEnvironment.DEVELOPMENT)
+                    .status(tenantStatus).issuer(ISSUER + "/" + UUID.randomUUID()).build());
+            tenantMembers.save(TenantMembershipEntity.builder().tenant(tenant).userId(user)
+                    .role(TenantRole.MEMBER).status(membershipStatus).build());
+            return tenant.getId();
+        });
+    }
+
 }

@@ -13,6 +13,10 @@ import janus.auth.oauth2.authorization.adapter.in.web.AuthorizationLogoutControl
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationConsentRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationCompletionResponse;
 import janus.auth.dashboard.adapter.in.web.DashboardLoginController;
+import janus.auth.dashboard.adapter.in.web.DashboardTenantController;
+import janus.auth.dashboard.adapter.in.web.dto.DashboardTenantResponse;
+import janus.common.security.token.VerifiedAccessToken;
+import janus.common.tenancy.TenantRole;
 import janus.auth.dashboard.adapter.in.web.dto.DashboardLoginResponse;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.AuthorizationLoginRequest;
 import janus.auth.oauth2.authorization.adapter.in.web.dto.PendingAuthorizationResponse;
@@ -77,6 +81,9 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.stream.Collectors;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -94,6 +101,7 @@ import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CODE_VE
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_REDIRECT_URI;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.basicAuthorization;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -176,6 +184,23 @@ public class AuthorizationServerApplicationTests {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
     private static final Duration ACCESS_LIFETIME = Duration.ofMinutes(10);
     private static final Set<String> SCOPES = Set.of(JanusApiScope.USERS_READ.value(), JanusApiScope.CLIENTS_WRITE.value());
+
+    private static final String DASHBOARD_TENANTS_PATH = DashboardTenantController.PATH.replace(VERSION_VARIABLE, API_VERSION);
+    private static final String SELECT_TENANT_PATH = DASHBOARD_TENANTS_PATH + "/{tenantId}/select";
+    private static final String SECOND_TENANT_ISSUER = "https://authorization.example/second-tenant";
+    private static final String HASH_ALGORITHM = "SHA-256";
+    private static final String TOKEN_HASH_PARAMETER = "tokenHash";
+    private static final String REFRESH_BINDING_QUERY = """
+            SELECT family.tenant_id, family.target_tenant_id
+            FROM refresh_token_family family JOIN refresh_token token ON token.family_id = family.id
+            WHERE token.token_hash = :tokenHash
+            """;
+    private static final String FAMILY_REVOKED_QUERY = """
+            SELECT family.revoked_at IS NOT NULL
+            FROM refresh_token_family family JOIN refresh_token token ON token.family_id = family.id
+            WHERE token.token_hash = :tokenHash
+            """;
+    private static final String FAMILY_COUNT_QUERY = "SELECT count(*) FROM refresh_token_family WHERE user_id = :userId";
 
     @LocalServerPort
     private int port;
@@ -481,7 +506,206 @@ public class AuthorizationServerApplicationTests {
         assertEquals(NO_CLIENTS, dashboardClientCount());
     }
 
+    @Test
+    void testWhenDashboardSwitchesTenants_thenBindAccessAndRefreshToEachTenant() throws Exception {
+        var dashboard = loginDashboard();
+        var secondTenant = UUID.randomUUID();
+        serviceStub.grantTenantAccess(secondTenant, UUID.randomUUID(), SECOND_TENANT_ISSUER, TenantRole.ADMIN);
+        var available = tenantList(dashboard).expectStatus().isOk()
+                .expectBody(DashboardTenantResponse[].class).returnResult().getResponseBody();
+        assertNotNull(available);
+        assertEquals(Set.of(tenantId, secondTenant), Arrays.stream(available)
+                .map(DashboardTenantResponse::tenantId).collect(Collectors.toSet()));
+
+        var first = selectTenant(dashboard, tenantId).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(first, tenantId, ISSUER);
+        assertRefreshBinding(first, tenantId);
+        assertClientWrittenToTenant(first, tenantId);
+        var families = familyCount();
+        selectTenant(first, UUID.randomUUID()).expectStatus().isForbidden().expectBody();
+        assertEquals(families, familyCount());
+
+        var second = selectTenant(first, secondTenant).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(second, secondTenant, SECOND_TENANT_ISSUER);
+        assertRefreshBinding(second, secondTenant);
+        assertClientWrittenToTenant(second, secondTenant);
+        var primaryClient = client;
+        createClient(ClientAuthenticationMethod.NONE);
+        refresh(first.refreshToken()).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_GRANT.value());
+        client = primaryClient;
+
+        var refreshedFirst = refresh(first.refreshToken()).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(refreshedFirst, tenantId, ISSUER);
+        assertRefreshBinding(refreshedFirst, tenantId);
+        assertEquals(Set.copyOf(Arrays.asList(first.scope().split(SPACE))),
+                Set.copyOf(Arrays.asList(refreshedFirst.scope().split(SPACE))));
+        var refreshedSecond = refresh(second.refreshToken()).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(refreshedSecond, secondTenant, SECOND_TENANT_ISSUER);
+        assertRefreshBinding(refreshedSecond, secondTenant);
+        refresh(first.refreshToken()).expectStatus().isBadRequest().expectBody();
+        assertTrue(isFamilyRevoked(first));
+        refresh(refreshedFirst.refreshToken()).expectStatus().isBadRequest().expectBody();
+        refresh(refreshedSecond.refreshToken()).expectStatus().isOk().expectBody();
+    }
+
+    @Test
+    void testWhenMembershipRevoked_thenRejectExistingAccessAndPermanentlyRevokeRefreshFamily() throws Exception {
+        var dashboard = loginDashboard();
+        var selected = selectTenant(dashboard, tenantId).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(selected, tenantId, ISSUER);
+        serviceStub.revokeTenantAccess(tenantId);
+
+        tenantList(selected).expectStatus().isUnauthorized().expectBody();
+        selectTenant(dashboard, tenantId).expectStatus().isForbidden().expectBody();
+        refresh(selected.refreshToken()).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_GRANT.value());
+        assertTrue(isFamilyRevoked(selected));
+        serviceStub.grantTenantAccess(tenantId, organizationId, ISSUER, TenantRole.OWNER);
+        refresh(selected.refreshToken()).expectStatus().isBadRequest().expectBody();
+        selectTenant(dashboard, tenantId).expectStatus().isOk().expectBody();
+    }
+
+    @Test
+    void testWhenTenantLookupUnavailable_thenDenyRequestsWithoutConsumingRefreshToken() throws Exception {
+        var dashboard = loginDashboard();
+        var selected = selectTenant(dashboard, tenantId).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(selected, tenantId, ISSUER);
+        serviceStub.setMembershipsUnavailable(true);
+
+        tenantList(selected).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody();
+        refresh(selected.refreshToken()).expectStatus().isEqualTo(HttpStatus.BAD_GATEWAY).expectBody();
+        assertFalse(isFamilyRevoked(selected));
+        serviceStub.setMembershipsUnavailable(false);
+        var replacement = refresh(selected.refreshToken()).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(replacement, tenantId, ISSUER);
+    }
+
+    @Test
+    void testWhenTenantRoleReduced_thenDenyOldAdminRightsAndIssueReducedScopes() throws Exception {
+        var dashboard = loginDashboard();
+        var selected = selectTenant(dashboard, tenantId).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertNotNull(selected);
+        serviceStub.grantTenantAccess(tenantId, organizationId, ISSUER, TenantRole.MEMBER);
+        http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+                .headers(headers -> headers.setBearerAuth(selected.accessToken()))
+                .contentType(MediaType.APPLICATION_JSON).body(createValidRegisteredClientRequest()).exchange()
+                .expectStatus().isForbidden().expectBody();
+        refresh(selected.refreshToken()).expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_PATH).isEqualTo(TokenError.INVALID_SCOPE.value());
+
+        var reduced = selectTenant(selected, tenantId).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertSelectedToken(reduced, tenantId, ISSUER);
+        assertFalse(Set.copyOf(Arrays.asList(reduced.scope().split(SPACE))).contains(JanusApiScope.CLIENTS_WRITE.value()));
+        assertFalse(Set.copyOf(Arrays.asList(reduced.scope().split(SPACE))).contains(JanusApiScope.LOGS_READ.value()));
+        refresh(reduced.refreshToken()).expectStatus().isOk().expectBody();
+    }
+
+    @Test
+    void testWhenCustomerClientHasDashboardScope_thenStillDenyDashboardTenantEndpoints() throws Exception {
+        ensureDashboardClient();
+        createClient(ClientAuthenticationMethod.NONE, Set.of(DashboardLoginProperties.ACCESS_SCOPE));
+        requestedScopes = Set.of(DashboardLoginProperties.ACCESS_SCOPE);
+        var ordinary = exchangeCode(approveAuthorization(), TEST_CODE_VERIFIER).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertToken(ordinary);
+        var families = familyCount();
+
+        http.get().uri(DASHBOARD_TENANTS_PATH).exchange().expectStatus().isUnauthorized().expectBody();
+        tenantList(ordinary).expectStatus().isForbidden().expectBody();
+        selectTenant(ordinary, tenantId).expectStatus().isForbidden().expectBody();
+        assertEquals(families, familyCount());
+    }
+
+    private TokenResponse loginDashboard() throws Exception {
+        prepareSignup();
+        var signup = signup(API_VERSION).expectStatus().isOk()
+                .expectBody(OrganizationRegistrationResponse.class).returnResult().getResponseBody();
+        assertSignup(signup);
+        useDashboardClient(signup);
+        var token = exchangeCode(approveAuthorization(), TEST_CODE_VERIFIER).expectStatus().isOk()
+                .expectBody(TokenResponse.class).returnResult().getResponseBody();
+        assertToken(token);
+        return token;
+    }
+
+    private RestTestClient.ResponseSpec tenantList(TokenResponse token) {
+        return http.get().uri(DASHBOARD_TENANTS_PATH)
+                .headers(headers -> headers.setBearerAuth(token.accessToken())).exchange();
+    }
+
+    private RestTestClient.ResponseSpec selectTenant(TokenResponse token, UUID targetTenant) {
+        return http.post().uri(SELECT_TENANT_PATH, targetTenant)
+                .headers(headers -> headers.setBearerAuth(token.accessToken())).exchange();
+    }
+
+    private void assertClientWrittenToTenant(TokenResponse token, UUID expectedTenant) {
+        var result = http.post().uri(RegisteredClientController.PATH.replace(VERSION_VARIABLE, API_VERSION))
+                .headers(headers -> headers.setBearerAuth(token.accessToken()))
+                .contentType(MediaType.APPLICATION_JSON).body(createValidRegisteredClientRequest()).exchange()
+                .expectStatus().isCreated().expectBody(RegisteredClientResponse.class).returnResult().getResponseBody();
+        assertNotNull(result);
+        assertEquals(expectedTenant, jdbc.sql(CLIENT_TENANT_QUERY)
+                .param(CLIENT_ID_PARAMETER, result.clientId()).query(UUID.class).single());
+    }
+
+    private void assertRefreshBinding(TokenResponse token, UUID expectedTenant) throws Exception {
+        var binding = jdbc.sql(REFRESH_BINDING_QUERY).param(TOKEN_HASH_PARAMETER, refreshHash(token))
+                .query((row, _) -> List.of(row.getObject("tenant_id", UUID.class),
+                        row.getObject("target_tenant_id", UUID.class))).single();
+        assertEquals(List.of(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID, expectedTenant), binding);
+    }
+
+    private boolean isFamilyRevoked(TokenResponse token) throws Exception {
+        return jdbc.sql(FAMILY_REVOKED_QUERY).param(TOKEN_HASH_PARAMETER, refreshHash(token)).query(Boolean.class).single();
+    }
+
+    private long familyCount() {
+        return jdbc.sql(FAMILY_COUNT_QUERY).param("userId", userId).query(Long.class).single();
+    }
+
+    private String refreshHash(TokenResponse token) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance(HASH_ALGORITHM)
+                .digest(token.refreshToken().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private void assertSelectedToken(TokenResponse token, UUID expectedTenant, String expectedIssuer) throws Exception {
+        assertNotNull(token);
+        assertEquals(BEARER, token.tokenType());
+        assertNotNull(token.refreshToken());
+        assertEquals(ACCESS_LIFETIME.toSeconds(), token.expiresIn());
+        var jwt = verifyAccessToken(token.accessToken());
+        assertEquals(userId.toString(), jwt.getJWTClaimsSet().getSubject());
+        assertEquals(expectedTenant.toString(), jwt.getJWTClaimsSet().getStringClaim(TENANT_CLAIM));
+        assertEquals(expectedIssuer, jwt.getJWTClaimsSet().getIssuer());
+        assertEquals(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID, jwt.getJWTClaimsSet().getStringClaim(CLIENT_ID));
+        assertEquals(List.of(OAuthApplicationTestConfig.AUDIENCE), jwt.getJWTClaimsSet().getAudience());
+        assertEquals(Boolean.TRUE, jwt.getJWTClaimsSet().getBooleanClaim(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM));
+        var scopes = Set.copyOf(Arrays.asList(token.scope().split(SPACE)));
+        assertTrue(scopes.contains(DashboardLoginProperties.ACCESS_SCOPE));
+        assertEquals(scopes, Set.copyOf(Arrays.asList(jwt.getJWTClaimsSet().getStringClaim(SCOPE).split(SPACE))));
+    }
+
     private void prepareSignup() {
+        ensureDashboardClient();
+        var requestId = UUID.randomUUID();
+        organizationId = UUID.randomUUID();
+        dashboardClientId = UUID.randomUUID();
+        signupRequest = new OrganizationRegistrationRequest(requestId, ORGANIZATION_NAME,
+                SIGNUP_SLUG_PREFIX + UUID.randomUUID(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
+        serviceStub.enableOnboarding(requestId, organizationId, dashboardClientId);
+    }
+
+    private void ensureDashboardClient() {
         TenantContext.callWithTenant(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID, () -> {
             if (clients.findByClientId(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID).isEmpty()) {
                 clients.save(RegisteredClient.builder().clientId(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID)
@@ -494,12 +718,6 @@ public class AuthorizationServerApplicationTests {
             }
             return null;
         });
-        var requestId = UUID.randomUUID();
-        organizationId = UUID.randomUUID();
-        dashboardClientId = UUID.randomUUID();
-        signupRequest = new OrganizationRegistrationRequest(requestId, ORGANIZATION_NAME,
-                SIGNUP_SLUG_PREFIX + UUID.randomUUID(), TENANT_NAME, TENANT_SLUG, EMAIL, PASSWORD, DISPLAY_NAME);
-        serviceStub.enableOnboarding(requestId, organizationId, dashboardClientId);
     }
 
     private RestTestClient.ResponseSpec signup(String version) {
@@ -531,12 +749,16 @@ public class AuthorizationServerApplicationTests {
     }
 
     private void createClient(ClientAuthenticationMethod authentication) {
+        createClient(authentication, SCOPES);
+    }
+
+    private void createClient(ClientAuthenticationMethod authentication, Set<String> scopes) {
         var metadata = RegisteredClient.builder().clientId(UUID.randomUUID().toString()).clientName(CLIENT_NAME)
                 .authenticationMethod(authentication).status(ClientStatus.ACTIVE)
                 .type(authentication == ClientAuthenticationMethod.NONE ? ClientType.PUBLIC : ClientType.CONFIDENTIAL)
                 .clientSecretHash(authentication == ClientAuthenticationMethod.NONE ? null : passwordEncoder.encode(CLIENT_SECRET))
                 .redirectUris(Set.of(redirectUri)).grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
-                .responseTypes(Set.of(ResponseType.CODE)).scopes(SCOPES).build();
+                .responseTypes(Set.of(ResponseType.CODE)).scopes(scopes).build();
         client = TenantContext.callWithTenant(tenantId, () -> clients.save(metadata));
     }
 
@@ -622,15 +844,7 @@ public class AuthorizationServerApplicationTests {
         assertEquals(ACCESS_LIFETIME.toSeconds(), token.expiresIn());
         assertEquals(requestedScopes, Set.copyOf(Arrays.asList(token.scope().split(SPACE))));
         assertNotNull(token.refreshToken());
-        var jwksBytes = http.get().uri(JwksController.PATH + "/jwks").exchange().expectStatus().isOk()
-                .expectBody().returnResult().getResponseBody();
-        assertNotNull(jwksBytes);
-        var jwksJson = new String(jwksBytes, StandardCharsets.UTF_8);
-        serviceStub.publishJwks(jwksJson);
-        var jwt = SignedJWT.parse(token.accessToken());
-        var key = assertInstanceOf(ECKey.class, JWKSet.parse(jwksJson).getKeyByKeyId(jwt.getHeader().getKeyID()));
-        assertTrue(jwt.verify(new ECDSAVerifier(key.toECPublicKey())));
-        assertEquals("at+jwt", jwt.getHeader().getType().toString());
+        var jwt = verifyAccessToken(token.accessToken());
         assertEquals(userId.toString(), jwt.getJWTClaimsSet().getSubject());
         assertEquals(OAuthApplicationTestConfig.DASHBOARD_CLIENT_ID.equals(client.getClientId())
                 ? OAuthApplicationTestConfig.DASHBOARD_ISSUER : ISSUER, jwt.getJWTClaimsSet().getIssuer());
@@ -639,6 +853,19 @@ public class AuthorizationServerApplicationTests {
         assertEquals(client.getClientId(), jwt.getJWTClaimsSet().getStringClaim(CLIENT_ID));
         assertEquals(requestedScopes, Set.copyOf(Arrays.asList(jwt.getJWTClaimsSet().getStringClaim(SCOPE).split(SPACE))));
         assertTrue(jwt.getJWTClaimsSet().getExpirationTime().toInstant().isAfter(Instant.now()));
+    }
+
+    private SignedJWT verifyAccessToken(String accessToken) throws Exception {
+        var jwksBytes = http.get().uri(JwksController.PATH + "/jwks").exchange().expectStatus().isOk()
+                .expectBody().returnResult().getResponseBody();
+        assertNotNull(jwksBytes);
+        var jwksJson = new String(jwksBytes, StandardCharsets.UTF_8);
+        serviceStub.publishJwks(jwksJson);
+        var jwt = SignedJWT.parse(accessToken);
+        var key = assertInstanceOf(ECKey.class, JWKSet.parse(jwksJson).getKeyByKeyId(jwt.getHeader().getKeyID()));
+        assertTrue(jwt.verify(new ECDSAVerifier(key.toECPublicKey())));
+        assertEquals("at+jwt", jwt.getHeader().getType().toString());
+        return jwt;
     }
 
     private String responseParameter(URI location, String name) {
