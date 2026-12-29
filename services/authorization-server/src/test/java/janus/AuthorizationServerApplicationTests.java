@@ -87,7 +87,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import janus.auth.dashboard.application.service.DashboardLoginService;
+import janus.auth.properties.DashboardLoginProperties;
 
 import static janus.auth.oauth2.client.testdata.RegisteredClientTestDataFactory.createValidRegisteredClientRequest;
 import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CODE_VERIFIER;
@@ -489,7 +489,7 @@ public class AuthorizationServerApplicationTests {
                         .authenticationMethod(ClientAuthenticationMethod.NONE)
                         .redirectUris(Set.of(OAuthApplicationTestConfig.DASHBOARD_REDIRECT_URI))
                         .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
-                        .responseTypes(Set.of(ResponseType.CODE)).scopes(Set.of(DashboardLoginService.ACCESS_SCOPE))
+                        .responseTypes(Set.of(ResponseType.CODE)).scopes(Set.of(DashboardLoginProperties.ACCESS_SCOPE))
                         .build());
             }
             return null;
@@ -526,7 +526,7 @@ public class AuthorizationServerApplicationTests {
     private void useDashboardClient(OrganizationRegistrationResponse result) {
         client = TenantContext.callWithTenant(OAuthApplicationTestConfig.DASHBOARD_TENANT_ID,
                 () -> clients.findByClientId(result.clientId()).orElseThrow());
-        requestedScopes = Set.of(DashboardLoginService.ACCESS_SCOPE);
+        requestedScopes = Set.of(DashboardLoginProperties.ACCESS_SCOPE);
         redirectUri = OAuthApplicationTestConfig.DASHBOARD_REDIRECT_URI;
     }
 

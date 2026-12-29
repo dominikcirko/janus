@@ -23,6 +23,9 @@ public class RefreshTokenFamilyEntity extends AbstractEntity {
     @Column(name = "tenant_id", nullable = false, updatable = false)
     private UUID tenantId;
 
+    @Column(name = "target_tenant_id", updatable = false)
+    private UUID targetTenantId;
+
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 

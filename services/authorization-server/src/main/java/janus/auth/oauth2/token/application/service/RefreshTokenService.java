@@ -1,6 +1,7 @@
 package janus.auth.oauth2.token.application.service;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.token.application.port.out.RefreshTokenRepository;
@@ -48,15 +49,22 @@ public class RefreshTokenService implements RefreshTokenUseCase {
 
     private final RefreshTokenRepository repository;
     private final TokenExchangeProperties properties;
+    private final TenantAccessVerifier tenantAccessVerifier;
 
     @Override
     public String issueInitial(UUID userId, RegisteredClient client, Set<String> scopes) {
+        return issueForTenant(userId, client, scopes, null);
+    }
+
+    @Override
+    public String issueForTenant(UUID userId, RegisteredClient client, Set<String> scopes, UUID targetTenantId) {
         if (!client.getGrantTypes().contains(GrantType.REFRESH_TOKEN)) {
             return null;
         }
         Instant now = Instant.now();
         Instant familyExpiresAt = now.plus(properties.refreshTokenFamilyLifetime());
-        var grant = new RefreshTokenGrant(userId, client.getClientId(), properties.audience(), scopes, familyExpiresAt);
+        var grant = new RefreshTokenGrant(userId, client.getClientId(), properties.audience(), scopes,
+                familyExpiresAt, targetTenantId);
         UUID familyId = repository.createFamily(grant);
         return issueToken(familyId, familyExpiresAt, now);
     }
@@ -79,16 +87,21 @@ public class RefreshTokenService implements RefreshTokenUseCase {
             repository.revokeFamily(token.familyId(), now);
             return Optional.empty();
         }
+        if (grant.targetTenantId() != null
+                && !tenantAccessVerifier.hasAccess(grant.targetTenantId(), grant.userId())) {
+            repository.revokeFamily(token.familyId(), now);
+            return Optional.empty();
+        }
         if (!token.expiresAt().isAfter(now)) {
             throw new TokenException(TokenError.INVALID_GRANT, "Refresh token has expired");
         }
 
-        Set<String> scopes = validateScopes(scope, grant.scopes(), client);
+        Set<String> scopes = validateScopes(scope, grant.scopes(), client, grant.targetTenantId() != null);
         if (!repository.markConsumed(tokenHash, now)) {
             throw new TokenException(TokenError.INVALID_GRANT, "Refresh token no longer exists");
         }
         String replacement = issueToken(token.familyId(), grant.expiresAt(), now);
-        return Optional.of(new TokenGrant(grant.userId(), grant.audience(), scopes, replacement));
+        return Optional.of(new TokenGrant(grant.userId(), grant.audience(), scopes, replacement, grant.targetTenantId()));
     }
 
     @Override
@@ -101,7 +114,8 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         });
     }
 
-    private Set<String> validateScopes(String scope, Set<String> grantedScopes, RegisteredClient client) {
+    private Set<String> validateScopes(String scope, Set<String> grantedScopes, RegisteredClient client,
+                                       boolean tenantSelection) {
         Set<String> scopes = grantedScopes;
         if (scope != null) {
             if (!OAUTH_SCOPE_PATTERN.matcher(scope).matches()) {
@@ -109,7 +123,7 @@ public class RefreshTokenService implements RefreshTokenUseCase {
             }
             scopes = Set.copyOf(Arrays.asList(scope.split(" ")));
         }
-        if (!grantedScopes.containsAll(scopes) || !client.getScopes().containsAll(scopes)) {
+        if (!grantedScopes.containsAll(scopes) || (!tenantSelection && !client.getScopes().containsAll(scopes))) {
             throw new TokenException(TokenError.INVALID_SCOPE, "Requested scopes exceed the permissions granted to the client");
         }
         return scopes;

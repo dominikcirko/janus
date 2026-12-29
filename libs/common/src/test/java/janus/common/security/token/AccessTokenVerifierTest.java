@@ -1,5 +1,6 @@
 package janus.common.security.token;
 
+import janus.common.tenancy.TenantRoleClient;
 import janus.common.JwksKeyProvider;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
@@ -90,6 +91,8 @@ public class AccessTokenVerifierTest {
     private JwksKeyProvider jwksKeyProviderMock;
     @Mock
     private TenantIssuerClient tenantIssuerClientMock;
+    @Mock
+    private TenantRoleClient tenantRoleClientMock;
 
     private MockedStatic<Instant> instantMock;
     private ObjectNode header;
@@ -111,7 +114,7 @@ public class AccessTokenVerifierTest {
         instantMock = mockStatic(Instant.class, CALLS_REAL_METHODS);
         instantMock.when(Instant::now).thenReturn(TEST_NOW);
         accessTokenVerifier = new AccessTokenVerifier(OBJECT_MAPPER, TEST_CLOCK_SKEW_SECONDS,
-                jwksKeyProviderMock, TEST_AUDIENCE, tenantIssuerClientMock);
+                jwksKeyProviderMock, TEST_AUDIENCE, tenantIssuerClientMock, tenantRoleClientMock);
     }
 
     @AfterEach
@@ -392,7 +395,7 @@ public class AccessTokenVerifierTest {
     @CsvSource({"exp, 0", "iat, 1", "nbf, 1"})
     void testWhenClockSkewZero_thenRejectExpiredOrFutureToken(String name, long offset) throws Exception {
         accessTokenVerifier = new AccessTokenVerifier(OBJECT_MAPPER, 0,
-                jwksKeyProviderMock, TEST_AUDIENCE, tenantIssuerClientMock);
+                jwksKeyProviderMock, TEST_AUDIENCE, tenantIssuerClientMock, tenantRoleClientMock);
         claims.put(name, TEST_NOW.getEpochSecond() + offset);
         var token = signToken(header, claims, signingKeyPair.getPrivate());
 

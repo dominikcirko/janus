@@ -9,8 +9,13 @@ public record RefreshTokenGrant(
         String clientId,
         String audience,
         Set<String> scopes,
-        Instant expiresAt
+        Instant expiresAt,
+        UUID targetTenantId
 ) {
+    public RefreshTokenGrant(UUID userId, String clientId, String audience, Set<String> scopes, Instant expiresAt) {
+        this(userId, clientId, audience, scopes, expiresAt, null);
+    }
+
     public RefreshTokenGrant {
         scopes = Set.copyOf(scopes);
     }

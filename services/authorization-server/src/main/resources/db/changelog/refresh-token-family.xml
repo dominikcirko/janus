@@ -53,4 +53,10 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="004-bind-refresh-token-family-to-selected-tenant" author="dominik">
+        <addColumn tableName="refresh_token_family">
+            <column name="target_tenant_id" type="UUID"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

@@ -2,6 +2,7 @@ package janus.auth.config;
 
 import janus.auth.dashboard.adapter.out.http.TenancyServiceDashboardTenantClient;
 import janus.auth.dashboard.application.port.out.DashboardTenantLookup;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +17,12 @@ public class DashboardConfig {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
+
+    @Bean
+    private TenantAccessVerifier tenantAccessVerifier(DashboardTenantLookup tenants) {
+        return (tenantId, userId) -> tenants.findByUserId(userId).stream()
+                .anyMatch(tenant -> tenantId.equals(tenant.tenantId()));
+    }
 
     @Bean(defaultCandidate = false)
     private HttpClient dashboardTenancyHttpClient() {

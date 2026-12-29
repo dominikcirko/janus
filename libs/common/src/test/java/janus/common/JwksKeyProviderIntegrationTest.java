@@ -2,6 +2,7 @@ package janus.common;
 
 import janus.common.security.token.AccessTokenVerifier;
 import janus.common.security.token.TenantIssuerClient;
+import janus.common.tenancy.TenantRoleClient;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import org.junit.jupiter.api.AfterEach;
@@ -102,6 +103,8 @@ public class JwksKeyProviderIntegrationTest {
 
     @Mock
     private TenantIssuerClient tenantIssuerClientMock;
+    @Mock
+    private TenantRoleClient tenantRoleClientMock;
 
     private MockedStatic<Instant> instantMock;
     private MockRestServiceServer server;
@@ -180,7 +183,7 @@ public class JwksKeyProviderIntegrationTest {
         expectKeys(jwk);
         when(tenantIssuerClientMock.getIssuer(TEST_TENANT_ID)).thenReturn(TEST_ISSUER);
         var verifier = new AccessTokenVerifier(OBJECT_MAPPER, TEST_CLOCK_SKEW_SECONDS,
-                provider, TEST_AUDIENCE, tenantIssuerClientMock);
+                provider, TEST_AUDIENCE, tenantIssuerClientMock, tenantRoleClientMock);
         var token = signToken(createHeader(), createClaims(), signingKeyPair.getPrivate());
 
         assertEquals(createVerifiedAccessToken(), verifier.verify(token));

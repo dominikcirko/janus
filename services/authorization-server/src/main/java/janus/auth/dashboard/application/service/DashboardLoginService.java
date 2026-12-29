@@ -21,8 +21,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DashboardLoginService implements DashboardLoginUseCase {
 
-    public static final String ACCESS_SCOPE = "dashboard:access";
-
     private final DashboardLoginProperties properties;
     private final OrganizationOnboardingProperties onboardingProperties;
     private final ClientTenantLookup tenantLookup;
@@ -44,7 +42,7 @@ public class DashboardLoginService implements DashboardLoginUseCase {
                     || !client.getGrantTypes().contains(GrantType.REFRESH_TOKEN)
                     || !client.supportsResponseType(ResponseType.CODE)
                     || !client.hasRedirectUri(onboardingProperties.dashboardRedirectUri().toString())
-                    || !client.getScopes().contains(ACCESS_SCOPE)) {
+                    || !client.getScopes().contains(DashboardLoginProperties.ACCESS_SCOPE)) {
                 throw new InvalidConfigurationException("Dashboard OAuth client has invalid login settings");
             }
             return null;

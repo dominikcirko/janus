@@ -1,6 +1,7 @@
 package janus.common.security.token;
 
 import janus.common.JwksKeyProvider;
+import janus.common.tenancy.TenantRoleClient;
 import janus.common.security.token.exception.InvalidAccessTokenException;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
@@ -37,6 +38,7 @@ public final class AccessTokenVerifier {
     private final JwksKeyProvider jwksKeyProvider;
     private final String expectedAudience;
     private final TenantIssuerClient tenantIssuerClient;
+    private final TenantRoleClient tenantRoleClient;
 
     public VerifiedAccessToken verify(String token) {
         if (token == null || token.isBlank()) {
@@ -77,9 +79,31 @@ public final class AccessTokenVerifier {
         if (!tenantIssuerClient.getIssuer(tenantId).equals(issuer)) {
             throw new InvalidAccessTokenException("Token issuer does not match its tenant");
         }
+        validateMembership(payloadNode, tenantId);
 
         return new VerifiedAccessToken(issuer, requireText(payloadNode, "sub"), tenantId,
                 requireText(payloadNode, "client_id"), audiences, readScopes(payloadNode));
+    }
+
+    private void validateMembership(JsonNode payload, UUID tenantId) {
+        var required = payload.get(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM);
+        if (required == null) {
+            return;
+        }
+        if (!required.isBoolean()) {
+            throw new InvalidAccessTokenException("Invalid tenant membership requirement");
+        }
+        if (required.booleanValue()) {
+            UUID userId;
+            try {
+                userId = UUID.fromString(requireText(payload, "sub"));
+            } catch (IllegalArgumentException ex) {
+                throw new InvalidAccessTokenException("Tenant token subject must be a user UUID", ex);
+            }
+            if (!tenantRoleClient.hasActiveMembership(tenantId, userId)) {
+                throw new InvalidAccessTokenException("Tenant membership is no longer active");
+            }
+        }
     }
 
     private void validateHeader(JsonNode headerNode) {

@@ -10,4 +10,6 @@ public record VerifiedAccessToken(
         String clientId,
         Set<String> audiences,
         Set<String> scopes
-) {}
+) {
+    public static final String MEMBERSHIP_REQUIRED_CLAIM = "tenant_membership_required";
+}

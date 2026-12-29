@@ -1,6 +1,8 @@
 package janus.auth.oauth2.token.application.service.testhelper;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.properties.DashboardLoginProperties;
+import static janus.auth.oauth2.token.testdata.TokenTestDataFactory.TEST_CLIENT_ID;
 import janus.auth.oauth2.token.application.service.RefreshTokenService;
 import janus.auth.oauth2.token.application.service.TokenExchangeService;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -17,6 +19,11 @@ public class TokenConcurrencyTestConfig {
     private static final Duration ACCESS_LIFETIME = Duration.parse("PT10M");
     private static final Duration REFRESH_LIFETIME = Duration.parse("P30D");
     private static final Duration FAMILY_LIFETIME = Duration.parse("P90D");
+
+    @Bean
+    private DashboardLoginProperties dashboardLoginProperties() {
+        return new DashboardLoginProperties(TEST_CLIENT_ID);
+    }
 
     @Bean
     private TokenExchangeProperties tokenExchangeProperties() {

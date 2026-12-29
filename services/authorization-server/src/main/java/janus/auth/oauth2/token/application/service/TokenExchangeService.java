@@ -1,16 +1,20 @@
 package janus.auth.oauth2.token.application.service;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.properties.DashboardLoginProperties;
 import janus.auth.jose.jwt.application.port.in.usecase.TokenServiceUseCase;
 import janus.auth.jose.jwt.domain.model.TokenIssuanceContext;
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
 import janus.auth.oauth2.authorization.application.service.UserScopeValidator;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
+import janus.auth.oauth2.client.application.port.out.ClientTenantLookup;
+import janus.auth.oauth2.client.domain.type.ClientAuthenticationMethod;
 import janus.auth.oauth2.client.application.service.ClientTenantResolver;
 import janus.auth.oauth2.common.type.CodeChallengeMethod;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.token.application.port.out.TenantIssuerLookup;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.oauth2.token.application.port.usecase.RefreshTokenUseCase;
 import janus.auth.oauth2.token.application.port.usecase.TokenExchangeUseCase;
 import janus.auth.oauth2.token.application.port.usecase.model.TokenGrant;
@@ -21,6 +25,8 @@ import janus.auth.oauth2.token.domain.exception.TokenException;
 import janus.common.TenantContext;
 import janus.common.exceptionhandler.exception.InvalidConfigurationException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
+import janus.common.exceptionhandler.exception.ForbiddenException;
+import janus.common.security.token.VerifiedAccessToken;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,6 +40,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -59,6 +66,35 @@ public class TokenExchangeService implements TokenExchangeUseCase {
     private final UserScopeValidator userScopeValidator;
     private final TokenExchangeProperties properties;
     private final PlatformTransactionManager transactionManager;
+    private final DashboardLoginProperties dashboardProperties;
+    private final ClientTenantLookup clientTenantLookup;
+    private final TenantAccessVerifier tenantAccessVerifier;
+
+    @Override
+    public TokenOutput selectTenant(UUID userId, UUID tenantId) {
+        if (userId == null || tenantId == null) {
+            throw new InvalidRequestException("User and tenant IDs are required");
+        }
+        if (!tenantAccessVerifier.hasAccess(tenantId, userId)) {
+            throw new ForbiddenException("An active tenant membership is required");
+        }
+        String clientId = dashboardProperties.clientId();
+        var accountTenant = clientTenantLookup.findTenantIdByClientId(clientId)
+                .orElseThrow(() -> new InvalidConfigurationException("Dashboard OAuth client is not registered"));
+        var scopes = new HashSet<>(userScopeValidator.allowedScopes(tenantId, userId));
+        scopes.add(DashboardLoginProperties.ACCESS_SCOPE);
+        var transaction = new TransactionTemplate(transactionManager);
+        transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return TenantContext.callWithTenant(accountTenant, () -> transaction.execute(_ -> {
+            var client = clientAuthenticator.authenticate(clientId, null, ClientAuthenticationMethod.NONE);
+            if (!client.getScopes().contains(DashboardLoginProperties.ACCESS_SCOPE)
+                    || !client.getGrantTypes().contains(GrantType.REFRESH_TOKEN)) {
+                throw new InvalidConfigurationException("Dashboard OAuth client does not support tenant selection");
+            }
+            String refreshToken = refreshTokenService.issueForTenant(userId, client, scopes, tenantId);
+            return signTokens(new TokenGrant(userId, properties.audience(), scopes, refreshToken, tenantId), client);
+        }));
+    }
 
     @Override
     public TokenOutput exchange(TokenInput input) {
@@ -78,8 +114,8 @@ public class TokenExchangeService implements TokenExchangeUseCase {
         Optional<TokenOutput> result = TenantContext.callWithTenant(tenantId,
                 () -> transaction.execute(_ -> exchangeForTenant(input, grantType)));
 
-        // Report reuse after commit so the error cannot roll back family revocation.
-        return result.orElseThrow(() -> new TokenException(TokenError.INVALID_GRANT, "Refresh token was already consumed"));
+        // Report invalid grants after commit so the error cannot roll back family revocation.
+        return result.orElseThrow(() -> new TokenException(TokenError.INVALID_GRANT, "Refresh token is no longer valid"));
     }
 
     private Optional<TokenOutput> exchangeForTenant(TokenInput input, GrantType grantType) {
@@ -116,19 +152,31 @@ public class TokenExchangeService implements TokenExchangeUseCase {
     }
 
     private TokenOutput issueTokens(TokenGrant grant, RegisteredClient client, GrantType grantType) {
+        UUID accessTenant = grant.targetTenantId() == null ? TenantContext.currentTenantId() : grant.targetTenantId();
+        if (grant.targetTenantId() != null && !dashboardProperties.clientId().equals(client.getClientId())) {
+            throw new TokenException(TokenError.INVALID_GRANT, "Invalid tenant refresh grant");
+        }
         try {
-            if (userScopeValidator.exceedsAllowedScopes(TenantContext.currentTenantId(), grant.userId(), grant.scopes())) {
+            if (userScopeValidator.exceedsAllowedScopes(accessTenant, grant.userId(), grant.scopes())) {
                 var error = grantType == GrantType.REFRESH_TOKEN ? TokenError.INVALID_SCOPE : TokenError.INVALID_GRANT;
                 throw new TokenException(error, "Requested scopes exceed the user's current permissions");
             }
         } catch (InvalidRequestException ex) {
             throw new TokenException(TokenError.INVALID_GRANT, ex.getMessage());
         }
+        return signTokens(grant, client);
+    }
 
-        String issuer = tenantIssuerLookup.getIssuer(TenantContext.currentTenantId());
+    private TokenOutput signTokens(TokenGrant grant, RegisteredClient client) {
+        UUID accessTenant = grant.targetTenantId() == null ? TenantContext.currentTenantId() : grant.targetTenantId();
+        String issuer = tenantIssuerLookup.getIssuer(accessTenant);
+        Map<String, Object> claims = grant.targetTenantId() == null ? Map.of()
+                : Map.of(VerifiedAccessToken.MEMBERSHIP_REQUIRED_CLAIM, true);
         var context = new TokenIssuanceContext(issuer, grant.userId().toString(),
-                grant.audience(), properties.accessTokenLifetime(), Map.of());
-        String accessToken = tokenService.issueAccessJwt(context, client.getClientId(), grant.scopes());
+                grant.audience(), properties.accessTokenLifetime(), claims);
+        String accessToken = grant.targetTenantId() == null
+                ? tokenService.issueAccessJwt(context, client.getClientId(), grant.scopes())
+                : tokenService.issueAccessJwt(context, client.getClientId(), grant.scopes(), accessTenant);
         return new TokenOutput(accessToken, "Bearer", properties.accessTokenLifetime().toSeconds(),
                 grant.scopes(), grant.refreshToken());
     }

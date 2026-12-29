@@ -1,5 +1,7 @@
 package janus.auth.oauth2.token.application.service;
 
+import janus.auth.oauth2.client.application.port.out.ClientTenantLookup;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.jose.jwt.application.port.in.usecase.TokenServiceUseCase;
 import janus.auth.oauth2.authorization.application.port.usecase.model.AuthorizationCodeGrant;
 import janus.auth.oauth2.authorization.application.service.UserScopeValidator;
@@ -94,6 +96,10 @@ public class TokenExchangeConcurrencyIntegrationTest extends OAuthPersistenceTes
     private TenantIssuerLookup issuerLookupMock;
     @MockitoBean
     private UserScopeValidator scopeValidatorMock;
+    @MockitoBean
+    private ClientTenantLookup clientTenantLookupMock;
+    @MockitoBean
+    private TenantAccessVerifier tenantAccessVerifierMock;
 
     private RegisteredClient client;
     private CountDownLatch firstSigning;

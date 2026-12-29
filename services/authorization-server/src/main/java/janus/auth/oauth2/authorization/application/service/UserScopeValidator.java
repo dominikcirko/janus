@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -16,6 +17,13 @@ public class UserScopeValidator {
 
     private final UserAuthorityLookup userAuthorityLookup;
     private final UserScopePolicy userScopePolicy;
+
+    public Set<String> allowedScopes(UUID tenantId, UUID userId) {
+        var authority = userAuthorityLookup.find(tenantId, userId)
+                .orElseThrow(() -> new InvalidRequestException("Authorization tenant no longer exists"));
+        return userScopePolicy.allowedScopes(authority).stream().map(JanusApiScope::value)
+                .collect(Collectors.toUnmodifiableSet());
+    }
 
     public boolean exceedsAllowedScopes(UUID tenantId, UUID userId, Set<String> requestedScopes) {
         var requestedApiScopes = EnumSet.noneOf(JanusApiScope.class);

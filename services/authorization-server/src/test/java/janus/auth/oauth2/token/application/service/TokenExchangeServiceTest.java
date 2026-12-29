@@ -1,6 +1,9 @@
 package janus.auth.oauth2.token.application.service;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.properties.DashboardLoginProperties;
+import janus.auth.oauth2.client.application.port.out.ClientTenantLookup;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.jose.jwt.application.port.in.usecase.TokenServiceUseCase;
 import janus.auth.jose.jwt.domain.model.TokenIssuanceContext;
 import janus.auth.oauth2.authorization.application.port.out.AuthorizationCodeRepository;
@@ -121,6 +124,10 @@ public class TokenExchangeServiceTest {
     private PlatformTransactionManager transactionManagerMock;
     @Mock
     private TransactionStatus transactionStatusMock;
+    @Mock
+    private ClientTenantLookup clientTenantLookupMock;
+    @Mock
+    private TenantAccessVerifier tenantAccessVerifierMock;
 
     private TokenExchangeService service;
     private MockedStatic<Instant> clock;
@@ -135,7 +142,8 @@ public class TokenExchangeServiceTest {
                 Duration.parse("P30D"), Duration.parse("P90D"));
         service = new TokenExchangeService(authenticatorMock, tenantResolverMock, codeRepositoryMock,
                 refreshTokenServiceMock, tokenServiceMock, issuerLookupMock, scopeValidatorMock,
-                properties, transactionManagerMock);
+                properties, transactionManagerMock, new DashboardLoginProperties(TEST_CLIENT_ID),
+                clientTenantLookupMock, tenantAccessVerifierMock);
         client = RegisteredClient.builder().clientId(TEST_CLIENT_ID)
                 .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
                 .scopes(SCOPES).build();

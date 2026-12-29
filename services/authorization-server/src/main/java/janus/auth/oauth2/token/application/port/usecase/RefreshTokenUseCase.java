@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface RefreshTokenUseCase {
     String issueInitial(UUID userId, RegisteredClient client, Set<String> scopes);
+    String issueForTenant(UUID userId, RegisteredClient client, Set<String> scopes, UUID targetTenantId);
 
     /**
      * Returns empty on reuse so the caller can commit family revocation before reporting an error.

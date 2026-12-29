@@ -17,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.HashMap;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +55,11 @@ public class TokenService implements TokenServiceUseCase {
 
     @Override
     public String issueAccessJwt(TokenIssuanceContext ctx, String clientId, Set<String> grantedScopes) {
-        var tenantId = TenantContext.currentTenantId();
+        return issueAccessJwt(ctx, clientId, grantedScopes, TenantContext.currentTenantId());
+    }
+
+    @Override
+    public String issueAccessJwt(TokenIssuanceContext ctx, String clientId, Set<String> grantedScopes, UUID tenantId) {
 
         var customClaims = new HashMap<>(ctx.customClaims());
         customClaims.put("tenant_id", tenantId.toString());

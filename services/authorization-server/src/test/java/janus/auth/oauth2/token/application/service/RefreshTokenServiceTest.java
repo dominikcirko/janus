@@ -1,6 +1,7 @@
 package janus.auth.oauth2.token.application.service;
 
 import janus.auth.properties.TokenExchangeProperties;
+import janus.auth.oauth2.token.application.port.out.TenantAccessVerifier;
 import janus.auth.oauth2.client.application.port.usecase.model.RegisteredClient;
 import janus.auth.oauth2.common.type.GrantType;
 import janus.auth.oauth2.token.application.port.out.RefreshTokenRepository;
@@ -74,6 +75,8 @@ public class RefreshTokenServiceTest {
 
     @Mock
     private RefreshTokenRepository repositoryMock;
+    @Mock
+    private TenantAccessVerifier tenantAccessVerifierMock;
 
     private RefreshTokenService service;
     private RegisteredClient client;
@@ -83,7 +86,7 @@ public class RefreshTokenServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new RefreshTokenService(repositoryMock, new TokenExchangeProperties(TEST_AUDIENCE,
-                ACCESS_LIFETIME, TOKEN_LIFETIME, FAMILY_LIFETIME));
+                ACCESS_LIFETIME, TOKEN_LIFETIME, FAMILY_LIFETIME), tenantAccessVerifierMock);
         client = RegisteredClient.builder().clientId(TEST_CLIENT_ID)
                 .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN))
                 .scopes(Set.of(TEST_SCOPE, WRITE_SCOPE, EXTRA_SCOPE)).build();
@@ -113,7 +116,7 @@ public class RefreshTokenServiceTest {
             Duration familyLifetime, Duration expectedTokenLifetime)
             throws Exception {
         service = new RefreshTokenService(repositoryMock, new TokenExchangeProperties(TEST_AUDIENCE,
-                ACCESS_LIFETIME, TOKEN_LIFETIME, familyLifetime));
+                ACCESS_LIFETIME, TOKEN_LIFETIME, familyLifetime), tenantAccessVerifierMock);
         when(repositoryMock.createFamily(any(RefreshTokenGrant.class))).thenReturn(TEST_FAMILY_ID);
 
         var rawToken = service.issueInitial(TEST_USER_ID, client, GRANTED_SCOPES);
