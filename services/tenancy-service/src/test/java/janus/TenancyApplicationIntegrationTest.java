@@ -2,6 +2,10 @@ package janus;
 
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.dto.UserAuthorityResponse;
+import janus.tenancy.onboarding.adapter.in.web.InternalOrganizationOnboardingController;
+import janus.tenancy.onboarding.adapter.in.web.dto.OrganizationOnboardingCompletionRequest;
+import janus.tenancy.onboarding.adapter.in.web.dto.OrganizationOnboardingRequest;
+import janus.tenancy.onboarding.adapter.in.web.dto.OrganizationOnboardingResponse;
 import janus.tenancy.TenancyServiceApplication;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationRepository;
@@ -18,6 +22,7 @@ import janus.tenancy.tenant.adapter.out.persistence.JpaTenantRepository;
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantEntity;
 import janus.tenancy.tenant.adapter.out.persistence.entity.TenantMembershipEntity;
 import janus.tenancy.tenant.domain.type.TenantEnvironment;
+import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.tenancy.tenant.domain.type.TenantStatus;
 import janus.testhelper.TenancyApplicationTestConfig;
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +33,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -41,6 +47,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import java.net.http.HttpClient;
+import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -71,6 +78,10 @@ public class TenancyApplicationIntegrationTest {
     private static final String ISSUER_SUFFIX = "/{tenantId}/issuer";
     private static final String AUTHORITY_SUFFIX = "/{tenantId}/members/{userId}/authority";
     private static final String TENANT_SUFFIX = "/tenants/{tenantId}";
+    private static final String OWNER_EMAIL = "onboarding-owner@example.test";
+    private static final String INITIAL_TENANT_SLUG = "initial";
+    private static final String COMPLETE_ONBOARDING = InternalOrganizationOnboardingController.PATH + "/{requestId}/complete";
+    private static final long ONE_MEMBERSHIP = 1L;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 
     @LocalServerPort
@@ -148,5 +159,70 @@ public class TenancyApplicationIntegrationTest {
         http.get().uri(TenantController.PATH.replace("{version}", API_VERSION) + TENANT_SUFFIX, tenantId)
                 .exchange().expectStatus().isUnauthorized()
                 .expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, BEARER).expectBody();
+    }
+
+    @Test
+    void testWhenOnboardingCalledOverHttp_thenRequireDedicatedTokenAndCommitOwnerMemberships() {
+        var slug = SLUG_PREFIX + UUID.randomUUID();
+        var requestId = UUID.randomUUID();
+        var ownerId = UUID.randomUUID();
+        var request = new OrganizationOnboardingRequest(requestId, ORGANIZATION_NAME, slug, TENANT_NAME,
+                INITIAL_TENANT_SLUG, TenantEnvironment.DEVELOPMENT, OWNER_EMAIL, URI.create(ISSUER));
+
+        http.post().uri(InternalOrganizationOnboardingController.PATH)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, BEARER)
+                .expectBody().isEmpty();
+        http.post().uri(InternalOrganizationOnboardingController.PATH)
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isUnauthorized().expectBody().isEmpty();
+        assertFalse(organizations.existsBySlug(slug));
+
+        var reservation = http.post().uri(InternalOrganizationOnboardingController.PATH)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange().expectStatus().isOk()
+                .expectBody(OrganizationOnboardingResponse.class).returnResult().getResponseBody();
+        assertNotNull(reservation);
+        assertEquals(requestId, reservation.id());
+
+        var completion = new OrganizationOnboardingCompletionRequest(ownerId);
+        http.post().uri(COMPLETE_ONBOARDING, requestId)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(completion).exchange()
+                .expectStatus().isUnauthorized().expectBody().isEmpty();
+        new TransactionTemplate(transactionManager).executeWithoutResult(_ -> {
+            assertEquals(OrganizationStatus.SUSPENDED, organizations
+                    .findById(reservation.organizationId()).orElseThrow().getStatus());
+            assertEquals(TenantStatus.SUSPENDED, tenants.findById(reservation.tenantId()).orElseThrow().getStatus());
+            assertFalse(organizationMembers.existsByOrganizationIdAndUserId(reservation.organizationId(), ownerId));
+            assertTrue(tenantMembers.findByTenantIdAndUserId(reservation.tenantId(), ownerId).isEmpty());
+        });
+        var completed = http.post().uri(COMPLETE_ONBOARDING, requestId)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(completion).exchange().expectStatus().isOk()
+                .expectBody(OrganizationOnboardingResponse.class).returnResult().getResponseBody();
+        assertNotNull(completed);
+        assertEquals(ownerId, completed.ownerId());
+        assertEquals(reservation.organizationId(), completed.organizationId());
+        assertEquals(reservation.tenantId(), completed.tenantId());
+        var replay = http.post().uri(COMPLETE_ONBOARDING, requestId)
+                .headers(headers -> headers.setBearerAuth(TenancyApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(completion).exchange().expectStatus().isOk()
+                .expectBody(OrganizationOnboardingResponse.class).returnResult().getResponseBody();
+        assertEquals(completed, replay);
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(_ -> {
+            assertEquals(OrganizationStatus.ACTIVE, organizations.findById(completed.organizationId()).orElseThrow().getStatus());
+            assertEquals(TenantStatus.ACTIVE, tenants.findById(completed.tenantId()).orElseThrow().getStatus());
+            assertEquals(OrganizationRole.OWNER, organizationMembers
+                    .findByOrganizationIdAndUserId(completed.organizationId(), ownerId).orElseThrow().getRole());
+            assertEquals(TenantRole.OWNER, tenantMembers
+                    .findByTenantIdAndUserId(completed.tenantId(), ownerId).orElseThrow().getRole());
+            assertEquals(ONE_MEMBERSHIP, organizationMembers
+                    .countByOrganizationIdAndRole(completed.organizationId(), OrganizationRole.OWNER));
+            assertEquals(ONE_MEMBERSHIP, tenantMembers.countByTenantIdAndRoleAndStatus(
+                    completed.tenantId(), TenantRole.OWNER, TenantMembershipStatus.ACTIVE));
+        });
     }
 }

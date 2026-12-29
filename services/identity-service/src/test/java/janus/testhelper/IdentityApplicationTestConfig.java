@@ -13,7 +13,7 @@ import java.time.Duration;
 public class IdentityApplicationTestConfig {
 
     public static final String SERVICE_TOKEN = "application-test-service-token";
-    private static final String ONBOARDING_SERVICE_TOKEN = "application-test-onboarding-token";
+    public static final String ONBOARDING_SERVICE_TOKEN = "application-test-onboarding-token";
     public static final String REDIS_IMAGE = "redis:8.10.3-alpine";
     private static final String UNUSED_SERVICE_URL = "http://127.0.0.1:1";
     public static final int REDIS_PORT = 6379;

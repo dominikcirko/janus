@@ -1,6 +1,9 @@
 package janus;
 
 import janus.identity.IdentityServiceApplication;
+import janus.identity.onboarding.adapter.in.web.InternalOrganizationOwnerRegistrationController;
+import janus.identity.onboarding.adapter.in.web.dto.OrganizationOwnerRegistrationRequest;
+import janus.identity.onboarding.adapter.in.web.dto.OrganizationOwnerRegistrationResponse;
 import janus.identity.user.adapter.in.web.InternalAuthenticationController;
 import janus.identity.user.adapter.in.web.InternalRegistrationController;
 import janus.identity.user.adapter.in.web.UserController;
@@ -65,6 +68,13 @@ public class IdentityApplicationIntegrationTest {
     private static final String PASSWORD_QUERY = "SELECT password_hash FROM user_password WHERE id = :id";
     private static final String ACTIVATE_USER = "UPDATE users SET status = :status WHERE id = :id";
     private static final String API_VERSION = "1";
+    private static final String OWNER_COUNT_QUERY = "SELECT count(*) FROM users WHERE tenant_id = :tenantId";
+    private static final String TENANT_ID_PARAMETER = "tenantId";
+    private static final String REPLAY_PASSWORD = "changed-password-on-retry";
+    private static final String VALIDATION_ERROR = "VALIDATION_ERROR";
+    private static final String ERROR_CODE_PATH = "$.error.errorCode";
+    private static final long NO_ROWS = 0L;
+    private static final long ONE_ROW = 1L;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 
     @LocalServerPort
@@ -145,6 +155,69 @@ public class IdentityApplicationIntegrationTest {
                 .expectBody(InternalRegistrationResponse.class).returnResult().getResponseBody();
         assertNotNull(response);
         return response;
+    }
+
+    @Test
+    void testWhenOwnerRegistersOverHttp_thenRequireOnboardingTokenAndPreserveCredentialsOnRetry() {
+        var requestId = UUID.randomUUID();
+        var request = new OrganizationOwnerRegistrationRequest(requestId, tenantId, EMAIL, PASSWORD, DISPLAY_NAME);
+
+        http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .headers(headers -> headers.setBearerAuth(IdentityApplicationTestConfig.SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, BEARER)
+                .expectBody().isEmpty();
+        http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isUnauthorized().expectBody().isEmpty();
+        http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .headers(headers -> {
+                    headers.setBearerAuth(IdentityApplicationTestConfig.ONBOARDING_SERVICE_TOKEN);
+                    headers.add(HttpHeaders.AUTHORIZATION, BEARER + " " + IdentityApplicationTestConfig.SERVICE_TOKEN);
+                }).contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isUnauthorized().expectBody().isEmpty();
+        assertEquals(NO_ROWS, jdbc.sql(OWNER_COUNT_QUERY).param(TENANT_ID_PARAMETER, tenantId).query(Long.class).single());
+
+        var registered = http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .headers(headers -> headers.setBearerAuth(IdentityApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange()
+                .expectStatus().isOk().expectHeader().valueEquals(HttpHeaders.CACHE_CONTROL, NO_STORE)
+                .expectBody(OrganizationOwnerRegistrationResponse.class).returnResult().getResponseBody();
+        assertNotNull(registered);
+        var originalHash = jdbc.sql(PASSWORD_QUERY).param(ID_PARAMETER, registered.userId()).query(String.class).single();
+        var replay = new OrganizationOwnerRegistrationRequest(requestId, tenantId, EMAIL, REPLAY_PASSWORD, DISPLAY_NAME);
+        var replayed = http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .headers(headers -> headers.setBearerAuth(IdentityApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(replay).exchange().expectStatus().isOk()
+                .expectBody(OrganizationOwnerRegistrationResponse.class).returnResult().getResponseBody();
+
+        assertEquals(registered, replayed);
+        assertEquals(originalHash, jdbc.sql(PASSWORD_QUERY).param(ID_PARAMETER, registered.userId()).query(String.class).single());
+        assertEquals(UserStatus.ACTIVE.name(), jdbc.sql(STATUS_QUERY).param(ID_PARAMETER, registered.userId())
+                .query(String.class).single());
+        assertEquals(ONE_ROW, jdbc.sql(OWNER_COUNT_QUERY).param(TENANT_ID_PARAMETER, tenantId).query(Long.class).single());
+        var authenticated = authenticate(PASSWORD).expectStatus().isOk()
+                .expectBody(InternalAuthenticationResponse.class).returnResult().getResponseBody();
+        assertNotNull(authenticated);
+        assertEquals(registered.userId(), authenticated.userId());
+        authenticate(REPLAY_PASSWORD).expectStatus().isForbidden().expectBody().isEmpty();
+        http.post().uri(InternalAuthenticationController.PATH)
+                .headers(headers -> headers.setBearerAuth(IdentityApplicationTestConfig.SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new InternalAuthenticationRequest(UUID.randomUUID(), EMAIL, PASSWORD)).exchange()
+                .expectStatus().isForbidden().expectBody().isEmpty();
+    }
+
+    @Test
+    void testWhenOwnerRequestHasNoTenant_thenRejectBeforeCreatingAccount() {
+        var request = new OrganizationOwnerRegistrationRequest(UUID.randomUUID(), null, EMAIL, PASSWORD, DISPLAY_NAME);
+
+        http.post().uri(InternalOrganizationOwnerRegistrationController.PATH)
+                .headers(headers -> headers.setBearerAuth(IdentityApplicationTestConfig.ONBOARDING_SERVICE_TOKEN))
+                .contentType(MediaType.APPLICATION_JSON).body(request).exchange().expectStatus().isBadRequest()
+                .expectBody().jsonPath(ERROR_CODE_PATH).isEqualTo(VALIDATION_ERROR);
+
+        assertEquals(NO_ROWS, jdbc.sql(OWNER_COUNT_QUERY).param(TENANT_ID_PARAMETER, tenantId).query(Long.class).single());
     }
 
     private RestTestClient.ResponseSpec authenticate(String password) {
