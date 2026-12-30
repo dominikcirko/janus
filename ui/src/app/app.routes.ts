@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { tenantGuard } from './features/dashboard/tenant.guard';
+import { DashboardTenantService } from './features/dashboard/dashboard-tenant.service';
 
 const loadFeaturePlaceholder = () =>
   import('./shared/feature-placeholder/feature-placeholder.component').then(
@@ -43,6 +44,7 @@ export const routes: Routes = [
   },
   {
     path: '',
+    providers: [DashboardTenantService],
     canActivate: [authGuard],
     canActivateChild: [authGuard, tenantGuard],
     loadComponent: () =>
@@ -123,16 +125,36 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'members/new',
+        path: 'tenants/:tenantId/members/new',
         title: 'Add member | Janus',
+        data: { membershipScope: 'tenant' },
         loadComponent: () =>
           import('./features/memberships/member-create-view/member-create-view.component').then(
             (component) => component.MemberCreateViewComponent,
           ),
       },
       {
-        path: 'members',
-        title: 'Members | Janus',
+        path: 'tenants/:tenantId/members',
+        title: 'Tenant members | Janus',
+        data: { membershipScope: 'tenant' },
+        loadComponent: () =>
+          import('./features/memberships/members-view/members-view.component').then(
+            (component) => component.MembersViewComponent,
+          ),
+      },
+      {
+        path: 'organizations/:organizationId/members/new',
+        title: 'Add member | Janus',
+        data: { membershipScope: 'organization' },
+        loadComponent: () =>
+          import('./features/memberships/member-create-view/member-create-view.component').then(
+            (component) => component.MemberCreateViewComponent,
+          ),
+      },
+      {
+        path: 'organizations/:organizationId/members',
+        title: 'Organization members | Janus',
+        data: { membershipScope: 'organization' },
         loadComponent: () =>
           import('./features/memberships/members-view/members-view.component').then(
             (component) => component.MembersViewComponent,

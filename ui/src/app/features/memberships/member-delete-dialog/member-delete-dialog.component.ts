@@ -12,7 +12,7 @@ import { finalize } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { memberDisplayName } from '../member-display-name';
-import { Membership } from '../membership.model';
+import { Membership, MembershipScope } from '../membership.model';
 import { MembershipService } from '../membership.service';
 
 @Component({
@@ -24,6 +24,7 @@ import { MembershipService } from '../membership.service';
 export class MemberDeleteDialogComponent {
   protected readonly displayName = memberDisplayName;
   readonly member = input.required<Membership>();
+  readonly scope = input.required<MembershipScope>();
   readonly dismissed = output<void>();
   readonly deleted = output<Membership>();
 
@@ -45,7 +46,7 @@ export class MemberDeleteDialogComponent {
     this.deleting.set(true);
     this.errorMessage.set(null);
     this.errorDetails.set([]);
-    this.service.delete(member.id).pipe(
+    this.service.delete(this.scope(), member.id).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.deleting.set(false)),
     ).subscribe({

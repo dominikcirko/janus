@@ -1,65 +1,77 @@
-<a routerLink="/members" class="mb-5 inline-flex min-h-10 items-center font-medium hover:underline">
+<a [routerLink]="membersPath()" class="mb-5 inline-flex min-h-10 items-center font-medium hover:underline">
   &larr; Members
 </a>
 
 <janus-page-header
   heading="Add member"
-  description="Give an existing account access to the selected tenant."
+  [description]="owner()?.name ?? 'Add an account to this ' + scope + '.'"
 />
 
-<section
-  aria-labelledby="member-details-heading"
-  class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
->
-  <h2 id="member-details-heading" class="text-base font-semibold">Membership details</h2>
-  <form
-    novalidate
-    [formGroup]="form"
-    (ngSubmit)="save()"
-    [attr.aria-busy]="saving()"
-    class="mt-5"
+@if (errorMessage()) {
+  <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="mb-6">
+    @if (!owner() && !loading()) {
+      <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+        Try again
+      </button>
+    }
+  </janus-inline-error>
+}
+@if (loading()) {
+  <p role="status" class="text-muted">Loading membership details…</p>
+} @else if (owner()) {
+  <section
+    aria-labelledby="member-details-heading"
+    class="max-w-3xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
   >
-    <fieldset [disabled]="saving()" class="grid gap-5">
-      <legend class="sr-only">Account and role</legend>
-      <div>
-        <janus-search-picker
-          inputId="member-account"
-          label="Account"
-          placeholder="Search by name or email"
-          [search]="searchAccounts"
-          [selection]="selectedAccount()"
-          [showAvatars]="true"
+    <h2 id="member-details-heading" class="text-base font-semibold">Membership details</h2>
+    <form
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      class="mt-5"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-5">
+        <legend class="sr-only">Account and role</legend>
+        <div>
+          <janus-search-picker
+            inputId="member-account"
+            label="Account"
+            placeholder="Search by name or email"
+            [search]="searchAccounts"
+            [selection]="selectedAccount()"
+            [showAvatars]="true"
+            [disabled]="saving()"
+            (selectionChange)="selectedAccount.set($event)"
+          />
+          <p class="mt-2 text-xs text-muted">
+            {{ scope === 'tenant'
+              ? 'Search active organization accounts that are not already in this tenant.'
+              : 'Search existing dashboard accounts and choose a result.' }}
+          </p>
+        </div>
+        <janus-dropdown
+          inputId="new-member-role"
+          label="Role"
+          placeholder="Select a role"
+          [options]="roles"
+          [value]="form.controls.role.value"
           [disabled]="saving()"
-          (selectionChange)="selectedAccount.set($event)"
+          (valueChange)="form.controls.role.setValue($event)"
         />
-        <p class="mt-2 text-xs text-muted">
-          Search existing dashboard accounts and choose a result.
-        </p>
-      </div>
-      <janus-dropdown
-        inputId="new-member-role"
-        label="Role"
-        placeholder="Select a role"
-        [options]="roles"
-        [value]="form.controls.role.value"
-        [disabled]="saving()"
-        (valueChange)="form.controls.role.setValue($event)"
-      />
-      @if (errorMessage()) {
-        <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" />
-      }
-      <div class="flex justify-end gap-3 border-t border-border pt-5">
-        <button
-          janusButton
-          variant="secondary"
-          type="button"
-          routerLink="/members"
-          [disabled]="saving()"
-        >Cancel</button>
-        <button janusButton type="submit" [disabled]="saving() || selectedAccount() === null">
-          {{ saving() ? 'Adding…' : 'Add member' }}
-        </button>
-      </div>
-    </fieldset>
-  </form>
-</section>
+        <div class="flex justify-end gap-3 border-t border-border pt-5">
+          <button
+            janusButton
+            variant="secondary"
+            type="button"
+            [routerLink]="membersPath()"
+            [disabled]="saving()"
+          >Cancel</button>
+          <button janusButton type="submit" [disabled]="saving() || selectedAccount() === null">
+            {{ saving() ? 'Adding…' : 'Add member' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+}

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
@@ -15,6 +16,7 @@ import { OrganizationService } from '../organization.service';
   selector: 'janus-organization-view',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     PageHeaderComponent,
     ButtonDirective,
     InputDirective,

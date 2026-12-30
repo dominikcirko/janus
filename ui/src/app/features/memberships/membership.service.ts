@@ -5,51 +5,70 @@ import {
   MemberAccount,
   Membership,
   MembershipCreateRequest,
+  MembershipOwner,
+  MembershipRole,
+  MembershipScope,
   MembershipStatus,
-  MembershipUpdateRequest,
+  TenantMembership,
 } from './membership.model';
 
 @Injectable({ providedIn: 'root' })
 export class MembershipService {
   constructor(private readonly http: HttpClient) {}
 
-  getAll(tenantId: string): Observable<readonly Membership[]> {
+  getOwner(scope: MembershipScope, ownerId: string): Observable<MembershipOwner> {
+    return this.http.get<MembershipOwner>(`/api/v1/${scope}s/${encodeURIComponent(ownerId)}`);
+  }
+
+  getAll(scope: MembershipScope, ownerId: string): Observable<readonly Membership[]> {
     return this.http.get<readonly Membership[]>(
-      `/api/v1/tenants/${encodeURIComponent(tenantId)}/memberships`,
+      `/api/v1/${scope}s/${encodeURIComponent(ownerId)}/memberships`,
     );
   }
 
-  searchCandidates(tenantId: string, query: string): Observable<readonly MemberAccount[]> {
+  searchCandidates(
+    scope: MembershipScope,
+    ownerId: string,
+    query: string,
+  ): Observable<readonly MemberAccount[]> {
     return this.http.get<readonly MemberAccount[]>(
-      `/api/v1/tenants/${encodeURIComponent(tenantId)}/member-candidates`,
+      `/api/v1/${scope}s/${encodeURIComponent(ownerId)}/member-candidates`,
       { params: new HttpParams({ fromObject: { query } }) },
     );
   }
 
-  create(tenantId: string, request: MembershipCreateRequest): Observable<Membership> {
+  create(
+    scope: MembershipScope,
+    ownerId: string,
+    request: MembershipCreateRequest,
+  ): Observable<Membership> {
     return this.http.post<Membership>(
-      `/api/v1/tenants/${encodeURIComponent(tenantId)}/memberships`,
-      request,
+      `/api/v1/${scope}s/${encodeURIComponent(ownerId)}/memberships`,
+      scope === 'tenant' ? { ...request, metadata: {} } : request,
     );
   }
 
-  update(membershipId: string, request: MembershipUpdateRequest): Observable<Membership> {
+  update(
+    scope: MembershipScope,
+    member: Membership,
+    role: MembershipRole | null,
+  ): Observable<Membership> {
     return this.http.put<Membership>(
-      `/api/v1/tenant-memberships/${encodeURIComponent(membershipId)}`,
-      request,
+      `/api/v1/${scope}-memberships/${encodeURIComponent(member.id)}`,
+      'metadata' in member ? { role, metadata: member.metadata } : { role },
     );
   }
 
-  changeStatus(membershipId: string, status: MembershipStatus): Observable<Membership> {
-    return this.http.patch<Membership>(
+  changeStatus(membershipId: string, status: MembershipStatus): Observable<TenantMembership> {
+    return this.http.patch<TenantMembership>(
       `/api/v1/tenant-memberships/${encodeURIComponent(membershipId)}/status`,
       { status },
     );
   }
 
-  delete(membershipId: string): Observable<void> {
+  delete(scope: MembershipScope, membershipId: string): Observable<void> {
     return this.http.delete<void>(
-      `/api/v1/tenant-memberships/${encodeURIComponent(membershipId)}`,
+      `/api/v1/${scope}-memberships/${encodeURIComponent(membershipId)}`,
     );
   }
 }

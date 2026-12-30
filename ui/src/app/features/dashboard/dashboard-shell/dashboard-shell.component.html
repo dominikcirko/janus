@@ -63,7 +63,7 @@
           Tenant
         </p>
         <ul class="flex gap-1 lg:block lg:space-y-1">
-          @for (item of tenantNavigation; track item.path) {
+          @for (item of tenantNavigation(); track item.path) {
             <li>
               @if (dashboard.canManage()) {
                 <a

@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { catchError, finalize, of, switchMap, tap } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  catchError, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of,
+  skip, startWith, Subject, switchMap, takeUntil, tap,
+} from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.component';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
@@ -15,8 +18,12 @@ import { PageHeaderComponent } from '../../../shared/page-header/page-header.com
 import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
 import { MemberDeleteDialogComponent } from '../member-delete-dialog/member-delete-dialog.component';
 import { memberDisplayName } from '../member-display-name';
-import { membershipRoleLabels, membershipRoleOptions } from '../membership-role-options';
-import { Membership, MembershipRole } from '../membership.model';
+import {
+  membershipRoleLabels, membershipRoleOptions, organizationMembershipRoleOptions,
+} from '../membership-role-options';
+import {
+  Membership, MembershipOwner, MembershipRole, MembershipScope, TenantMembership,
+} from '../membership.model';
 import { MembershipService } from '../membership.service';
 
 @Component({
@@ -38,6 +45,11 @@ import { MembershipService } from '../membership.service';
 })
 export class MembersViewComponent implements OnInit {
   protected readonly displayName = memberDisplayName;
+  protected readonly scope: MembershipScope;
+  protected readonly ownerId;
+  protected readonly owner = signal<MembershipOwner | null>(null);
+  protected readonly membersPath = computed(() => [`/${this.scope}s`, this.ownerId(), 'members']);
+  protected readonly createPath = computed(() => [...this.membersPath(), 'new']);
   protected readonly form;
   protected readonly members = signal<readonly Membership[] | null>(null);
   protected readonly loading = signal(false);
@@ -50,44 +62,76 @@ export class MembersViewComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
   protected readonly syncWarning = signal<string | null>(null);
-  protected readonly roles = membershipRoleOptions;
+  protected readonly roles;
   protected readonly roleLabels = membershipRoleLabels;
+  private readonly reload = new Subject<void>();
 
   constructor(
     forms: NonNullableFormBuilder,
     private readonly service: MembershipService,
+    private readonly route: ActivatedRoute,
     private readonly dashboard: DashboardTenantService,
     private readonly notifications: NotificationService,
     private readonly destroyRef: DestroyRef,
   ) {
+    this.scope = route.snapshot.data['membershipScope'] as MembershipScope;
+    this.ownerId = toSignal(
+      route.paramMap.pipe(map((parameters) => parameters.get(`${this.scope}Id`)!)),
+      { requireSync: true },
+    );
+    this.roles = this.scope === 'tenant' ? membershipRoleOptions : organizationMembershipRoleOptions;
     this.form = forms.group({
       role: forms.control<MembershipRole | null>(null),
     });
   }
 
   ngOnInit(): void {
-    this.load();
+    this.route.paramMap.pipe(
+      map((parameters) => parameters.get(`${this.scope}Id`)!),
+      distinctUntilChanged(),
+      switchMap((ownerId) => this.reload.pipe(
+        startWith(undefined),
+        switchMap(() => {
+          this.editorOpen.set(false);
+          this.editing.set(null);
+          this.form.reset();
+          this.errorMessage.set(null);
+          this.errorDetails.set([]);
+          this.syncWarning.set(null);
+          this.pendingDelete.set(null);
+          this.owner.set(null);
+          this.members.set(null);
+          this.loading.set(true);
+          this.loadError.set(null);
+          this.loadErrorDetails.set([]);
+          return forkJoin({
+            owner: this.service.getOwner(this.scope, ownerId),
+            members: this.service.getAll(this.scope, ownerId),
+          }).pipe(
+            tap(({ owner, members }) => {
+              this.owner.set(owner);
+              this.members.set(members);
+            }),
+            catchError((error: unknown) => {
+              const failure = requestErrorDetails(error, 'Could not load members. Please try again.');
+              this.loadError.set(failure.message);
+              this.loadErrorDetails.set(failure.details);
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
   }
 
   protected load(): void {
-    const tenant = this.dashboard.activeTenant();
-    if (!tenant || this.loading()) {
-      return;
-    }
-    this.loading.set(true);
-    this.loadError.set(null);
-    this.loadErrorDetails.set([]);
-    this.service.getAll(tenant.tenantId).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.loading.set(false)),
-    ).subscribe({
-      next: (members) => this.members.set(members),
-      error: (error: unknown) => {
-        const failure = requestErrorDetails(error, 'Could not load members. Please try again.');
-        this.loadError.set(failure.message);
-        this.loadErrorDetails.set(failure.details);
-      },
-    });
+    this.reload.next();
+  }
+
+  protected tenantMember(member: Membership): TenantMembership | null {
+    return 'tenantId' in member ? member : null;
   }
 
   protected openEditor(member: Membership): void {
@@ -112,7 +156,7 @@ export class MembersViewComponent implements OnInit {
     const values = this.form.getRawValue();
     this.clearFeedback();
     this.saving.set(true);
-    this.service.update(member.id, { role: values.role, metadata: member.metadata }).pipe(
+    this.service.update(this.scope, member, values.role).pipe(
       tap((saved) => {
         this.members.update((members) =>
           members?.map((item) => item.id === saved.id ? saved : item) ?? null,
@@ -121,12 +165,13 @@ export class MembersViewComponent implements OnInit {
         this.notifications.success('Member updated successfully.');
       }),
       switchMap(() => this.synchronizeChoices()),
+      takeUntil(this.route.paramMap.pipe(skip(1))),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.saving.set(false)),
     ).subscribe({ error: (error: unknown) => this.showError(error) });
   }
 
-  protected changeStatus(member: Membership): void {
+  protected changeStatus(member: TenantMembership): void {
     if (this.saving()) {
       return;
     }
@@ -141,6 +186,7 @@ export class MembersViewComponent implements OnInit {
         this.notifications.success(status === 'ACTIVE' ? 'Member activated.' : 'Member suspended.');
       }),
       switchMap(() => this.synchronizeChoices()),
+      takeUntil(this.route.paramMap.pipe(skip(1))),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.saving.set(false)),
     ).subscribe({ error: (error: unknown) => this.showError(error) });
@@ -153,6 +199,7 @@ export class MembersViewComponent implements OnInit {
     this.notifications.success('Member removed successfully.');
     this.saving.set(true);
     this.synchronizeChoices().pipe(
+      takeUntil(this.route.paramMap.pipe(skip(1))),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.saving.set(false)),
     ).subscribe();

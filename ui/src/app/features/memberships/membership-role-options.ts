@@ -12,3 +12,7 @@ export const membershipRoleOptions: readonly DropdownOption<MembershipRole>[] =
     value,
     label: membershipRoleLabels[value],
   }));
+
+export const organizationMembershipRoleOptions = membershipRoleOptions.filter(
+  (option) => option.value !== 'MEMBER',
+);

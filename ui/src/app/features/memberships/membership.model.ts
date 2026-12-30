@@ -1,5 +1,6 @@
 export type MembershipRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 export type MembershipStatus = 'ACTIVE' | 'SUSPENDED';
+export type MembershipScope = 'tenant' | 'organization';
 
 export interface MemberAccount {
   readonly userId: string;
@@ -8,7 +9,7 @@ export interface MemberAccount {
   readonly pictureUri: string | null;
 }
 
-export interface Membership extends MemberAccount {
+export interface TenantMembership extends MemberAccount {
   readonly id: string;
   readonly tenantId: string;
   readonly role: MembershipRole;
@@ -16,11 +17,20 @@ export interface Membership extends MemberAccount {
   readonly metadata: Readonly<Record<string, unknown>>;
 }
 
-export interface MembershipUpdateRequest {
-  readonly role: MembershipRole | null;
-  readonly metadata: Readonly<Record<string, unknown>>;
+export interface OrganizationMembership extends MemberAccount {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly role: 'OWNER' | 'ADMIN';
 }
 
-export interface MembershipCreateRequest extends MembershipUpdateRequest {
+export type Membership = TenantMembership | OrganizationMembership;
+
+export interface MembershipOwner {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface MembershipCreateRequest {
   readonly userId: string;
+  readonly role: MembershipRole | null;
 }

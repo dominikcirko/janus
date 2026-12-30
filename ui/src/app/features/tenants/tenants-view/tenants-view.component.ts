@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { requestErrorDetails } from '../../../core/http/request-error';
@@ -23,6 +23,7 @@ import { TenantService } from '../tenant.service';
   selector: 'janus-tenants-view',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     PageHeaderComponent,
     EmptyStateComponent,
     ButtonDirective,

@@ -175,25 +175,31 @@
               {{ tenant.issuer }}
             </td>
             <td class="px-5 py-4 text-right">
-              <janus-action-menu
-                [menuId]="'tenant-actions-' + tenant.id"
-                [label]="'Actions for ' + tenant.name"
-                [disabled]="saving()"
-              >
-                <button
-                  type="button"
+              <div class="flex items-center justify-end gap-3 whitespace-nowrap">
+                <a
+                  [routerLink]="['/tenants', tenant.id, 'members']"
+                  class="inline-flex min-h-9 items-center rounded-control border border-border bg-surface px-3 py-1.5 font-medium text-content hover:bg-surface-muted"
+                >View members</a>
+                <janus-action-menu
+                  [menuId]="'tenant-actions-' + tenant.id"
+                  [label]="'Actions for ' + tenant.name"
                   [disabled]="saving()"
-                  [attr.aria-label]="'Edit ' + tenant.name"
-                  (click)="openEditor(tenant)"
-                  class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
-                >Edit</button>
-                <button
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="pendingDelete.set(tenant)"
-                  class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-danger hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
-                >Delete</button>
-              </janus-action-menu>
+                >
+                  <button
+                    type="button"
+                    [disabled]="saving()"
+                    [attr.aria-label]="'Edit ' + tenant.name"
+                    (click)="openEditor(tenant)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+                  >Edit</button>
+                  <button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="pendingDelete.set(tenant)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-danger hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+                  >Delete</button>
+                </janus-action-menu>
+              </div>
             </td>
           </tr>
         }

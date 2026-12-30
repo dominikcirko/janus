@@ -1,7 +1,7 @@
 <janus-confirmation-dialog
   dialogId="remove-member"
   heading="Remove member?"
-  [description]="'This removes tenant access for ' + displayName(member()) + '. Their user account will remain.'"
+  [description]="'This removes ' + scope() + ' membership for ' + displayName(member()) + '. Their user account will remain.'"
   confirmLabel="Remove member"
   busyLabel="Removing…"
   [busy]="deleting()"
