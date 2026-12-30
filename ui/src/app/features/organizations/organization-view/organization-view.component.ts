@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
 import { Organization } from '../organization.model';
@@ -12,7 +13,13 @@ import { OrganizationService } from '../organization.service';
 
 @Component({
   selector: 'janus-organization-view',
-  imports: [ReactiveFormsModule, PageHeaderComponent, ButtonDirective, InputDirective],
+  imports: [
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    ButtonDirective,
+    InputDirective,
+    InlineErrorComponent,
+  ],
   templateUrl: './organization-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

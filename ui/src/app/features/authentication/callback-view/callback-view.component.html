@@ -1,6 +1,6 @@
 <janus-auth-layout heading="Signing in">
   @if (errorMessage()) {
-    <p role="alert" class="rounded-control border border-danger p-3 text-danger">{{ errorMessage() }}</p>
+    <janus-inline-error [message]="errorMessage()" />
     <a routerLink="/auth/login" class="mt-5 inline-block font-medium hover:underline">Return to sign in</a>
   } @else {
     <p role="status" class="text-muted">Completing sign-in…</p>

@@ -11,4 +11,5 @@ export type IconName =
   | 'arrow-right'
   | 'more-horizontal'
   | 'close'
-  | 'check-circle';
+  | 'check-circle'
+  | 'alert-triangle';

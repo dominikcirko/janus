@@ -3,9 +3,7 @@
     <p role="status" class="text-muted">Preparing sign-in…</p>
   }
   @if (errorMessage()) {
-    <p role="alert" class="mb-5 rounded-control border border-danger p-3 text-danger">
-      {{ errorMessage() }}
-    </p>
+    <janus-inline-error [message]="errorMessage()" class="mb-5" />
   }
   <form novalidate [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="loading() || submitting()">
     <fieldset [disabled]="loading() || submitting() || !auth.canLogin()" class="space-y-5">

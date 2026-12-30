@@ -7,6 +7,7 @@ import { ButtonDirective } from '../../../shared/button/button.directive';
 import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { TENANT_NAVIGATION, WORKSPACE_NAVIGATION } from '../dashboard-navigation';
 import { DashboardTenantService } from '../dashboard-tenant.service';
 
@@ -14,6 +15,7 @@ import { DashboardTenantService } from '../dashboard-tenant.service';
   selector: 'janus-dashboard-shell',
   imports: [
     IconComponent,
+    InlineErrorComponent,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,

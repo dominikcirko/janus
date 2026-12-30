@@ -1,39 +1,11 @@
-<dialog
-  #dialog
-  aria-labelledby="delete-user-heading"
-  aria-describedby="delete-user-description"
-  [attr.aria-busy]="deleting()"
-  (cancel)="cancel($event)"
-  (close)="dismissed.emit()"
-  class="m-auto w-full max-w-md rounded-panel border border-border bg-surface p-6 text-content shadow-panel backdrop:bg-action/40"
->
-  <h2 id="delete-user-heading" class="text-lg font-semibold">Delete user?</h2>
-  <p id="delete-user-description" class="mt-3 text-muted">
-    This permanently deletes the account for <strong class="break-all font-medium text-content">{{ user().email }}</strong>.
-  </p>
-  @if (errorMessage()) {
-    <div role="alert" class="mt-5 text-danger">
-      <p>{{ errorMessage() }}</p>
-      @if (errorDetails().length) {
-        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
-          @for (detail of errorDetails(); track $index) {
-            <li>{{ detail }}</li>
-          }
-        </ul>
-      }
-    </div>
-  }
-  <div class="mt-6 flex justify-end gap-3">
-    <button janusButton variant="secondary" type="button" autofocus [disabled]="deleting()" (click)="cancel()">
-      Cancel
-    </button>
-    <button
-      type="button"
-      [disabled]="deleting()"
-      (click)="confirm()"
-      class="inline-flex min-h-10 items-center justify-center rounded-control border border-danger bg-danger px-4 py-2 text-sm font-semibold text-on-action disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {{ deleting() ? 'Deleting…' : 'Delete user' }}
-    </button>
-  </div>
-</dialog>
+<janus-confirmation-dialog
+  dialogId="delete-user"
+  heading="Delete user?"
+  [description]="'This permanently deletes the account for ' + user().email + '.'"
+  confirmLabel="Delete user"
+  [busy]="deleting()"
+  [errorMessage]="errorMessage()"
+  [errorDetails]="errorDetails()"
+  (confirmed)="confirm()"
+  (dismissed)="dismissed.emit()"
+/>

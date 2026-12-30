@@ -1,0 +1,11 @@
+<janus-confirmation-dialog
+  dialogId="delete-tenant"
+  heading="Delete tenant?"
+  [description]="description()"
+  confirmLabel="Delete tenant"
+  [busy]="deleting()"
+  [errorMessage]="errorMessage()"
+  [errorDetails]="errorDetails()"
+  (confirmed)="confirm()"
+  (dismissed)="dismissed.emit()"
+/>

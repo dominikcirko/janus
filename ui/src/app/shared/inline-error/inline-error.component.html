@@ -1,0 +1,17 @@
+@if (heading()) {
+  <h2 class="text-base font-semibold text-content">{{ heading() }}</h2>
+}
+@if (message()) {
+  <p class="flex items-start gap-2 text-sm text-muted" [class.mt-2]="heading() !== null">
+    <janus-icon name="alert-triangle" class="mt-0.5 text-danger" />
+    <span>{{ message() }}</span>
+  </p>
+}
+@if (details().length) {
+  <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+    @for (detail of details(); track $index) {
+      <li>{{ detail }}</li>
+    }
+  </ul>
+}
+<ng-content />

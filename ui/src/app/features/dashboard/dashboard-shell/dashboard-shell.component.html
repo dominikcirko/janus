@@ -118,17 +118,14 @@
 
     <main #mainContent id="main-content" tabindex="-1" class="mx-auto max-w-7xl px-6 py-10 lg:px-12 lg:py-12">
       @if (dashboard.selectionError()) {
-        <p role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
-          {{ dashboard.selectionError() }}
-        </p>
+        <janus-inline-error [message]="dashboard.selectionError()" class="mb-6" />
       }
       @if (dashboard.loading()) {
         <p role="status" class="text-muted">Loading your tenants…</p>
       } @else if (dashboard.loadError()) {
-        <div role="alert" class="rounded-control border border-danger bg-surface p-6">
-          <p class="text-danger">{{ dashboard.loadError() }}</p>
+        <janus-inline-error heading="Could not load tenants" [message]="dashboard.loadError()">
           <button janusButton variant="secondary" type="button" class="mt-4" (click)="reloadTenants()">Try again</button>
-        </div>
+        </janus-inline-error>
       } @else if (dashboard.switching()) {
         <p role="status" class="text-muted">Opening the selected tenant…</p>
       } @else if (!dashboard.tenants().length) {

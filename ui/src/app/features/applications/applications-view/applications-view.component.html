@@ -10,29 +10,28 @@
   </a>
 </janus-page-header>
 
-<div class="mb-6 w-full sm:w-64">
-  <janus-dropdown
-    inputId="application-sort"
-    label="Sort by"
-    [options]="sortOptions"
-    [value]="sortControl.value"
-    [disabled]="loading()"
-    (valueChange)="sortControl.setValue($event)"
-  />
-</div>
+@if (result()?.page.totalElements) {
+  <div class="mb-6 w-full sm:w-64">
+    <janus-dropdown
+      inputId="application-sort"
+      label="Sort by"
+      [options]="sortOptions"
+      [value]="sortControl.value"
+      [disabled]="loading()"
+      (valueChange)="sortControl.setValue($event)"
+    />
+  </div>
+}
 
 @if (errorMessage()) {
-  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4">
-    <p class="text-danger">{{ errorMessage() }}</p>
-    @if (errorDetails().length) {
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-danger">
-        @for (detail of errorDetails(); track $index) {
-          <li>{{ detail }}</li>
-        }
-      </ul>
-    }
+  <janus-inline-error
+    heading="Could not load applications"
+    [message]="errorMessage()"
+    [details]="errorDetails()"
+    class="py-8"
+  >
     <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">Try again</button>
-  </div>
+  </janus-inline-error>
 }
 
 @if (loading()) {
@@ -76,20 +75,22 @@
     </div>
   } @else {
     <janus-empty-state
-      heading="No applications on this page"
-      description="Register an application or return to an earlier page."
+      [heading]="result.page.totalElements ? 'No applications on this page' : 'No applications yet'"
+      [description]="result.page.totalElements ? 'Return to an earlier page to see your applications.' : 'Register an application to get started.'"
       icon="applications"
     />
   }
-  <div class="mt-6 space-y-3">
-    <p class="text-sm text-muted" role="status">
-      {{ result.page.totalElements }} applications · {{ result.page.totalPages }} pages
-    </p>
-    <janus-page-nav
-      [page]="result.page.number"
-      [hasNext]="result.page.number + 1 < result.page.totalPages"
-      [disabled]="loading()"
-      (pageChange)="load($event)"
-    />
-  </div>
+  @if (result.page.totalElements) {
+    <div class="mt-6 space-y-3">
+      <p class="text-sm text-muted" role="status">
+        {{ result.page.totalElements }} applications · {{ result.page.totalPages }} pages
+      </p>
+      <janus-page-nav
+        [page]="result.page.number"
+        [hasNext]="result.page.number + 1 < result.page.totalPages"
+        [disabled]="loading()"
+        (pageChange)="load($event)"
+      />
+    </div>
+  }
 }

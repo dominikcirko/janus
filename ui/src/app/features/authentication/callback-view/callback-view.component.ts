@@ -3,11 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { authenticationErrorMessage } from '../../../core/auth/auth-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
 @Component({
   selector: 'janus-callback-view',
-  imports: [RouterLink, AuthLayoutComponent],
+  imports: [RouterLink, AuthLayoutComponent, InlineErrorComponent],
   templateUrl: './callback-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

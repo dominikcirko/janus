@@ -7,11 +7,19 @@ import { authenticationErrorMessage } from '../../../core/auth/auth-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
 @Component({
   selector: 'janus-login-view',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, ButtonDirective, InputDirective],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AuthLayoutComponent,
+    ButtonDirective,
+    InputDirective,
+    InlineErrorComponent,
+  ],
   templateUrl: './login-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

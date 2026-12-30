@@ -8,21 +8,13 @@
 />
 
 @if (errorMessage()) {
-  <div role="alert" class="mb-6 rounded-control border border-danger bg-surface p-4 text-danger">
-    <p>{{ errorMessage() }}</p>
-    @if (errorDetails().length) {
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
-        @for (detail of errorDetails(); track $index) {
-          <li>{{ detail }}</li>
-        }
-      </ul>
-    }
+  <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="mb-6">
     @if (clientId() && !application() && !loading()) {
       <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
         Try again
       </button>
     }
-  </div>
+  </janus-inline-error>
 }
 @if (saved()) {
   <p role="status" class="mb-6 rounded-panel border border-border bg-surface p-4">

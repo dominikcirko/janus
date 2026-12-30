@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.component';
 import { ButtonDirective } from '../../../shared/button/button.directive';
@@ -9,8 +11,11 @@ import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
+import { NotificationService } from '../../../shared/notification/notification.service';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
+import { TenantDeleteDialogComponent } from '../tenant-delete-dialog/tenant-delete-dialog.component';
 import { Tenant, TenantEnvironment } from '../tenant.model';
 import { TenantService } from '../tenant.service';
 
@@ -22,8 +27,10 @@ import { TenantService } from '../tenant.service';
     EmptyStateComponent,
     ButtonDirective,
     InputDirective,
+    InlineErrorComponent,
     DropdownComponent,
     ActionMenuComponent,
+    TenantDeleteDialogComponent,
   ],
   templateUrl: './tenants-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +43,7 @@ export class TenantsViewComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly editorOpen = signal(false);
   protected readonly editing = signal<Tenant | null>(null);
+  protected readonly pendingDelete = signal<Tenant | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
   protected readonly successMessage = signal<string | null>(null);
@@ -49,7 +57,10 @@ export class TenantsViewComponent implements OnInit {
   constructor(
     forms: NonNullableFormBuilder,
     private readonly service: TenantService,
-    private readonly dashboard: DashboardTenantService,
+    protected readonly dashboard: DashboardTenantService,
+    private readonly router: Router,
+    private readonly auth: AuthService,
+    private readonly notifications: NotificationService,
     private readonly destroyRef: DestroyRef,
   ) {
     this.form = forms.group({
@@ -124,19 +135,41 @@ export class TenantsViewComponent implements OnInit {
         this.form.reset();
         this.successMessage.set(editing ? 'Tenant updated.' : 'Tenant created.');
       }),
-      switchMap(() =>
-        this.dashboard.refreshChoices().pipe(
-          catchError(() => {
-            this.refreshWarning.set(
-              'Tenant saved, but dashboard choices could not be updated. Reload the page to try again.',
-            );
-            return of(undefined);
-          }),
-        ),
-      ),
+      switchMap(() => this.synchronizeChoices()),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.saving.set(false)),
     ).subscribe({ error: (error: unknown) => this.showError(error) });
+  }
+
+  protected tenantDeleted(tenant: Tenant): void {
+    this.pendingDelete.set(null);
+    this.clearFeedback();
+    this.tenants.update((tenants) => tenants.filter((item) => item.id !== tenant.id));
+    if (this.editing()?.id === tenant.id) {
+      this.closeEditor();
+    }
+    this.notifications.success('Tenant deleted successfully.');
+    if (this.dashboard.activeTenant()?.tenantId === tenant.id) {
+      this.auth.clearSession();
+      void this.router.navigate(['/auth/login']);
+      return;
+    }
+    this.saving.set(true);
+    this.synchronizeChoices().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.saving.set(false)),
+    ).subscribe();
+  }
+
+  private synchronizeChoices() {
+    return this.dashboard.refreshChoices().pipe(
+      catchError(() => {
+        this.refreshWarning.set(
+          'The change was saved, but tenant choices could not be updated. Reload the page to try again.',
+        );
+        return of(undefined);
+      }),
+    );
   }
 
   private clearFeedback(): void {

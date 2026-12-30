@@ -5,11 +5,12 @@ import { finalize } from 'rxjs';
 import { authenticationErrorMessage } from '../../../core/auth/auth-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ButtonDirective } from '../../../shared/button/button.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
 @Component({
   selector: 'janus-consent-view',
-  imports: [RouterLink, AuthLayoutComponent, ButtonDirective],
+  imports: [RouterLink, AuthLayoutComponent, ButtonDirective, InlineErrorComponent],
   templateUrl: './consent-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

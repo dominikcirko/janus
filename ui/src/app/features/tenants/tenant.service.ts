@@ -23,4 +23,8 @@ export class TenantService {
   update(tenantId: string, request: TenantUpdateRequest): Observable<Tenant> {
     return this.http.put<Tenant>(`/api/v1/tenants/${encodeURIComponent(tenantId)}`, request);
   }
+
+  delete(tenantId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/tenants/${encodeURIComponent(tenantId)}`);
+  }
 }

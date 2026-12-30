@@ -284,6 +284,11 @@ export class AuthService {
     }
   }
 
+  clearSession(): void {
+    this.session.set(null);
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+
   private refresh(): Observable<AuthSession> {
     if (this.refreshRequest) {
       return this.refreshRequest;
@@ -355,11 +360,6 @@ export class AuthService {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     this.session.set(session);
     return session;
-  }
-
-  private clearSession(): void {
-    this.session.set(null);
-    sessionStorage.removeItem(SESSION_KEY);
   }
 
   private readSession(): AuthSession | null {

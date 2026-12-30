@@ -3,9 +3,7 @@
     Allow the dashboard to access your dashboard account. You will select which tenant to manage after sign-in.
   </p>
   @if (errorMessage()) {
-    <p role="alert" class="mt-5 rounded-control border border-danger p-3 text-danger">
-      {{ errorMessage() }}
-    </p>
+    <janus-inline-error [message]="errorMessage()" class="mt-5" />
     <a routerLink="/auth/login" class="mt-4 inline-block font-medium hover:underline">Start sign-in again</a>
   }
   <div class="mt-6 flex justify-end gap-3" [attr.aria-busy]="submitting()">

@@ -18,6 +18,7 @@ import { ButtonDirective } from '../../../shared/button/button.directive';
 import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
 import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import {
   ClientAuthenticationMethod,
@@ -35,6 +36,7 @@ import { ApplicationService } from '../application.service';
     PageHeaderComponent,
     ButtonDirective,
     InputDirective,
+    InlineErrorComponent,
     DropdownComponent,
   ],
   templateUrl: './application-view.component.html',

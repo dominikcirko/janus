@@ -7,6 +7,7 @@ import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.com
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { UserDeleteDialogComponent } from '../user-delete-dialog/user-delete-dialog.component';
@@ -20,6 +21,7 @@ import { UserService } from '../user.service';
     RouterLink,
     PageHeaderComponent,
     EmptyStateComponent,
+    InlineErrorComponent,
     ButtonDirective,
     AvatarComponent,
     ActionMenuComponent,

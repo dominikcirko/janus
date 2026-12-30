@@ -7,12 +7,19 @@ import { finalize } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
+import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { OrganizationRegistrationRequest } from '../organization-registration.model';
 import { OrganizationRegistrationService } from '../organization-registration.service';
 
 @Component({
   selector: 'janus-organization-registration-view',
-  imports: [ReactiveFormsModule, RouterLink, ButtonDirective, InputDirective],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    InlineErrorComponent,
+  ],
   templateUrl: './organization-registration-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

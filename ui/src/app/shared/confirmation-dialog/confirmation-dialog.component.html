@@ -1,0 +1,26 @@
+<dialog
+  #dialog
+  [attr.aria-labelledby]="dialogId() + '-heading'"
+  [attr.aria-describedby]="dialogId() + '-description'"
+  [attr.aria-busy]="busy()"
+  (cancel)="cancel($event)"
+  (close)="dismissed.emit()"
+  class="m-auto w-full max-w-md rounded-panel border border-border bg-surface p-6 text-content shadow-panel backdrop:bg-action/40"
+>
+  <h2 [id]="dialogId() + '-heading'" class="text-lg font-semibold">{{ heading() }}</h2>
+  <p [id]="dialogId() + '-description'" class="mt-3 break-words text-muted">{{ description() }}</p>
+  @if (errorMessage()) {
+    <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="mt-5" />
+  }
+  <div class="mt-6 flex justify-end gap-3">
+    <button janusButton variant="secondary" type="button" autofocus [disabled]="busy()" (click)="cancel()">
+      Cancel
+    </button>
+    <button
+      type="button"
+      [disabled]="busy()"
+      (click)="confirmed.emit()"
+      class="inline-flex min-h-10 items-center justify-center rounded-control border border-danger bg-danger px-4 py-2 text-sm font-semibold text-on-action disabled:cursor-not-allowed disabled:opacity-50"
+    >{{ busy() ? 'Deleting…' : confirmLabel() }}</button>
+  </div>
+</dialog>

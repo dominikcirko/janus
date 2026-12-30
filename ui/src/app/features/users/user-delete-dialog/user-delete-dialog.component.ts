@@ -1,9 +1,7 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   input,
   output,
   signal,
@@ -12,13 +10,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
-import { ButtonDirective } from '../../../shared/button/button.directive';
+import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { User } from '../user.model';
 import { UserService } from '../user.service';
 
 @Component({
   selector: 'janus-user-delete-dialog',
-  imports: [ButtonDirective],
+  imports: [ConfirmationDialogComponent],
   templateUrl: './user-delete-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,21 +29,12 @@ export class UserDeleteDialogComponent {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
 
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly dialog = viewChild.required(ConfirmationDialogComponent);
 
   constructor(
     private readonly service: UserService,
     private readonly destroyRef: DestroyRef,
-  ) {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
-
-  protected cancel(event?: Event): void {
-    event?.preventDefault();
-    if (!this.deleting()) {
-      this.dialog().nativeElement.close();
-    }
-  }
+  ) {}
 
   protected confirm(): void {
     if (this.deleting()) {
@@ -60,7 +49,7 @@ export class UserDeleteDialogComponent {
       finalize(() => this.deleting.set(false)),
     ).subscribe({
       next: () => {
-        this.dialog().nativeElement.close();
+        this.dialog().close();
         this.deleted.emit(user);
       },
       error: (error: unknown) => {
