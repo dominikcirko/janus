@@ -15,6 +15,7 @@ public interface UserRepository {
     List<User> findAll();
     List<User> findByIds(Set<UUID> userIds);
     List<User> searchActiveAccounts(Set<UUID> userIds, String pattern);
+    List<User> searchActiveAccountsExcluding(Set<UUID> excludedUserIds, String pattern);
     boolean existsById(UUID id);
     boolean existsByEmail(String email);
     void deleteById(UUID id);

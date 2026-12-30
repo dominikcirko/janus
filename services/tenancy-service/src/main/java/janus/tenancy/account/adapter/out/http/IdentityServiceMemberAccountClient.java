@@ -1,11 +1,12 @@
-package janus.tenancy.tenant.adapter.out.http;
+package janus.tenancy.account.adapter.out.http;
 
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.exceptionhandler.exception.ServiceUnavailableException;
 import janus.common.identity.dto.AccountLookupRequest;
 import janus.common.identity.dto.AccountResponse;
-import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
-import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import janus.common.identity.dto.AccountSearchRequest;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,11 +19,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public final class IdentityServiceMemberAccountClient implements MemberAccountDirectory {
 
     private static final String PATH = "/internal/accounts/lookup";
+    private static final String SEARCH_PATH = "/internal/accounts/search";
     private static final int MAX_SEARCH_RESULTS = 20;
 
     private final RestClient restClient;
@@ -35,6 +38,17 @@ public final class IdentityServiceMemberAccountClient implements MemberAccountDi
     @Override
     public List<MemberAccount> searchAccounts(Set<UUID> userIds, String query) {
         var accounts = lookup(userIds, query, true);
+        return searchResults(accounts);
+    }
+
+    @Override
+    public List<MemberAccount> searchAccountsExcluding(Set<UUID> excludedUserIds, String query) {
+        var accounts = requestAccounts(SEARCH_PATH, new AccountSearchRequest(excludedUserIds, query),
+                userId -> !excludedUserIds.contains(userId), true);
+        return searchResults(accounts);
+    }
+
+    private List<MemberAccount> searchResults(Map<UUID, MemberAccount> accounts) {
         if (accounts.size() > MAX_SEARCH_RESULTS) {
             throw new InvalidServiceResponseException("Identity service returned too many account search results");
         }
@@ -45,17 +59,26 @@ public final class IdentityServiceMemberAccountClient implements MemberAccountDi
         if (userIds.isEmpty()) {
             return Map.of();
         }
+        return requestAccounts(PATH, new AccountLookupRequest(userIds, query, activeOnly), userIds::contains, activeOnly);
+    }
+
+    private Map<UUID, MemberAccount> requestAccounts(String path, Object request, Predicate<UUID> acceptsUserId,
+            boolean activeOnly) {
         try {
-            var response = restClient.post().uri(PATH).contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON).body(new AccountLookupRequest(userIds, query, activeOnly))
-                    .retrieve().toEntity(AccountResponse[].class);
+            var response = restClient.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(request)
+                    .retrieve()
+                    .toEntity(AccountResponse[].class);
             var body = response.getBody();
             if (response.getStatusCode() != HttpStatus.OK || body == null) {
                 throw new InvalidServiceResponseException("Identity service did not return account details");
             }
             var accounts = new LinkedHashMap<UUID, MemberAccount>();
             for (var account : body) {
-                if (account == null || account.userId() == null || !userIds.contains(account.userId())
+                if (account == null || account.userId() == null || !acceptsUserId.test(account.userId())
                         || account.email() == null || account.email().isBlank()
                         || (activeOnly && !account.active()) || accounts.containsKey(account.userId())) {
                     throw new InvalidServiceResponseException("Identity service returned invalid account details");

@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface AccountDirectoryUseCase {
 
     List<UserOutput> findAccounts(Set<UUID> userIds, String query, boolean activeOnly);
+
+    List<UserOutput> searchAccounts(Set<UUID> excludedUserIds, String query);
 }

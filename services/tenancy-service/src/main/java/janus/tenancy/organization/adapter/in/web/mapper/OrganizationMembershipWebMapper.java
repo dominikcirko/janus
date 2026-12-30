@@ -1,5 +1,7 @@
 package janus.tenancy.organization.adapter.in.web.mapper;
 
+import janus.tenancy.account.adapter.in.web.dto.MemberAccountResponse;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipRequest;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipResponse;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipUpdateRequest;
@@ -22,4 +24,5 @@ public interface OrganizationMembershipWebMapper {
     OrganizationMembershipUpdateInput toInput(OrganizationMembershipUpdateRequest request);
     OrganizationMembershipResponse toResponse(OrganizationMembershipOutput output);
     List<OrganizationMembershipResponse> toResponse(List<OrganizationMembershipOutput> output);
+    MemberAccountResponse toAccountResponse(MemberAccount account);
 }

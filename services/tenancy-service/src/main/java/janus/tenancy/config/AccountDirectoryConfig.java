@@ -2,8 +2,8 @@ package janus.tenancy.config;
 
 import janus.common.config.security.TokenVerifierProperties;
 import janus.tenancy.properties.AccountDirectoryProperties;
-import janus.tenancy.tenant.adapter.out.http.IdentityServiceMemberAccountClient;
-import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.adapter.out.http.IdentityServiceMemberAccountClient;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

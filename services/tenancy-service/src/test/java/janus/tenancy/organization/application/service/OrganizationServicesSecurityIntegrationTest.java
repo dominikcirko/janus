@@ -1,6 +1,8 @@
 package janus.tenancy.organization.application.service;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.common.security.authorization.JanusApiScope;
 import janus.common.security.authorization.exception.InsufficientScopeException;
 import janus.tenancy.organization.application.mapper.OrganizationMapper;
@@ -36,7 +38,9 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -64,6 +68,7 @@ public class OrganizationServicesSecurityIntegrationTest {
     private static final UUID OTHER_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID OTHER_ORGANIZATION_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final String SCOPE_PREFIX = "SCOPE_";
+    private static final String ACCOUNT_EMAIL = "member@example.test";
 
     @Autowired
     private OrganizationUseCase organizationService;
@@ -82,6 +87,8 @@ public class OrganizationServicesSecurityIntegrationTest {
     private OrganizationMapper organizationMapperMock;
     @MockitoBean
     private OrganizationMembershipMapper membershipMapperMock;
+    @MockitoBean
+    private MemberAccountDirectory accountsMock;
 
     @BeforeEach
     void setUp() {
@@ -286,6 +293,8 @@ public class OrganizationServicesSecurityIntegrationTest {
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(OrganizationTestDataFactory.createActiveOrganization()));
         var input = OrganizationMembershipTestDataFactory.createInputWithUserId(OTHER_USER_ID);
+        when(accountsMock.findAccounts(Set.of(input.userId())))
+                .thenReturn(Map.of(input.userId(), new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true)));
         var membership = OrganizationMembershipTestDataFactory.createMembership();
         var output = OrganizationMembershipTestDataFactory.createOutput();
         when(membershipMapperMock.toOrganizationMembership(TEST_ORGANIZATION_ID, input)).thenReturn(membership);
@@ -331,7 +340,7 @@ public class OrganizationServicesSecurityIntegrationTest {
 
     private void assertNoOutboundCalls() {
         verifyNoInteractions(organizationRepositoryMock, membershipRepositoryMock,
-                creationPermissionRepositoryMock, organizationMapperMock, membershipMapperMock);
+                creationPermissionRepositoryMock, organizationMapperMock, membershipMapperMock, accountsMock);
     }
 
     private static Stream<UUID> invalidCreators() {

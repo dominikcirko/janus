@@ -4,6 +4,8 @@ import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.mapper.OrganizationMembershipMapper;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
@@ -21,7 +23,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_MEMBERSHIP_ID;
@@ -41,6 +45,7 @@ public class OrganizationMembershipServiceTest {
 
     private static final long LAST_OWNER_COUNT = 1L;
     private static final long MULTIPLE_OWNER_COUNT = 2L;
+    private static final String ACCOUNT_EMAIL = "member@example.test";
 
     @Mock
     private OrganizationMembershipRepository organizationMembershipRepositoryMock;
@@ -52,6 +57,8 @@ public class OrganizationMembershipServiceTest {
     private Organization organizationMock;
     @Mock
     private OrganizationMembershipMapper organizationMembershipMapperMock;
+    @Mock
+    private MemberAccountDirectory accountsMock;
     @Mock
     private OrganizationMembership organizationMembershipMock;
     @Mock
@@ -69,13 +76,16 @@ public class OrganizationMembershipServiceTest {
                 organizationMembershipRepositoryMock,
                 organizationRepositoryMock,
                 organizationAccessMock,
-                organizationMembershipMapperMock
+                organizationMembershipMapperMock,
+                accountsMock
         );
     }
 
     @Test
     void testWhenOrganizationMembershipInputValid_thenSaveMembership() {
         var input = OrganizationMembershipTestDataFactory.createValidInput();
+        when(accountsMock.findAccounts(Set.of(input.userId())))
+                .thenReturn(Map.of(input.userId(), new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true)));
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(organizationMock));
         when(organizationMembershipMapperMock.toOrganizationMembership(TEST_ORGANIZATION_ID, input))

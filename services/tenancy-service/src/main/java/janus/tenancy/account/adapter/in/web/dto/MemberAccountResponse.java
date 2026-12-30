@@ -1,4 +1,4 @@
-package janus.tenancy.tenant.adapter.in.web.dto;
+package janus.tenancy.account.adapter.in.web.dto;
 
 import java.util.UUID;
 

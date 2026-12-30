@@ -10,7 +10,7 @@ import janus.tenancy.organization.domain.type.OrganizationRole;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
-import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import org.junit.jupiter.api.BeforeEach;

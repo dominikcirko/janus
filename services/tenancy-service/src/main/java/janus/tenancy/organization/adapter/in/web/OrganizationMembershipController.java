@@ -1,6 +1,7 @@
 package janus.tenancy.organization.adapter.in.web;
 
 import jakarta.validation.Valid;
+import janus.tenancy.account.adapter.in.web.dto.MemberAccountResponse;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipRequest;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipResponse;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipUpdateRequest;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -69,6 +71,14 @@ public class OrganizationMembershipController {
         var output = organizationMembershipUseCase.getOrganizationMemberships(organizationId);
 
         return organizationMembershipWebMapper.toResponse(output);
+    }
+
+    @GetMapping(value = "/organizations/{organizationId}/member-candidates", version = "1+",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<MemberAccountResponse> getMemberCandidates(@PathVariable UUID organizationId,
+            @RequestParam(required = false) String query) {
+        return organizationMembershipUseCase.getMemberCandidates(organizationId, query).stream()
+                .map(organizationMembershipWebMapper::toAccountResponse).toList();
     }
 
     @PutMapping(

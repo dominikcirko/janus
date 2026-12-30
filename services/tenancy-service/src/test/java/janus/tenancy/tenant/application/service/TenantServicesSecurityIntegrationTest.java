@@ -1,7 +1,7 @@
 package janus.tenancy.tenant.application.service;
 
-import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
-import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;

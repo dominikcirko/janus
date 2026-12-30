@@ -5,7 +5,7 @@ import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipRequest;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipResponse;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipStatusRequest;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipUpdateRequest;
-import janus.tenancy.tenant.adapter.in.web.dto.MemberAccountResponse;
+import janus.tenancy.account.adapter.in.web.dto.MemberAccountResponse;
 import janus.tenancy.tenant.adapter.in.web.mapper.TenantMembershipWebMapper;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import lombok.RequiredArgsConstructor;

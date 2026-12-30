@@ -1,5 +1,6 @@
 package janus.tenancy.organization.application.port.usecase;
 
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipCreateInput;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipOutput;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipUpdateInput;
@@ -12,6 +13,7 @@ public interface OrganizationMembershipUseCase {
     OrganizationMembershipOutput createOrganizationMembership(UUID organizationId, OrganizationMembershipCreateInput input);
     OrganizationMembershipOutput getOrganizationMembership(UUID membershipId);
     List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId);
+    List<MemberAccount> getMemberCandidates(UUID organizationId, String query);
     OrganizationMembershipOutput updateOrganizationMembership(UUID membershipId, OrganizationMembershipUpdateInput input);
     void deleteOrganizationMembership(UUID membershipId);
 }

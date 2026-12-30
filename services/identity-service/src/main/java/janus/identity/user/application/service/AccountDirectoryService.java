@@ -34,19 +34,40 @@ public class AccountDirectoryService implements AccountDirectoryUseCase {
             return List.of();
         }
         if (query != null) {
-            var normalized = query.strip().toLowerCase(Locale.ROOT);
-            if (normalized.isEmpty()) {
+            var pattern = searchPattern(query);
+            if (pattern == null) {
                 return List.of();
             }
-            if (normalized.length() > MAX_QUERY_LENGTH) {
-                throw new InvalidRequestException("Account search must not exceed " + MAX_QUERY_LENGTH + " characters");
-            }
-            var pattern = "%" + normalized.replace("!", "!!").replace("%", "!%")
-                    .replace("_", "!_") + "%";
             return repository.searchActiveAccounts(userIds, pattern).stream().map(mapper::toOutput).toList();
         }
         return repository.findByIds(userIds).stream()
                 .filter(user -> !activeOnly || user.getStatus() == UserStatus.ACTIVE)
                 .map(mapper::toOutput).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserOutput> searchAccounts(Set<UUID> excludedUserIds, String query) {
+        if (excludedUserIds == null || excludedUserIds.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new InvalidRequestException("Excluded account IDs are required and must not contain null");
+        }
+        var pattern = searchPattern(query);
+        if (pattern == null) {
+            return List.of();
+        }
+        return repository.searchActiveAccountsExcluding(excludedUserIds, pattern).stream()
+                .map(mapper::toOutput).toList();
+    }
+
+    private String searchPattern(String query) {
+        if (query == null || query.isBlank()) {
+            return null;
+        }
+        var normalized = query.strip().toLowerCase(Locale.ROOT);
+        if (normalized.length() > MAX_QUERY_LENGTH) {
+            throw new InvalidRequestException("Account search must not exceed " + MAX_QUERY_LENGTH + " characters");
+        }
+        return "%" + normalized.replace("!", "!!").replace("%", "!%")
+                .replace("_", "!_") + "%";
     }
 }

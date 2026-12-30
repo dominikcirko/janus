@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface JpaOrganizationMembershipRepository extends JpaRepository<OrganizationMembershipEntity, UUID> {
@@ -20,5 +21,9 @@ public interface JpaOrganizationMembershipRepository extends JpaRepository<Organ
     long countByOrganizationIdAndRole(UUID organizationId, OrganizationRole role);
 
     List<OrganizationMembershipEntity> findAllByOrganizationId(UUID organizationId);
+
+    @Query("select membership.userId from OrganizationMembershipEntity membership where membership.organization.id = :organizationId")
+    Set<UUID> findUserIdsByOrganizationId(@Param("organizationId") UUID organizationId);
+
     boolean existsByOrganizationIdAndUserId(UUID organizationId, UUID userId);
 }

@@ -4,6 +4,8 @@ import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
 import janus.common.config.persistence.JpaAuditingConfig;
 import janus.common.exceptionhandler.exception.ForbiddenException;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationRepository;
 import janus.tenancy.organization.adapter.out.persistence.OrganizationCreationPermissionRepositoryAdapter;
@@ -31,17 +33,21 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.mockito.Mockito.when;
 
 @DataJpaTest(useDefaultFilters = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -66,6 +72,10 @@ public class OrganizationMembershipServiceIntegrationTest extends MembershipConc
     private static final String CONCURRENT_SLUG_PREFIX = "concurrent-";
     private static final long ONE_SUCCESS = 1L;
     private static final long ONE_OWNER = 1L;
+    private static final String ACCOUNT_EMAIL = "member@example.test";
+
+    @MockitoBean
+    private MemberAccountDirectory accountsMock;
 
     @Autowired
     private OrganizationMembershipService organizationMembershipService;
@@ -101,6 +111,8 @@ public class OrganizationMembershipServiceIntegrationTest extends MembershipConc
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(OWNER_USER_ID, null, List.of()));
         var input = OrganizationMembershipTestDataFactory.createValidInput();
+        when(accountsMock.findAccounts(Set.of(input.userId())))
+                .thenReturn(Map.of(input.userId(), new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true)));
 
         var result = organizationMembershipService.createOrganizationMembership(savedOrganization.getId(), input);
         entityManager.flush();

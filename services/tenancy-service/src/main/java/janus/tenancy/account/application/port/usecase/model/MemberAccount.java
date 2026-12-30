@@ -1,4 +1,4 @@
-package janus.tenancy.tenant.application.port.usecase.model;
+package janus.tenancy.account.application.port.usecase.model;
 
 import java.util.UUID;
 

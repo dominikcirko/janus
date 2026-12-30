@@ -2,7 +2,7 @@ package janus.tenancy.tenant.application.service;
 
 import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
-import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import janus.common.config.persistence.JpaAuditingConfig;
@@ -31,7 +31,7 @@ import janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory;
 import janus.tenancy.testhelper.MembershipConcurrencyTestSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
 import janus.tenancy.organization.adapter.out.persistence.entity.OrganizationMembershipEntity;
 import janus.tenancy.organization.domain.type.OrganizationRole;

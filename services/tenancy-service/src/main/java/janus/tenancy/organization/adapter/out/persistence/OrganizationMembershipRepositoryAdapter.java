@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -62,6 +63,12 @@ public class OrganizationMembershipRepositoryAdapter implements OrganizationMemb
                 .stream()
                 .map(mapper::toMembership)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> findUserIdsByOrganizationId(UUID organizationId) {
+        return repo.findUserIdsByOrganizationId(organizationId);
     }
 
     @Override

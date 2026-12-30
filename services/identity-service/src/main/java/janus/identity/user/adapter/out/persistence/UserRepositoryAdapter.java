@@ -69,6 +69,16 @@ public class UserRepositoryAdapter implements UserRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public List<User> searchActiveAccountsExcluding(Set<UUID> excludedUserIds, String pattern) {
+        var pageable = PageRequest.of(0, MAX_SEARCH_RESULTS);
+        var accounts = excludedUserIds.isEmpty()
+                ? repo.searchAccounts(pattern, UserStatus.ACTIVE, pageable)
+                : repo.searchAccountsExcluding(excludedUserIds, pattern, UserStatus.ACTIVE, pageable);
+        return accounts.stream().map(mapper::toUser).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsById(UUID id) {
         return repo.existsById(id);
     }

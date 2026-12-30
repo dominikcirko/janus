@@ -19,7 +19,7 @@ public class AccountDirectoryConfig {
         var registration = new FilterRegistrationBean<>(
                 new InternalCredentialAuthenticationFilter(properties.tenantIssuerServiceToken()));
         registration.setName("accountDirectoryAuthenticationFilter");
-        registration.addUrlPatterns(InternalAccountDirectoryController.PATH);
+        registration.addUrlPatterns(InternalAccountDirectoryController.PATH, InternalAccountDirectoryController.SEARCH_PATH);
         return registration;
     }
 }

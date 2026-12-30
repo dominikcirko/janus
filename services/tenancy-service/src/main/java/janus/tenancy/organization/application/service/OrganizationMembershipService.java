@@ -4,6 +4,8 @@ import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.tenancy.account.application.port.out.MemberAccountDirectory;
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.mapper.OrganizationMembershipMapper;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -28,11 +31,13 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
 
     private static final String ORGANIZATION = "Organization";
     private static final String ORGANIZATION_MEMBERSHIP = "Organization membership";
+    private static final int MAX_QUERY_LENGTH = 320;
 
     private final OrganizationMembershipRepository repository;
     private final OrganizationRepository organizationRepository;
     private final OrganizationAccess organizationAccess;
     private final OrganizationMembershipMapper mapper;
+    private final MemberAccountDirectory accounts;
 
     @Override
     @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_WRITE')")
@@ -45,6 +50,11 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
 
         if (repository.existsByOrganizationIdAndUserId(organizationId, input.userId())) {
             throw new ResourceAlreadyExistsException(ORGANIZATION_MEMBERSHIP, "userId", input.userId());
+        }
+
+        var account = accounts.findAccounts(Set.of(input.userId())).get(input.userId());
+        if (account == null || !account.active()) {
+            throw new InvalidRequestException("An organization member must have an active dashboard account");
         }
 
         var membership = mapper.toOrganizationMembership(organizationId, input);
@@ -74,6 +84,23 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
                 .stream()
                 .map(mapper::toOutput)
                 .toList();
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ') and "
+            + "@organizationAccess.isOwner(#organizationId, authentication)")
+    @Transactional(readOnly = true)
+    public List<MemberAccount> getMemberCandidates(UUID organizationId, String query) {
+        validateOrganizationId(organizationId);
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        var normalized = query.strip();
+        if (normalized.length() > MAX_QUERY_LENGTH) {
+            throw new InvalidRequestException("Account search must not exceed " + MAX_QUERY_LENGTH + " characters");
+        }
+        var existing = repository.findUserIdsByOrganizationId(organizationId);
+        return accounts.searchAccountsExcluding(existing, normalized);
     }
 
     @Override
