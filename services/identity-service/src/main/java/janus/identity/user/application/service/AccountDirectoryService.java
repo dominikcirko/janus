@@ -1,6 +1,7 @@
 package janus.identity.user.application.service;
 
 import janus.common.exceptionhandler.exception.InvalidRequestException;
+import janus.common.utils.SearchUtils;
 import janus.identity.user.application.mapper.UserMapper;
 import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.AccountDirectoryUseCase;
@@ -11,15 +12,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AccountDirectoryService implements AccountDirectoryUseCase {
-
-    private static final int MAX_QUERY_LENGTH = 320;
 
     private final UserRepository repository;
     private final UserMapper mapper;
@@ -60,12 +58,9 @@ public class AccountDirectoryService implements AccountDirectoryUseCase {
     }
 
     private String searchPattern(String query) {
-        if (query == null || query.isBlank()) {
+        var normalized = SearchUtils.normalizeQuery(query);
+        if (normalized.isEmpty()) {
             return null;
-        }
-        var normalized = query.strip().toLowerCase(Locale.ROOT);
-        if (normalized.length() > MAX_QUERY_LENGTH) {
-            throw new InvalidRequestException("Account search must not exceed " + MAX_QUERY_LENGTH + " characters");
         }
         return "%" + normalized.replace("!", "!!").replace("%", "!%")
                 .replace("_", "!_") + "%";

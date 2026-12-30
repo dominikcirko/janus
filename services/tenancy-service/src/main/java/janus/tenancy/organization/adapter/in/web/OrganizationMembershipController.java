@@ -67,8 +67,9 @@ public class OrganizationMembershipController {
             version = "1+",
             produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public List<OrganizationMembershipResponse> getOrganizationMemberships(@PathVariable UUID organizationId) {
-        var output = organizationMembershipUseCase.getOrganizationMemberships(organizationId);
+    public List<OrganizationMembershipResponse> getOrganizationMemberships(@PathVariable UUID organizationId,
+            @RequestParam(required = false) String query) {
+        var output = organizationMembershipUseCase.getOrganizationMemberships(organizationId, query);
 
         return organizationMembershipWebMapper.toResponse(output);
     }

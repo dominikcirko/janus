@@ -310,10 +310,10 @@ public class TenantServicesSecurityIntegrationTest {
         when(membershipRepositoryMock.findAllByTenantId(TEST_TENANT_ID)).thenReturn(List.of());
 
         if (role == TenantRole.MEMBER) {
-            assertThrows(AccessDeniedException.class, () -> membershipService.getTenantMemberships(TEST_TENANT_ID));
+            assertThrows(AccessDeniedException.class, () -> membershipService.getTenantMemberships(TEST_TENANT_ID, null));
             verify(membershipRepositoryMock, never()).findAllByTenantId(any());
         } else {
-            assertTrue(membershipService.getTenantMemberships(TEST_TENANT_ID).isEmpty());
+            assertTrue(membershipService.getTenantMemberships(TEST_TENANT_ID, null).isEmpty());
             verify(membershipRepositoryMock).findAllByTenantId(TEST_TENANT_ID);
         }
     }
@@ -512,7 +512,7 @@ public class TenantServicesSecurityIntegrationTest {
                 operation("read tenant membership", TENANTS_READ,
                         test -> test.membershipService.getTenantMembership(TEST_MEMBERSHIP_ID)),
                 operation("list tenant memberships", TENANTS_READ,
-                        test -> test.membershipService.getTenantMemberships(TEST_TENANT_ID)),
+                        test -> test.membershipService.getTenantMemberships(TEST_TENANT_ID, null)),
                 operation("update tenant membership", TENANTS_WRITE, test -> test.membershipService.updateTenantMembership(
                         TEST_MEMBERSHIP_ID, TenantMembershipTestDataFactory.createValidUpdateInput())),
                 operation("change tenant membership status", TENANTS_WRITE,

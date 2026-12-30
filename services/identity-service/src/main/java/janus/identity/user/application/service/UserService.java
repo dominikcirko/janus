@@ -2,6 +2,7 @@ package janus.identity.user.application.service;
 
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.common.utils.SearchUtils;
 import janus.identity.user.application.mapper.UserMapper;
 import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.PasswordCredentialUseCase;
@@ -19,7 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -51,9 +55,11 @@ public class UserService implements UserUseCase {
     @Override
     @PreAuthorize("@scopeAccess.require(authentication, 'USERS_READ') and hasAnyRole('ADMIN', 'OWNER')")
     @Transactional(readOnly = true)
-    public List<UserOutput> getUsers() {
+    public List<UserOutput> getUsers(String query) {
+        var normalized = SearchUtils.normalizeQuery(query);
         return repository.findAll()
                 .stream()
+                .filter(user -> matchesSearch(user, normalized))
                 .map(mapper::toOutput)
                 .toList();
     }
@@ -99,6 +105,18 @@ public class UserService implements UserUseCase {
     private User findUser(UUID userId) {
         return repository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(USER, "id", userId));
+    }
+
+    private boolean matchesSearch(User user, String query) {
+        if (query.isEmpty()) {
+            return true;
+        }
+        var fullName = user.getDisplayName() == null || user.getDisplayName().isBlank()
+                ? Stream.of(user.getGivenName(), user.getFamilyName()).filter(Objects::nonNull)
+                        .collect(Collectors.joining(" ")).strip()
+                : null;
+        return SearchUtils.matches(query, user.getEmail(), user.getDisplayName(), user.getGivenName(),
+                user.getFamilyName(), fullName);
     }
 
     private void validateUpdateInput(UserUpdateInput input) {

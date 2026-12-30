@@ -5,6 +5,7 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.common.utils.SearchUtils;
 import janus.tenancy.account.application.port.out.MemberAccountDirectory;
 import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.mapper.OrganizationMembershipMapper;
@@ -80,8 +81,9 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     @PreAuthorize("@scopeAccess.require(authentication, 'ORGANIZATIONS_READ') and "
             + "@organizationAccess.canRead(#organizationId, authentication)")
     @Transactional(readOnly = true)
-    public List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId) {
+    public List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId, String query) {
         validateOrganizationId(organizationId);
+        var normalized = SearchUtils.normalizeQuery(query);
 
         var memberships = repository.findAllByOrganizationId(organizationId);
         if (memberships.isEmpty()) {
@@ -91,6 +93,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
         var profiles = accounts.findAccounts(userIds);
         return memberships.stream()
                 .map(membership -> mapper.toOutput(membership, requireAccount(profiles, membership.getUserId())))
+                .filter(membership -> SearchUtils.matches(normalized, membership.displayName(), membership.email()))
                 .toList();
     }
 

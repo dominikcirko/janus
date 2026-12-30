@@ -378,7 +378,7 @@ public class OrganizationServicesSecurityIntegrationTest {
                 operation("read organization membership", ORGANIZATIONS_READ,
                         test -> test.membershipService.getOrganizationMembership(TEST_MEMBERSHIP_ID)),
                 operation("list organization memberships", ORGANIZATIONS_READ,
-                        test -> test.membershipService.getOrganizationMemberships(TEST_ORGANIZATION_ID)),
+                        test -> test.membershipService.getOrganizationMemberships(TEST_ORGANIZATION_ID, null)),
                 operation("update organization membership", ORGANIZATIONS_WRITE,
                         test -> test.membershipService.updateOrganizationMembership(
                                 TEST_MEMBERSHIP_ID, OrganizationMembershipTestDataFactory.createValidUpdateInput())),

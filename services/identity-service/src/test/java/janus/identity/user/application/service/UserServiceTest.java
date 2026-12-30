@@ -117,7 +117,7 @@ public class UserServiceTest {
         when(userRepositoryMock.findAll()).thenReturn(List.of(userMock));
         when(userMapperMock.toOutput(userMock)).thenReturn(outputMock);
 
-        var result = userService.getUsers();
+        var result = userService.getUsers(null);
 
         assertEquals(List.of(outputMock), result);
     }
@@ -126,7 +126,7 @@ public class UserServiceTest {
     void testWhenNoUsersExist_thenReturnEmptyList() {
         when(userRepositoryMock.findAll()).thenReturn(List.of());
 
-        assertEquals(List.of(), userService.getUsers());
+        assertEquals(List.of(), userService.getUsers(null));
 
         verifyNoInteractions(userMapperMock);
     }

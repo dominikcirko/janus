@@ -12,7 +12,7 @@ public interface OrganizationMembershipUseCase {
 
     OrganizationMembershipOutput createOrganizationMembership(UUID organizationId, OrganizationMembershipCreateInput input);
     OrganizationMembershipOutput getOrganizationMembership(UUID membershipId);
-    List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId);
+    List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId, String query);
     List<MemberAccount> getMemberCandidates(UUID organizationId, String query);
     OrganizationMembershipOutput updateOrganizationMembership(UUID membershipId, OrganizationMembershipUpdateInput input);
     void deleteOrganizationMembership(UUID membershipId);

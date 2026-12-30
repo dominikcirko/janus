@@ -171,7 +171,7 @@ public class UserServiceSecurityIntegrationTest {
         when(userRepositoryMock.findAll()).thenReturn(List.of(user));
         when(userMapperMock.toOutput(user)).thenReturn(output);
 
-        assertEquals(List.of(output), userService.getUsers());
+        assertEquals(List.of(output), userService.getUsers(null));
 
         verify(userRepositoryMock).findAll();
     }
@@ -294,7 +294,7 @@ public class UserServiceSecurityIntegrationTest {
     private static Stream<Arguments> administratorOperations() {
         return Stream.of(
                 operation(CREATE_USER, USERS_WRITE, service -> service.createUser(UserTestDataFactory.createValidInput())),
-                operation(LIST_USERS, USERS_READ, UserUseCase::getUsers),
+                operation(LIST_USERS, USERS_READ, service -> service.getUsers(null)),
                 operation(CHANGE_STATUS, USERS_WRITE,
                         service -> service.changeUserStatus(TEST_USER_ID, UserStatus.SUSPENDED)),
                 operation(DELETE_USER, USERS_WRITE, service -> service.deleteUser(TEST_USER_ID)));
@@ -304,7 +304,7 @@ public class UserServiceSecurityIntegrationTest {
         return Stream.of(
                 operation(CREATE_USER, USERS_WRITE, service -> service.createUser(UserTestDataFactory.createValidInput())),
                 operation(READ_USER, USERS_READ, service -> service.getUser(TEST_USER_ID)),
-                operation(LIST_USERS, USERS_READ, UserUseCase::getUsers),
+                operation(LIST_USERS, USERS_READ, service -> service.getUsers(null)),
                 operation(UPDATE_USER, USERS_WRITE,
                         service -> service.updateUser(TEST_USER_ID, UserTestDataFactory.createValidUpdateInput())),
                 operation(CHANGE_STATUS, USERS_WRITE,

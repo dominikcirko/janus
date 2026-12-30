@@ -123,7 +123,7 @@ public class TenantMembershipControllerTest {
     void testWhenTenantMembershipsExist_thenReturnMemberships() throws Exception {
         var output = TenantMembershipTestDataFactory.createActiveOutput();
         var response = TenantMembershipTestDataFactory.createActiveResponse();
-        when(tenantMembershipUseCaseMock.getTenantMemberships(TEST_TENANT_ID)).thenReturn(List.of(output));
+        when(tenantMembershipUseCaseMock.getTenantMemberships(TEST_TENANT_ID, null)).thenReturn(List.of(output));
         when(tenantMembershipWebMapperMock.toResponse(List.of(output))).thenReturn(List.of(response));
 
         mockMvc.perform(get(TENANT_MEMBERSHIPS_ENDPOINT))

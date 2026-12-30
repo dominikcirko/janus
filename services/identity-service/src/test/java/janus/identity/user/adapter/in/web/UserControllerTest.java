@@ -122,7 +122,7 @@ public class UserControllerTest {
     void testWhenUsersExist_thenReturnUsers() throws Exception {
         var output = UserTestDataFactory.createActiveOutput();
         var response = UserTestDataFactory.createActiveResponse();
-        when(userUseCaseMock.getUsers()).thenReturn(List.of(output));
+        when(userUseCaseMock.getUsers(null)).thenReturn(List.of(output));
         when(userWebMapperMock.toResponse(List.of(output))).thenReturn(List.of(response));
 
         mockMvc.perform(get(USERS_ENDPOINT))

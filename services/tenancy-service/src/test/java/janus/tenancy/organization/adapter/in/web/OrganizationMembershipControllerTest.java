@@ -103,7 +103,7 @@ public class OrganizationMembershipControllerTest {
     void testWhenOrganizationMembershipsExist_thenReturnMemberships() throws Exception {
         var output = OrganizationMembershipTestDataFactory.createOutput();
         var response = OrganizationMembershipTestDataFactory.createResponse();
-        when(organizationMembershipUseCaseMock.getOrganizationMemberships(TEST_ORGANIZATION_ID))
+        when(organizationMembershipUseCaseMock.getOrganizationMemberships(TEST_ORGANIZATION_ID, null))
                 .thenReturn(List.of(output));
         when(organizationMembershipWebMapperMock.toResponse(List.of(output))).thenReturn(List.of(response));
 

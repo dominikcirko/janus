@@ -20,7 +20,7 @@ public interface TenantMembershipUseCase {
     Optional<TenantRole> findActiveRole(UUID tenantId, UUID userId);
     UserAuthority getUserAuthority(UUID tenantId, UUID userId);
     List<AccessibleTenant> getAccessibleTenants(UUID userId);
-    List<TenantMembershipOutput> getTenantMemberships(UUID tenantId);
+    List<TenantMembershipOutput> getTenantMemberships(UUID tenantId, String query);
     List<MemberAccount> getMemberCandidates(UUID tenantId, String query);
     TenantMembershipOutput updateTenantMembership(UUID membershipId, TenantMembershipUpdateInput input);
     TenantMembershipOutput changeTenantMembershipStatus(UUID membershipId, TenantMembershipStatus status);

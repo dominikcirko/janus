@@ -184,7 +184,7 @@ public class OrganizationMembershipServiceTest {
                 .thenReturn(List.of(organizationMembershipMock));
         when(organizationMembershipMapperMock.toOutput(organizationMembershipMock, TEST_ACCOUNT)).thenReturn(outputMock);
 
-        var result = organizationMembershipService.getOrganizationMemberships(TEST_ORGANIZATION_ID);
+        var result = organizationMembershipService.getOrganizationMemberships(TEST_ORGANIZATION_ID, null);
 
         assertEquals(List.of(outputMock), result);
     }
@@ -193,7 +193,7 @@ public class OrganizationMembershipServiceTest {
     void testWhenOrganizationIdNull_thenRejectMembershipListRequest() {
         assertThrows(
                 InvalidRequestException.class,
-                () -> organizationMembershipService.getOrganizationMemberships(null)
+                () -> organizationMembershipService.getOrganizationMemberships(null, null)
         );
 
         verifyNoInteractions(

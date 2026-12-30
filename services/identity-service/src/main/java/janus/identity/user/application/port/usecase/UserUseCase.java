@@ -12,7 +12,7 @@ public interface UserUseCase {
 
     UserOutput createUser(UserCreateInput input);
     UserOutput getUser(UUID userId);
-    List<UserOutput> getUsers();
+    List<UserOutput> getUsers(String query);
     UserOutput updateUser(UUID userId, UserUpdateInput input);
     UserOutput changeUserStatus(UUID userId, UserStatus status);
     void deleteUser(UUID userId);

@@ -202,14 +202,14 @@ public class TenantMembershipServiceTest {
                 .thenReturn(List.of(tenantMembershipMock));
         when(tenantMembershipMapperMock.toOutput(tenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
-        var result = tenantMembershipService.getTenantMemberships(TEST_TENANT_ID);
+        var result = tenantMembershipService.getTenantMemberships(TEST_TENANT_ID, null);
 
         assertEquals(List.of(outputMock), result);
     }
 
     @Test
     void testWhenTenantIdNull_thenRejectMembershipListRequest() {
-        assertThrows(InvalidRequestException.class, () -> tenantMembershipService.getTenantMemberships(null));
+        assertThrows(InvalidRequestException.class, () -> tenantMembershipService.getTenantMemberships(null, null));
 
         verifyNoInteractions(tenantMembershipRepositoryMock, tenantRepositoryMock, tenantMembershipMapperMock);
     }

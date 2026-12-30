@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -57,8 +58,8 @@ public class UserController {
     }
 
     @GetMapping(version = "1+", produces = MediaType.APPLICATION_JSON_VALUE)
-    public List<UserResponse> getUsers() {
-        var output = userUseCase.getUsers();
+    public List<UserResponse> getUsers(@RequestParam(required = false) String query) {
+        var output = userUseCase.getUsers(query);
 
         return userWebMapper.toResponse(output);
     }

@@ -5,6 +5,7 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
+import janus.common.utils.SearchUtils;
 import janus.tenancy.account.application.port.out.MemberAccountDirectory;
 import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
@@ -138,8 +139,9 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
             + "@tenantAccess.canManageMembers(#tenantId, authentication)")
     @Transactional(readOnly = true)
-    public List<TenantMembershipOutput> getTenantMemberships(UUID tenantId) {
+    public List<TenantMembershipOutput> getTenantMemberships(UUID tenantId, String query) {
         validateTenantId(tenantId);
+        var normalized = SearchUtils.normalizeQuery(query);
 
         var memberships = repository.findAllByTenantId(tenantId);
         if (memberships.isEmpty()) {
@@ -149,6 +151,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         var profiles = accounts.findAccounts(userIds);
         return memberships.stream()
                 .map(membership -> mapper.toOutput(membership, requireAccount(profiles, membership.getUserId())))
+                .filter(membership -> SearchUtils.matches(normalized, membership.displayName(), membership.email()))
                 .toList();
     }
 

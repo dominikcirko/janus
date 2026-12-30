@@ -69,8 +69,9 @@ public class TenantMembershipController {
             version = "1+",
             produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public List<TenantMembershipResponse> getTenantMemberships(@PathVariable UUID tenantId) {
-        var output = tenantMembershipUseCase.getTenantMemberships(tenantId);
+    public List<TenantMembershipResponse> getTenantMemberships(@PathVariable UUID tenantId,
+            @RequestParam(required = false) String query) {
+        var output = tenantMembershipUseCase.getTenantMemberships(tenantId, query);
 
         return tenantMembershipWebMapper.toResponse(output);
     }
