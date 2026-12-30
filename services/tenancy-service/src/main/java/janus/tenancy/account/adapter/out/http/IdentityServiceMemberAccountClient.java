@@ -10,9 +10,12 @@ import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.UnknownContentTypeException;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,7 +90,11 @@ public final class IdentityServiceMemberAccountClient implements MemberAccountDi
                         account.email(), account.pictureUri(), account.active()));
             }
             return accounts;
-        } catch (RestClientException _) {
+        } catch (RestClientException ex) {
+            if (ex instanceof UnknownContentTypeException
+                    || (ex.contains(HttpMessageNotReadableException.class) && !ex.contains(IOException.class))) {
+                throw new InvalidServiceResponseException("Identity service returned unreadable account details");
+            }
             throw new ServiceUnavailableException("Identity service is unavailable; member accounts could not be loaded");
         }
     }

@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.FieldSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -27,8 +28,13 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,6 +88,7 @@ public class IdentityServiceMemberAccountClientIntegrationTest {
     private static final String FIRST_ACCOUNT = ACCOUNT_TEMPLATE.formatted(FIRST_ID, NAME, FIRST_EMAIL, PICTURE, true);
     private static final String SECOND_ACCOUNT = ACCOUNT_TEMPLATE.formatted(SECOND_ID, NAME, SECOND_EMAIL, PICTURE, true);
     private static final String EMPTY_RESPONSE = "[]";
+    private static final String PARTIAL_RESPONSE = "[";
     private static final String ARRAY_TEMPLATE = "[%s]";
     private static final String PAIR_TEMPLATE = "[%s,%s]";
     private static final String LOOKUP_REQUEST = "{\"userIds\":[\"%s\",\"%s\"],\"query\":null,\"activeOnly\":false}"
@@ -263,6 +270,30 @@ public class IdentityServiceMemberAccountClientIntegrationTest {
         assertUnavailable();
     }
 
+    @Test
+    void testWhenConnectionTimesOutDuringJsonReading_thenReportUnavailableInsteadOfInvalidResponse() {
+        var partialBody = new ByteArrayInputStream(PARTIAL_RESPONSE.getBytes(StandardCharsets.UTF_8));
+        var failedBody = new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new SocketTimeoutException(UPSTREAM_DETAILS);
+            }
+        };
+        expect(Operation.LOOKUP).andRespond(withStatus(HttpStatus.OK)
+                .body(new InputStreamResource(new SequenceInputStream(partialBody, failedBody)))
+                .contentType(MediaType.APPLICATION_JSON));
+
+        assertUnavailable();
+    }
+
+    @Test
+    void testWhenAccountResponseContentTypeUnsupported_thenReportInvalidServiceResponse() {
+        expect(Operation.LOOKUP).andRespond(withStatus(HttpStatus.OK)
+                .body(ARRAY_TEMPLATE.formatted(FIRST_ACCOUNT)).contentType(MediaType.TEXT_PLAIN));
+
+        assertInvalidResponse(Operation.LOOKUP);
+    }
+
     @ParameterizedTest
     @FieldSource("UNDECODABLE_RESPONSES")
     void testWhenIdentityReturnsMalformedAccountJson_thenReportInvalidServiceResponse(String body) {
@@ -298,6 +329,7 @@ public class IdentityServiceMemberAccountClientIntegrationTest {
         var exception = assertThrows(InvalidServiceResponseException.class, () -> invoke(operation));
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getHttpStatus());
         assertEquals(INVALID_RESPONSE_CODE, exception.getErrorCode());
+        assertNull(exception.getCause());
     }
 
     private void assertUnavailable() {
