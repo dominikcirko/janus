@@ -11,7 +11,6 @@ import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { PageNavComponent } from '../../../shared/page-nav/page-nav.component';
-import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
 import { ClientMetadata } from '../application.model';
 import { ApplicationService } from '../application.service';
 
@@ -46,7 +45,6 @@ export class ApplicationsViewComponent implements OnInit {
 
   constructor(
     private readonly service: ApplicationService,
-    private readonly dashboard: DashboardTenantService,
     private readonly destroyRef: DestroyRef,
   ) {
     this.sortControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -78,14 +76,5 @@ export class ApplicationsViewComponent implements OnInit {
         this.errorDetails.set(failure.details);
       },
     });
-  }
-
-  protected refreshAccess(): void {
-    const active = this.dashboard.activeTenant();
-    if (active) {
-      this.dashboard.select(active.tenantId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        error: () => undefined,
-      });
-    }
   }
 }

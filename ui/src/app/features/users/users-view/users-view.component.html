@@ -2,17 +2,12 @@
   heading="Users"
   description="Manage user identities in the selected tenant."
 >
-  <div class="flex flex-wrap gap-3">
-    <button janusButton variant="secondary" type="button" [disabled]="loading() || pendingDelete() !== null" (click)="load()">
-      Refresh
-    </button>
-    <a
-      routerLink="/users/new"
-      class="inline-flex min-h-10 items-center rounded-control border border-action bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover"
-    >
-      Create user
-    </a>
-  </div>
+  <a
+    routerLink="/users/new"
+    class="inline-flex min-h-10 items-center rounded-control border border-action bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover"
+  >
+    Create user
+  </a>
 </janus-page-header>
 
 @if (errorMessage()) {

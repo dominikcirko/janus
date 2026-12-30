@@ -113,15 +113,6 @@
             (valueChange)="selectTenant($event)"
           />
         </div>
-        <button
-          janusButton
-          variant="secondary"
-          type="button"
-          [disabled]="dashboard.loading() || dashboard.switching()"
-          (click)="reloadTenants()"
-        >
-          Refresh tenants
-        </button>
       </div>
     </header>
 

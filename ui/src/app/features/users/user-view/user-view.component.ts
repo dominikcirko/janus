@@ -5,6 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, finalize, map, skip, startWith, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
+import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.component';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { InputDirective } from '../../../shared/input/input.directive';
@@ -26,6 +27,7 @@ import { UserService } from '../user.service';
     InputDirective,
     AvatarComponent,
     UserDeleteDialogComponent,
+    ActionMenuComponent,
   ],
   templateUrl: './user-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

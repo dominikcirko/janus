@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
+import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.component';
 import { ButtonDirective } from '../../../shared/button/button.directive';
 import { DropdownComponent } from '../../../shared/dropdown/dropdown.component';
 import { DropdownOption } from '../../../shared/dropdown/dropdown.model';
@@ -22,6 +23,7 @@ import { TenantService } from '../tenant.service';
     ButtonDirective,
     InputDirective,
     DropdownComponent,
+    ActionMenuComponent,
   ],
   templateUrl: './tenants-view.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,7 +128,7 @@ export class TenantsViewComponent implements OnInit {
         this.dashboard.refreshChoices().pipe(
           catchError(() => {
             this.refreshWarning.set(
-              'Tenant saved, but dashboard choices could not be refreshed. Use Refresh tenants above to try again.',
+              'Tenant saved, but dashboard choices could not be updated. Reload the page to try again.',
             );
             return of(undefined);
           }),

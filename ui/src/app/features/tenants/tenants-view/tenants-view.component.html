@@ -2,25 +2,14 @@
   heading="Tenants"
   description="Manage the environments within your selected organization."
 >
-  <div class="flex flex-wrap gap-3">
-    <button
-      janusButton
-      variant="secondary"
-      type="button"
-      [disabled]="loading() || saving() || editorOpen()"
-      (click)="load()"
-    >
-      Refresh
-    </button>
-    <button
-      janusButton
-      type="button"
-      [disabled]="loading() || saving()"
-      (click)="openEditor(null)"
-    >
-      New tenant
-    </button>
-  </div>
+  <button
+    janusButton
+    type="button"
+    [disabled]="loading() || saving()"
+    (click)="openEditor(null)"
+  >
+    New tenant
+  </button>
 </janus-page-header>
 
 @if (errorMessage()) {
@@ -199,16 +188,19 @@
               {{ tenant.issuer }}
             </td>
             <td class="px-5 py-4 text-right">
-              <button
-                janusButton
-                variant="secondary"
-                type="button"
+              <janus-action-menu
+                [menuId]="'tenant-actions-' + tenant.id"
+                [label]="'Actions for ' + tenant.name"
                 [disabled]="saving()"
-                [attr.aria-label]="'Edit ' + tenant.name"
-                (click)="openEditor(tenant)"
               >
-                Edit
-              </button>
+                <button
+                  type="button"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'Edit ' + tenant.name"
+                  (click)="openEditor(tenant)"
+                  class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+                >Edit</button>
+              </janus-action-menu>
             </td>
           </tr>
         }
