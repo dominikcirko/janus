@@ -1,17 +1,60 @@
 <janus-page-header
   heading="Logs"
-  description="Review security events for the selected tenant."
-/>
+  description="Review security events or follow new activity in the selected tenant."
+>
+  <div role="group" aria-label="Log viewing mode" class="flex gap-2">
+    <button
+      janusButton
+      type="button"
+      [variant]="liveMode() ? 'secondary' : 'primary'"
+      [attr.aria-pressed]="!liveMode()"
+      (click)="setLiveMode(false)"
+    >History</button>
+    <button
+      janusButton
+      type="button"
+      [variant]="liveMode() ? 'primary' : 'secondary'"
+      [attr.aria-pressed]="liveMode()"
+      (click)="setLiveMode(true)"
+    >Live</button>
+  </div>
+</janus-page-header>
+
+@if (liveMode()) {
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p role="status" aria-live="polite" class="flex items-center gap-2 font-medium">
+        <span
+          aria-hidden="true"
+          class="h-2 w-2 rounded-full"
+          [class.bg-success]="connectionState() === 'connected'"
+          [class.bg-muted]="connectionState() !== 'connected'"
+        ></span>
+        @switch (connectionState()) {
+          @case ('connecting') { Connecting… }
+          @case ('connected') { Live · Connected }
+          @case ('disconnected') { Disconnected }
+        }
+      </p>
+      <p class="mt-1 text-sm text-muted">
+        New events only. Up to {{ liveLimit }} events are kept here; missed events are available in History.
+      </p>
+    </div>
+    @if (connectionState() === 'disconnected' && !errorMessage()) {
+      <button janusButton variant="secondary" type="button" (click)="load()">Reconnect</button>
+    }
+  </div>
+}
 
 @if (errorMessage()) {
   <janus-inline-error
-    heading="Could not load logs"
+    [heading]="liveMode() ? 'Live feed disconnected' : 'Could not load logs'"
     [message]="errorMessage()"
     [details]="errorDetails()"
     class="py-8"
   >
     <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
-      Try again
+      {{ liveMode() ? 'Reconnect' : 'Try again' }}
     </button>
   </janus-inline-error>
 }
@@ -20,7 +63,9 @@
   <p role="status" class="text-muted">Loading logs…</p>
 } @else if (entries(); as entries) {
   @if (entries.length) {
-    <p class="mb-4 text-sm text-muted">Newest events first · Times are shown in your local timezone.</p>
+    <p class="mb-4 text-sm text-muted">
+      {{ liveMode() ? 'New arrivals appear at the top' : 'Newest events first' }} · Times are shown in your local timezone.
+    </p>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Security events in the selected tenant</caption>
@@ -56,6 +101,12 @@
         </tbody>
       </table>
     </div>
+  } @else if (liveMode()) {
+    <janus-empty-state
+      [heading]="connectionState() === 'connecting' ? 'Connecting to live logs' : connectionState() === 'connected' ? 'Waiting for events' : 'Live feed disconnected'"
+      [description]="connectionState() === 'connecting' ? 'Opening the live feed for the selected tenant.' : connectionState() === 'connected' ? 'New security events will appear here as they arrive.' : 'Reconnect to follow new events, or return to History to review recorded activity.'"
+      icon="logs"
+    />
   } @else {
     <janus-empty-state
       [heading]="page() ? 'No logs on this page' : 'No logs yet'"
@@ -63,7 +114,7 @@
       icon="logs"
     />
   }
-  @if (entries.length || page()) {
+  @if (!liveMode() && (entries.length || page())) {
     <janus-page-nav
       [page]="page()"
       [hasNext]="hasNext()"
