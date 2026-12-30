@@ -21,6 +21,7 @@ export class ConfirmationDialogComponent {
   readonly heading = input.required<string>();
   readonly description = input.required<string>();
   readonly confirmLabel = input.required<string>();
+  readonly busyLabel = input('Deleting…');
   readonly busy = input(false);
   readonly errorMessage = input<string | null>(null);
   readonly errorDetails = input<readonly string[]>([]);

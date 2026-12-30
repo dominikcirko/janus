@@ -21,6 +21,6 @@
       [disabled]="busy()"
       (click)="confirmed.emit()"
       class="inline-flex min-h-10 items-center justify-center rounded-control border border-danger bg-danger px-4 py-2 text-sm font-semibold text-on-action disabled:cursor-not-allowed disabled:opacity-50"
-    >{{ busy() ? 'Deleting…' : confirmLabel() }}</button>
+    >{{ busy() ? busyLabel() : confirmLabel() }}</button>
   </div>
 </dialog>

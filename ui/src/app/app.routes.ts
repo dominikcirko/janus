@@ -123,14 +123,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'members/new',
+        title: 'Add member | Janus',
+        loadComponent: () =>
+          import('./features/memberships/member-create-view/member-create-view.component').then(
+            (component) => component.MemberCreateViewComponent,
+          ),
+      },
+      {
         path: 'members',
         title: 'Members | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Members',
-          description: 'Manage tenant memberships and access roles.',
-          icon: 'members',
-        },
+        loadComponent: () =>
+          import('./features/memberships/members-view/members-view.component').then(
+            (component) => component.MembersViewComponent,
+          ),
       },
       {
         path: 'logs',

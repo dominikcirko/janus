@@ -31,7 +31,11 @@ module.exports = [
     changeOrigin: true,
   },
   {
-    context: ['/api/v1/organizations/**', '/api/v1/tenants/**'],
+    context: [
+      '/api/v1/organizations/**',
+      '/api/v1/tenants/**',
+      '/api/v1/tenant-memberships/**',
+    ],
     target: serviceUrl('JANUS_TENANCY_SERVICE_URL'),
     changeOrigin: true,
   },

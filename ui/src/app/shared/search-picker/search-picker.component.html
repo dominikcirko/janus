@@ -1,0 +1,72 @@
+<label [for]="inputId()" class="mb-1.5 block font-medium">{{ label() }}</label>
+<input
+  #searchInput
+  janusInput
+  type="text"
+  role="combobox"
+  aria-autocomplete="list"
+  aria-haspopup="listbox"
+  autocomplete="off"
+  [id]="inputId()"
+  [value]="selection()?.label ?? query()"
+  [placeholder]="placeholder()"
+  [disabled]="disabled()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? inputId() + '-options' : null"
+  [attr.aria-activedescendant]="open() && activeIndex() >= 0 ? inputId() + '-option-' + activeIndex() : null"
+  (input)="type(searchInput.value)"
+  (focus)="showResults()"
+  (click)="showResults()"
+  (keydown)="onKeydown($event)"
+/>
+@if (open()) {
+  <div
+    class="absolute z-20 mt-1 w-full rounded-control border border-border bg-surface p-1 shadow-panel"
+  >
+    @if (errorMessage()) {
+      <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="p-3">
+        <button janusButton variant="text" type="button" class="mt-2" (click)="retry()">
+          Try again
+        </button>
+      </janus-inline-error>
+    } @else if (loading()) {
+      <p role="status" class="px-3 py-3 text-sm text-muted">Searching…</p>
+    } @else if (!query() || selection()) {
+      <p role="status" class="px-3 py-3 text-sm text-muted">Type to search.</p>
+    } @else if (!options().length) {
+      <p role="status" class="px-3 py-3 text-sm text-muted">No results found.</p>
+    }
+    <div
+      [id]="inputId() + '-options'"
+      role="listbox"
+      [attr.aria-label]="label()"
+      [attr.aria-busy]="loading()"
+      class="max-h-64 overflow-y-auto"
+    >
+      @for (option of options(); track $index) {
+        <button
+          #optionButton
+          type="button"
+          role="option"
+          tabindex="-1"
+          [id]="inputId() + '-option-' + $index"
+          [attr.aria-selected]="activeIndex() === $index"
+          [class.bg-surface-muted]="activeIndex() === $index"
+          (pointerdown)="$event.preventDefault()"
+          (click)="choose(option)"
+          class="flex min-h-10 w-full items-center gap-3 rounded-control px-3 py-2 text-left hover:bg-surface-muted"
+        >
+          @if (showAvatars()) {
+            <janus-avatar [name]="option.label" [picture]="option.picture ?? null" />
+          }
+          <span class="min-w-0">
+            <span class="block break-words text-sm font-medium">{{ option.label }}</span>
+            @if (option.description) {
+              <span class="mt-1 block break-all text-xs text-muted">{{ option.description }}</span>
+            }
+          </span>
+        </button>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,152 @@
+<janus-page-header
+  heading="Members"
+  description="Manage tenant memberships and access roles."
+>
+  <a
+    routerLink="/members/new"
+    class="inline-flex min-h-10 items-center rounded-control border border-action bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover"
+  >Add member</a>
+</janus-page-header>
+
+@if (loadError()) {
+  <janus-inline-error
+    heading="Could not load members"
+    [message]="loadError()"
+    [details]="loadErrorDetails()"
+    class="mb-6"
+  >
+    <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+      Try again
+    </button>
+  </janus-inline-error>
+}
+@if (errorMessage() && !editorOpen()) {
+  <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="mb-6" />
+}
+@if (syncWarning()) {
+  <janus-inline-error [message]="syncWarning()" class="mb-6" />
+}
+
+@if (editorOpen()) {
+  <section
+    aria-labelledby="member-editor-heading"
+    class="mb-8 max-w-2xl rounded-panel border border-border bg-surface p-6 shadow-panel sm:p-8"
+  >
+    <h2 id="member-editor-heading" class="text-base font-semibold">
+      Edit member
+    </h2>
+    <form
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      class="mt-5"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-5">
+        <legend class="sr-only">Membership details</legend>
+        @if (editing(); as member) {
+          <div class="flex items-center gap-3">
+            <janus-avatar [name]="displayName(member)" [picture]="member.pictureUri" />
+            <div class="min-w-0">
+              <p class="break-words font-medium">{{ displayName(member) }}</p>
+              <p class="mt-1 break-all text-sm text-muted">{{ member.email }}</p>
+            </div>
+          </div>
+        }
+        <janus-dropdown
+          inputId="member-role"
+          label="Role"
+          placeholder="Select a role"
+          [options]="roles"
+          [value]="form.controls.role.value"
+          [disabled]="saving()"
+          (valueChange)="form.controls.role.setValue($event)"
+        />
+        @if (errorMessage()) {
+          <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" />
+        }
+        <div class="flex justify-end gap-3 border-t border-border pt-5">
+          <button janusButton variant="secondary" type="button" (click)="closeEditor()">
+            Cancel
+          </button>
+          <button janusButton type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+}
+
+@if (loading()) {
+  <p role="status" class="text-muted">Loading members…</p>
+} @else if (members(); as members) {
+  @if (members.length) {
+    <div class="overflow-x-auto" [attr.aria-busy]="saving()">
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Members of the selected tenant</caption>
+        <thead class="border-b-2 border-border text-xs text-muted">
+          <tr>
+            <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Picture</span></th>
+            <th scope="col" class="px-5 py-3 font-semibold">Name</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Role</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Status</th>
+            <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border-muted">
+          @for (member of members; track member.id) {
+            <tr>
+              <td class="px-3 py-4">
+                <janus-avatar [name]="displayName(member)" [picture]="member.pictureUri" />
+              </td>
+              <th scope="row" class="px-5 py-4 font-medium">
+                <p class="break-words">{{ displayName(member) }}</p>
+                <p class="mt-1 break-all font-normal text-muted">{{ member.email }}</p>
+              </th>
+              <td class="px-5 py-4">{{ roleLabels[member.role] }}</td>
+              <td class="px-5 py-4">{{ member.status === 'ACTIVE' ? 'Active' : 'Suspended' }}</td>
+              <td class="px-3 py-4 text-right">
+                <janus-action-menu
+                  [menuId]="'member-actions-' + member.id"
+                  [label]="'Actions for ' + displayName(member)"
+                  [disabled]="saving() || editorOpen() || pendingDelete() !== null"
+                >
+                  <button
+                    type="button"
+                    (click)="openEditor(member)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted"
+                  >Edit</button>
+                  <button
+                    type="button"
+                    (click)="changeStatus(member)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-content hover:bg-surface-muted"
+                  >{{ member.status === 'ACTIVE' ? 'Suspend' : 'Activate' }}</button>
+                  <button
+                    type="button"
+                    (click)="pendingDelete.set(member)"
+                    class="flex min-h-10 w-full items-center rounded-control px-3 py-2 text-danger hover:bg-surface-muted"
+                  >Remove</button>
+                </janus-action-menu>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <janus-empty-state
+      heading="No members yet"
+      description="Add an existing user to give them access to this tenant."
+      icon="members"
+    />
+  }
+}
+
+@if (pendingDelete(); as member) {
+  <janus-member-delete-dialog
+    [member]="member"
+    (dismissed)="pendingDelete.set(null)"
+    (deleted)="memberDeleted($event)"
+  />
+}
