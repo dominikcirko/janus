@@ -48,6 +48,7 @@ import java.util.stream.Stream;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_CREATE;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_READ;
 import static janus.common.security.authorization.JanusApiScope.ORGANIZATIONS_WRITE;
+import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_ACCOUNT;
 import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_MEMBERSHIP_ID;
 import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_USER_ID;
 import static janus.tenancy.organization.testdata.OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
@@ -201,7 +202,8 @@ public class OrganizationServicesSecurityIntegrationTest {
         when(membershipRepositoryMock.findOrganizationIdById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(TEST_ORGANIZATION_ID));
         when(membershipRepositoryMock.findById(TEST_MEMBERSHIP_ID)).thenReturn(Optional.of(membership));
-        when(membershipMapperMock.toOutput(membership)).thenReturn(membershipOutput);
+        when(accountsMock.findAccounts(Set.of(TEST_USER_ID))).thenReturn(Map.of(TEST_USER_ID, TEST_ACCOUNT));
+        when(membershipMapperMock.toOutput(membership, TEST_ACCOUNT)).thenReturn(membershipOutput);
 
         assertSame(output, organizationService.getOrganization(TEST_ORGANIZATION_ID));
         assertSame(membershipOutput, membershipService.getOrganizationMembership(TEST_MEMBERSHIP_ID));
@@ -293,13 +295,14 @@ public class OrganizationServicesSecurityIntegrationTest {
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(OrganizationTestDataFactory.createActiveOrganization()));
         var input = OrganizationMembershipTestDataFactory.createInputWithUserId(OTHER_USER_ID);
+        var account = new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true);
         when(accountsMock.findAccounts(Set.of(input.userId())))
-                .thenReturn(Map.of(input.userId(), new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true)));
+                .thenReturn(Map.of(input.userId(), account));
         var membership = OrganizationMembershipTestDataFactory.createMembership();
         var output = OrganizationMembershipTestDataFactory.createOutput();
         when(membershipMapperMock.toOrganizationMembership(TEST_ORGANIZATION_ID, input)).thenReturn(membership);
         when(membershipRepositoryMock.save(membership)).thenReturn(membership);
-        when(membershipMapperMock.toOutput(membership)).thenReturn(output);
+        when(membershipMapperMock.toOutput(membership, account)).thenReturn(output);
 
         assertSame(output, membershipService.createOrganizationMembership(TEST_ORGANIZATION_ID, input));
 

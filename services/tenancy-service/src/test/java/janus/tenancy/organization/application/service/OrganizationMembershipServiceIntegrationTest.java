@@ -132,6 +132,10 @@ public class OrganizationMembershipServiceIntegrationTest extends MembershipConc
             String name, BiConsumer<OrganizationMembershipService, UUID> change) throws Exception {
         var owners = createTwoOwners();
         var organizationId = owners.getFirst().getOrganization().getId();
+        var ownerAccount = new MemberAccount(OWNER_USER_ID, null, ACCOUNT_EMAIL, null, true);
+        var otherOwnerAccount = new MemberAccount(OTHER_OWNER_USER_ID, null, ACCOUNT_EMAIL, null, true);
+        when(accountsMock.findAccounts(Set.of(OWNER_USER_ID))).thenReturn(Map.of(OWNER_USER_ID, ownerAccount));
+        when(accountsMock.findAccounts(Set.of(OTHER_OWNER_USER_ID))).thenReturn(Map.of(OTHER_OWNER_USER_ID, otherOwnerAccount));
 
         var outcomes = runContendingChanges(
                 () -> organizationRepository.findByIdForUpdate(organizationId).orElseThrow(),

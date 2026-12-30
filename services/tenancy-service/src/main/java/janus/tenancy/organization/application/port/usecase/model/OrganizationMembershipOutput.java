@@ -8,6 +8,9 @@ public record OrganizationMembershipOutput(
         UUID id,
         UUID organizationId,
         UUID userId,
-        OrganizationRole role
+        OrganizationRole role,
+        String displayName,
+        String email,
+        String pictureUri
 ) {
 }

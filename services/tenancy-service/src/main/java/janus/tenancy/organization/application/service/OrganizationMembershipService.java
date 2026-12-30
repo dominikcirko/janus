@@ -2,6 +2,7 @@ package janus.tenancy.organization.application.service;
 
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.account.application.port.out.MemberAccountDirectory;
@@ -21,8 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -60,7 +63,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
         var membership = mapper.toOrganizationMembership(organizationId, input);
         var savedMembership = repository.save(membership);
 
-        return mapper.toOutput(savedMembership);
+        return mapper.toOutput(savedMembership, account);
     }
 
     @Override
@@ -70,7 +73,7 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     public OrganizationMembershipOutput getOrganizationMembership(UUID membershipId) {
         var membership = findOrganizationMembership(membershipId);
 
-        return mapper.toOutput(membership);
+        return mapper.toOutput(membership, findAccount(membership.getUserId()));
     }
 
     @Override
@@ -80,9 +83,14 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     public List<OrganizationMembershipOutput> getOrganizationMemberships(UUID organizationId) {
         validateOrganizationId(organizationId);
 
-        return repository.findAllByOrganizationId(organizationId)
-                .stream()
-                .map(mapper::toOutput)
+        var memberships = repository.findAllByOrganizationId(organizationId);
+        if (memberships.isEmpty()) {
+            return List.of();
+        }
+        var userIds = memberships.stream().map(OrganizationMembership::getUserId).collect(Collectors.toSet());
+        var profiles = accounts.findAccounts(userIds);
+        return memberships.stream()
+                .map(membership -> mapper.toOutput(membership, requireAccount(profiles, membership.getUserId())))
                 .toList();
     }
 
@@ -116,10 +124,11 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
         if (input.role() != OrganizationRole.OWNER) {
             ensureOwnerRemains(membership);
         }
+        var account = findAccount(membership.getUserId());
         var updatedMembership = mapper.toUpdatedOrganizationMembership(membership, input);
         var savedMembership = repository.save(updatedMembership);
 
-        return mapper.toOutput(savedMembership);
+        return mapper.toOutput(savedMembership, account);
     }
 
     @Override
@@ -137,6 +146,18 @@ public class OrganizationMembershipService implements OrganizationMembershipUseC
     private OrganizationMembership findOrganizationMembership(UUID membershipId) {
         return repository.findById(membershipId)
                 .orElseThrow(() -> new ResourceNotFoundException(ORGANIZATION_MEMBERSHIP, "id", membershipId));
+    }
+
+    private MemberAccount findAccount(UUID userId) {
+        return requireAccount(accounts.findAccounts(Set.of(userId)), userId);
+    }
+
+    private MemberAccount requireAccount(Map<UUID, MemberAccount> profiles, UUID userId) {
+        var account = profiles.get(userId);
+        if (account == null) {
+            throw new InvalidServiceResponseException("A membership references a dashboard account that is unavailable");
+        }
+        return account;
     }
 
     private UUID findOrganizationId(UUID membershipId) {

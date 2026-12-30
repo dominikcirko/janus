@@ -1,5 +1,6 @@
 package janus.tenancy.organization.application.mapper;
 
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipCreateInput;
 import janus.tenancy.organization.application.port.usecase.model.OrganizationMembershipOutput;
@@ -27,5 +28,6 @@ public interface OrganizationMembershipMapper {
     @Mapping(target = "role", source = "input.role")
     OrganizationMembership toUpdatedOrganizationMembership(OrganizationMembership membership, OrganizationMembershipUpdateInput input);
 
-    OrganizationMembershipOutput toOutput(OrganizationMembership membership);
+    @Mapping(target = "userId", source = "membership.userId")
+    OrganizationMembershipOutput toOutput(OrganizationMembership membership, MemberAccount account);
 }

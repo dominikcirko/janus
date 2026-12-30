@@ -5,7 +5,6 @@ import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import janus.tenancy.account.application.port.out.MemberAccountDirectory;
-import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.application.mapper.OrganizationMembershipMapper;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationRepository;
@@ -28,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_ACCOUNT;
 import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_MEMBERSHIP_ID;
 import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_USER_ID;
 import static janus.tenancy.organization.testdata.OrganizationTestDataFactory.TEST_ORGANIZATION_ID;
@@ -45,7 +45,6 @@ public class OrganizationMembershipServiceTest {
 
     private static final long LAST_OWNER_COUNT = 1L;
     private static final long MULTIPLE_OWNER_COUNT = 2L;
-    private static final String ACCOUNT_EMAIL = "member@example.test";
 
     @Mock
     private OrganizationMembershipRepository organizationMembershipRepositoryMock;
@@ -85,14 +84,14 @@ public class OrganizationMembershipServiceTest {
     void testWhenOrganizationMembershipInputValid_thenSaveMembership() {
         var input = OrganizationMembershipTestDataFactory.createValidInput();
         when(accountsMock.findAccounts(Set.of(input.userId())))
-                .thenReturn(Map.of(input.userId(), new MemberAccount(input.userId(), null, ACCOUNT_EMAIL, null, true)));
+                .thenReturn(Map.of(input.userId(), TEST_ACCOUNT));
         when(organizationRepositoryMock.findByIdForUpdate(TEST_ORGANIZATION_ID))
                 .thenReturn(Optional.of(organizationMock));
         when(organizationMembershipMapperMock.toOrganizationMembership(TEST_ORGANIZATION_ID, input))
                 .thenReturn(mappedOrganizationMembershipMock);
         when(organizationMembershipRepositoryMock.save(mappedOrganizationMembershipMock))
                 .thenReturn(savedOrganizationMembershipMock);
-        when(organizationMembershipMapperMock.toOutput(savedOrganizationMembershipMock)).thenReturn(outputMock);
+        when(organizationMembershipMapperMock.toOutput(savedOrganizationMembershipMock, TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = organizationMembershipService.createOrganizationMembership(TEST_ORGANIZATION_ID, input);
 
@@ -156,9 +155,10 @@ public class OrganizationMembershipServiceTest {
 
     @Test
     void testWhenOrganizationMembershipExists_thenReturnMembership() {
+        stubMemberAccount();
         when(organizationMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(organizationMembershipMock));
-        when(organizationMembershipMapperMock.toOutput(organizationMembershipMock)).thenReturn(outputMock);
+        when(organizationMembershipMapperMock.toOutput(organizationMembershipMock, TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = organizationMembershipService.getOrganizationMembership(TEST_MEMBERSHIP_ID);
 
@@ -179,9 +179,10 @@ public class OrganizationMembershipServiceTest {
 
     @Test
     void testWhenOrganizationMembershipsExist_thenReturnMemberships() {
+        stubMemberAccount();
         when(organizationMembershipRepositoryMock.findAllByOrganizationId(TEST_ORGANIZATION_ID))
                 .thenReturn(List.of(organizationMembershipMock));
-        when(organizationMembershipMapperMock.toOutput(organizationMembershipMock)).thenReturn(outputMock);
+        when(organizationMembershipMapperMock.toOutput(organizationMembershipMock, TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = organizationMembershipService.getOrganizationMemberships(TEST_ORGANIZATION_ID);
 
@@ -205,6 +206,7 @@ public class OrganizationMembershipServiceTest {
 
     @Test
     void testWhenOrganizationMembershipUpdateValid_thenSaveUpdatedMembership() {
+        stubMemberAccount();
         var input = OrganizationMembershipTestDataFactory.createValidUpdateInput();
         when(organizationMembershipRepositoryMock.findOrganizationIdById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(TEST_ORGANIZATION_ID));
@@ -216,7 +218,7 @@ public class OrganizationMembershipServiceTest {
                 .thenReturn(mappedOrganizationMembershipMock);
         when(organizationMembershipRepositoryMock.save(mappedOrganizationMembershipMock))
                 .thenReturn(savedOrganizationMembershipMock);
-        when(organizationMembershipMapperMock.toOutput(savedOrganizationMembershipMock)).thenReturn(outputMock);
+        when(organizationMembershipMapperMock.toOutput(savedOrganizationMembershipMock, TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = organizationMembershipService.updateOrganizationMembership(TEST_MEMBERSHIP_ID, input);
 
@@ -283,6 +285,11 @@ public class OrganizationMembershipServiceTest {
         organizationMembershipService.deleteOrganizationMembership(TEST_MEMBERSHIP_ID);
 
         verify(organizationMembershipRepositoryMock).deleteById(TEST_MEMBERSHIP_ID);
+    }
+
+    private void stubMemberAccount() {
+        when(organizationMembershipMock.getUserId()).thenReturn(TEST_USER_ID);
+        when(accountsMock.findAccounts(Set.of(TEST_USER_ID))).thenReturn(Map.of(TEST_USER_ID, TEST_ACCOUNT));
     }
 
     private void stubOwnerMembership(long ownerCount) {

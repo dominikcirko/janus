@@ -1,5 +1,6 @@
 package janus.tenancy.organization.testdata;
 
+import janus.tenancy.account.application.port.usecase.model.MemberAccount;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipRequest;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipResponse;
 import janus.tenancy.organization.adapter.in.web.dto.OrganizationMembershipUpdateRequest;
@@ -15,6 +16,8 @@ public final class OrganizationMembershipTestDataFactory {
 
     public static final UUID TEST_MEMBERSHIP_ID = UUID.fromString("75f69fae-3580-4b94-b54d-cd368eb13467");
     public static final UUID TEST_USER_ID = UUID.fromString("5417ab51-f4f9-497d-aa5b-85bf3a764aad");
+    public static final MemberAccount TEST_ACCOUNT =
+            new MemberAccount(TEST_USER_ID, "Test member", "member@example.test", null, true);
 
     private OrganizationMembershipTestDataFactory() {
     }
@@ -89,7 +92,10 @@ public final class OrganizationMembershipTestDataFactory {
                 TEST_MEMBERSHIP_ID,
                 OrganizationTestDataFactory.TEST_ORGANIZATION_ID,
                 TEST_USER_ID,
-                role
+                role,
+                TEST_ACCOUNT.displayName(),
+                TEST_ACCOUNT.email(),
+                TEST_ACCOUNT.pictureUri()
         );
     }
 
@@ -98,7 +104,10 @@ public final class OrganizationMembershipTestDataFactory {
                 TEST_MEMBERSHIP_ID,
                 OrganizationTestDataFactory.TEST_ORGANIZATION_ID,
                 TEST_USER_ID,
-                role
+                role,
+                TEST_ACCOUNT.displayName(),
+                TEST_ACCOUNT.email(),
+                TEST_ACCOUNT.pictureUri()
         );
     }
 }

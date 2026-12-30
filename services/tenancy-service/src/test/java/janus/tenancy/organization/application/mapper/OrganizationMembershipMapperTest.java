@@ -5,6 +5,7 @@ import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
+import static janus.tenancy.organization.testdata.OrganizationMembershipTestDataFactory.TEST_ACCOUNT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class OrganizationMembershipMapperTest {
@@ -37,7 +38,7 @@ public class OrganizationMembershipMapperTest {
         var membership = OrganizationMembershipTestDataFactory.createMembership();
         var expected = OrganizationMembershipTestDataFactory.createOutput();
 
-        var result = mapper.toOutput(membership);
+        var result = mapper.toOutput(membership, TEST_ACCOUNT);
 
         assertEquals(expected, result);
     }
