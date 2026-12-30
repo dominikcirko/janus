@@ -1,0 +1,6 @@
+package janus.tenancy.tenant.adapter.in.web.dto;
+
+import java.util.UUID;
+
+public record MemberAccountResponse(UUID userId, String displayName, String email, String pictureUri) {
+}

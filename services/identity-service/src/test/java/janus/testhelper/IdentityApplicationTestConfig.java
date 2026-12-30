@@ -29,6 +29,7 @@ public class IdentityApplicationTestConfig {
         registry.add("spring.data.redis.timeout", () -> REDIS_TIMEOUT);
         registry.add("janus.cache.namespace", () -> "identity-startup-tests");
         registry.add("janus.cache.tenant-issuer-ttl", () -> CACHE_TTL);
+        registry.add("janus.dashboard.account-tenant-id", () -> "00000000-0000-0000-0000-000000000001");
         registry.add("janus.security.audience", () -> "identity-service");
         registry.add("janus.security.tenant-issuer-service-url", () -> UNUSED_SERVICE_URL);
         registry.add("janus.security.tenant-issuer-service-token", () -> SERVICE_TOKEN);

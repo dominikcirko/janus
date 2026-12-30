@@ -4,6 +4,9 @@ import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceAlreadyExistsException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
+import janus.common.exceptionhandler.exception.InvalidServiceResponseException;
+import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
@@ -19,6 +22,7 @@ import janus.common.tenancy.UserAuthority;
 import janus.tenancy.organization.application.port.out.OrganizationMembershipRepository;
 import janus.tenancy.organization.application.port.out.OrganizationCreationPermissionRepository;
 import janus.tenancy.organization.domain.type.OrganizationRole;
+import janus.tenancy.organization.application.port.usecase.model.OrganizationMembership;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -27,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -35,6 +41,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
 
     private static final String TENANT = "Tenant";
     private static final String TENANT_MEMBERSHIP = "Tenant membership";
+    private static final int MAX_QUERY_LENGTH = 320;
 
     private final TenantMembershipRepository repository;
     private final TenantRepository tenantRepository;
@@ -42,6 +49,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     private final OrganizationCreationPermissionRepository creationPermissionRepository;
     private final TenantAccess tenantAccess;
     private final TenantMembershipMapper mapper;
+    private final MemberAccountDirectory accounts;
 
     @Override
     @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_WRITE')")
@@ -56,10 +64,19 @@ public class TenantMembershipService implements TenantMembershipUseCase {
             throw new ResourceAlreadyExistsException(TENANT_MEMBERSHIP, "userId", input.userId());
         }
 
+        var organizationId = findOrganizationId(tenantId);
+        if (!organizationMembershipRepository.existsByOrganizationIdAndUserId(organizationId, input.userId())) {
+            throw new InvalidRequestException("Account must belong to the tenant's organization before it can be added");
+        }
+        var account = accounts.findAccounts(Set.of(input.userId())).get(input.userId());
+        if (account == null || !account.active()) {
+            throw new InvalidRequestException("A tenant member must have an active dashboard account");
+        }
+
         var membership = mapper.toTenantMembership(tenantId, input);
         var savedMembership = repository.save(membership);
 
-        return mapper.toOutput(savedMembership);
+        return mapper.toOutput(savedMembership, account);
     }
 
     @Override
@@ -69,7 +86,7 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     public TenantMembershipOutput getTenantMembership(UUID membershipId) {
         var membership = findTenantMembership(membershipId);
 
-        return mapper.toOutput(membership);
+        return mapper.toOutput(membership, findAccount(membership.getUserId()));
     }
 
     @Override
@@ -124,10 +141,37 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     public List<TenantMembershipOutput> getTenantMemberships(UUID tenantId) {
         validateTenantId(tenantId);
 
-        return repository.findAllByTenantId(tenantId)
-                .stream()
-                .map(mapper::toOutput)
+        var memberships = repository.findAllByTenantId(tenantId);
+        if (memberships.isEmpty()) {
+            return List.of();
+        }
+        var userIds = memberships.stream().map(TenantMembership::getUserId).collect(Collectors.toSet());
+        var profiles = accounts.findAccounts(userIds);
+        return memberships.stream()
+                .map(membership -> mapper.toOutput(membership, requireAccount(profiles, membership.getUserId())))
                 .toList();
+    }
+
+    @Override
+    @PreAuthorize("@scopeAccess.require(authentication, 'TENANTS_READ') and "
+            + "@tenantAccess.canManageMembers(#tenantId, authentication)")
+    @Transactional(readOnly = true)
+    public List<MemberAccount> getMemberCandidates(UUID tenantId, String query) {
+        validateTenantId(tenantId);
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        var normalized = query.strip();
+        if (normalized.length() > MAX_QUERY_LENGTH) {
+            throw new InvalidRequestException("Account search must not exceed " + MAX_QUERY_LENGTH + " characters");
+        }
+        var organizationId = findOrganizationId(tenantId);
+        var existing = repository.findAllByTenantId(tenantId).stream()
+                .map(TenantMembership::getUserId).collect(Collectors.toSet());
+        var eligible = organizationMembershipRepository.findAllByOrganizationId(organizationId).stream()
+                .map(OrganizationMembership::getUserId).filter(userId -> !existing.contains(userId))
+                .collect(Collectors.toSet());
+        return accounts.searchAccounts(eligible, normalized);
     }
 
     @Override
@@ -143,10 +187,11 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         if (input.role() != TenantRole.OWNER) {
             ensureActiveOwnerRemains(membership);
         }
+        var account = findAccount(membership.getUserId());
         var updatedMembership = mapper.toUpdatedTenantMembership(membership, input);
         var savedMembership = repository.save(updatedMembership);
 
-        return mapper.toOutput(savedMembership);
+        return mapper.toOutput(savedMembership, account);
     }
 
     @Override
@@ -164,10 +209,11 @@ public class TenantMembershipService implements TenantMembershipUseCase {
         if (status != TenantMembershipStatus.ACTIVE) {
             ensureActiveOwnerRemains(membership);
         }
+        var account = findAccount(membership.getUserId());
         var updatedMembership = mapper.withUpdatedStatus(membership, status);
         var savedMembership = repository.save(updatedMembership);
 
-        return mapper.toOutput(savedMembership);
+        return mapper.toOutput(savedMembership, account);
     }
 
     @Override
@@ -185,6 +231,23 @@ public class TenantMembershipService implements TenantMembershipUseCase {
     private TenantMembership findTenantMembership(UUID membershipId) {
         return repository.findById(membershipId)
                 .orElseThrow(() -> new ResourceNotFoundException(TENANT_MEMBERSHIP, "id", membershipId));
+    }
+
+    private UUID findOrganizationId(UUID tenantId) {
+        return tenantRepository.findOrganizationIdById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException(TENANT, "id", tenantId));
+    }
+
+    private MemberAccount findAccount(UUID userId) {
+        return requireAccount(accounts.findAccounts(Set.of(userId)), userId);
+    }
+
+    private MemberAccount requireAccount(Map<UUID, MemberAccount> profiles, UUID userId) {
+        var account = profiles.get(userId);
+        if (account == null) {
+            throw new InvalidServiceResponseException("A membership references a dashboard account that is unavailable");
+        }
+        return account;
     }
 
     private UUID findTenantId(UUID membershipId) {

@@ -23,6 +23,8 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
 janus:
+  accounts:
+    service-url: ${JANUS_IDENTITY_SERVICE_URL}
   cache:
     namespace: ${JANUS_CACHE_NAMESPACE}
     tenant-issuer-ttl: ${JANUS_TENANT_ISSUER_CACHE_TTL}

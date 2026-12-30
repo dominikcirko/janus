@@ -4,6 +4,7 @@ import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipRequest;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipResponse;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipUpdateRequest;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
@@ -19,6 +20,9 @@ public final class TenantMembershipTestDataFactory {
 
     public static final UUID TEST_MEMBERSHIP_ID = UUID.fromString("48e78ffc-0659-4b86-8a6c-771ddfd9b9be");
     public static final UUID TEST_USER_ID = UUID.fromString("e047c87c-b89f-4516-91a8-991658f5aaca");
+
+    public static final MemberAccount TEST_ACCOUNT =
+            new MemberAccount(TEST_USER_ID, "Test member", "member@example.test", null, true);
 
     private static final Map<String, Object> TEST_METADATA = Map.of(TEST_METADATA_KEY, "engineering");
     private static final Map<String, Object> UPDATED_METADATA = Map.of(TEST_METADATA_KEY, "platform");
@@ -137,7 +141,10 @@ public final class TenantMembershipTestDataFactory {
                 TEST_USER_ID,
                 role,
                 status,
-                metadata
+                metadata,
+                TEST_ACCOUNT.displayName(),
+                TEST_ACCOUNT.email(),
+                TEST_ACCOUNT.pictureUri()
         );
     }
 
@@ -149,7 +156,10 @@ public final class TenantMembershipTestDataFactory {
                 TEST_USER_ID,
                 role,
                 status,
-                metadata
+                metadata,
+                TEST_ACCOUNT.displayName(),
+                TEST_ACCOUNT.email(),
+                TEST_ACCOUNT.pictureUri()
         );
     }
 }

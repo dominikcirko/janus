@@ -5,15 +5,20 @@ import janus.identity.user.application.port.out.UserRepository;
 import janus.identity.user.application.port.usecase.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.PageRequest;
+import janus.identity.user.domain.type.UserStatus;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
 public class UserRepositoryAdapter implements UserRepository {
+
+    private static final int MAX_SEARCH_RESULTS = 20;
 
     private final JpaUserRepository repo;
     private final UserPersistenceMapper mapper;
@@ -47,6 +52,19 @@ public class UserRepositoryAdapter implements UserRepository {
                 .stream()
                 .map(mapper::toUser)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findByIds(Set<UUID> userIds) {
+        return repo.findAllByIdIn(userIds).stream().map(mapper::toUser).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> searchActiveAccounts(Set<UUID> userIds, String pattern) {
+        return repo.searchAccounts(userIds, pattern, UserStatus.ACTIVE, PageRequest.of(0, MAX_SEARCH_RESULTS))
+                .stream().map(mapper::toUser).toList();
     }
 
     @Override

@@ -1,5 +1,9 @@
 package janus.tenancy.tenant.application.service;
 
+import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.security.authorization.JanusApiScope;
 import janus.common.security.authorization.exception.InsufficientScopeException;
@@ -39,7 +43,6 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.Arrays;
@@ -70,11 +73,17 @@ import static org.mockito.Mockito.when;
 @SpringJUnitConfig(TenantServicesSecurityTestConfig.class)
 public class TenantServicesSecurityIntegrationTest {
 
+    private static final String ACCOUNT_NAME = "Test member";
+    private static final String ACCOUNT_EMAIL = "member@example.test";
+
     private static final UUID OTHER_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID OTHER_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final String SCOPE_PREFIX = "SCOPE_";
     private static final String DELETE_MEMBER = "delete member";
     private static final long LAST_OWNER_COUNT = 1L;
+
+    @MockitoBean
+    private MemberAccountDirectory accountsMock;
 
     @Autowired
     private TenantUseCase tenantService;
@@ -280,7 +289,9 @@ public class TenantServicesSecurityIntegrationTest {
         var target = membership(targetUserId, TenantRole.MEMBER, targetStatus);
         var output = TenantMembershipTestDataFactory.createActiveOutput();
         when(membershipRepositoryMock.findById(TEST_MEMBERSHIP_ID)).thenReturn(Optional.of(target));
-        when(membershipMapperMock.toOutput(target)).thenReturn(output);
+        var account = new MemberAccount(targetUserId, ACCOUNT_NAME, ACCOUNT_EMAIL, null, true);
+        when(accountsMock.findAccounts(java.util.Set.of(targetUserId))).thenReturn(Map.of(targetUserId, account));
+        when(membershipMapperMock.toOutput(target, account)).thenReturn(output);
 
         if (allowed) {
             assertSame(output, membershipService.getTenantMembership(TEST_MEMBERSHIP_ID));
@@ -397,6 +408,13 @@ public class TenantServicesSecurityIntegrationTest {
     }
 
     private void stubMembershipMutation(TenantMembership target) {
+        var account = new MemberAccount(target.getUserId(), ACCOUNT_NAME, ACCOUNT_EMAIL, null, true);
+        when(accountsMock.findAccounts(java.util.Set.of(target.getUserId())))
+                .thenReturn(Map.of(target.getUserId(), account));
+        when(tenantRepositoryMock.findOrganizationIdById(TEST_TENANT_ID))
+                .thenReturn(Optional.of(TEST_ORGANIZATION_ID));
+        when(organizationMembershipRepositoryMock.existsByOrganizationIdAndUserId(
+                TEST_ORGANIZATION_ID, target.getUserId())).thenReturn(true);
         when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID))
                 .thenReturn(Optional.of(TenantTestDataFactory.createActiveTenant()));
         when(membershipRepositoryMock.findTenantIdById(TEST_MEMBERSHIP_ID)).thenReturn(Optional.of(TEST_TENANT_ID));

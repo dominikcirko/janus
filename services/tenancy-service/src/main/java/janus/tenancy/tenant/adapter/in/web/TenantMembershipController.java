@@ -5,6 +5,7 @@ import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipRequest;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipResponse;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipStatusRequest;
 import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipUpdateRequest;
+import janus.tenancy.tenant.adapter.in.web.dto.MemberAccountResponse;
 import janus.tenancy.tenant.adapter.in.web.mapper.TenantMembershipWebMapper;
 import janus.tenancy.tenant.application.port.usecase.TenantMembershipUseCase;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -71,6 +73,14 @@ public class TenantMembershipController {
         var output = tenantMembershipUseCase.getTenantMemberships(tenantId);
 
         return tenantMembershipWebMapper.toResponse(output);
+    }
+
+    @GetMapping(value = "/tenants/{tenantId}/member-candidates", version = "1+",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<MemberAccountResponse> getMemberCandidates(@PathVariable UUID tenantId,
+            @RequestParam(required = false) String query) {
+        return tenantMembershipUseCase.getMemberCandidates(tenantId, query).stream()
+                .map(tenantMembershipWebMapper::toAccountResponse).toList();
     }
 
     @PutMapping(

@@ -10,6 +10,7 @@ import janus.tenancy.organization.domain.type.OrganizationRole;
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,12 +60,15 @@ public class TenantMembershipLookupTest {
     @Mock
     private TenantMembershipMapper mapperMock;
 
+    @Mock
+    private MemberAccountDirectory accountsMock;
+
     private TenantMembershipService service;
 
     @BeforeEach
     void setUp() {
         service = new TenantMembershipService(membershipRepositoryMock, tenantRepositoryMock,
-                organizationMembershipRepositoryMock, creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                organizationMembershipRepositoryMock, creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @ParameterizedTest
@@ -80,7 +84,7 @@ public class TenantMembershipLookupTest {
         verify(membershipRepositoryMock).findByTenantIdAndUserId(TEST_TENANT_ID, TEST_USER_ID);
         verifyNoMoreInteractions(membershipRepositoryMock);
         verifyNoInteractions(tenantRepositoryMock, organizationMembershipRepositoryMock,
-                creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @ParameterizedTest
@@ -115,7 +119,7 @@ public class TenantMembershipLookupTest {
                 .findByOrganizationIdAndUserId(TEST_ORGANIZATION_ID, TEST_USER_ID);
         lookupOrder.verify(creationPermissionRepositoryMock).existsByUserId(TEST_USER_ID);
         lookupOrder.verifyNoMoreInteractions();
-        verifyNoInteractions(tenantAccessMock, mapperMock);
+        verifyNoInteractions(tenantAccessMock, mapperMock, accountsMock);
     }
 
     @ParameterizedTest
@@ -143,7 +147,7 @@ public class TenantMembershipLookupTest {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
         verifyNoInteractions(membershipRepositoryMock, organizationMembershipRepositoryMock,
-                creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @Test
@@ -155,7 +159,7 @@ public class TenantMembershipLookupTest {
                 () -> service.findActiveRole(TEST_TENANT_ID, TEST_USER_ID)));
 
         verifyNoInteractions(tenantRepositoryMock, organizationMembershipRepositoryMock,
-                creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @Test
@@ -167,7 +171,7 @@ public class TenantMembershipLookupTest {
                 () -> service.getUserAuthority(TEST_TENANT_ID, TEST_USER_ID)));
 
         verifyNoInteractions(membershipRepositoryMock, organizationMembershipRepositoryMock,
-                creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @Test
@@ -180,7 +184,7 @@ public class TenantMembershipLookupTest {
                 () -> service.getUserAuthority(TEST_TENANT_ID, TEST_USER_ID)));
 
         verifyNoInteractions(organizationMembershipRepositoryMock, creationPermissionRepositoryMock,
-                tenantAccessMock, mapperMock);
+                tenantAccessMock, mapperMock, accountsMock);
     }
 
     @Test
@@ -193,7 +197,7 @@ public class TenantMembershipLookupTest {
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> service.getUserAuthority(TEST_TENANT_ID, TEST_USER_ID)));
 
-        verifyNoInteractions(creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+        verifyNoInteractions(creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     @Test
@@ -205,7 +209,7 @@ public class TenantMembershipLookupTest {
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
                 () -> service.getUserAuthority(TEST_TENANT_ID, TEST_USER_ID)));
 
-        verifyNoInteractions(tenantAccessMock, mapperMock);
+        verifyNoInteractions(tenantAccessMock, mapperMock, accountsMock);
     }
 
     private static TenantMembership membership(TenantRole role, TenantMembershipStatus status) {
@@ -221,7 +225,7 @@ public class TenantMembershipLookupTest {
 
     private void assertNoDependenciesCalled() {
         verifyNoInteractions(membershipRepositoryMock, tenantRepositoryMock, organizationMembershipRepositoryMock,
-                creationPermissionRepositoryMock, tenantAccessMock, mapperMock);
+                creationPermissionRepositoryMock, tenantAccessMock, mapperMock, accountsMock);
     }
 
     private static Stream<Arguments> invalidIds() {

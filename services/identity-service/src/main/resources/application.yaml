@@ -28,6 +28,8 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
 janus:
+  dashboard:
+    account-tenant-id: ${JANUS_DASHBOARD_ACCOUNT_TENANT_ID}
   cache:
     namespace: ${JANUS_CACHE_NAMESPACE}
     tenant-issuer-ttl: ${JANUS_TENANT_ISSUER_CACHE_TTL}

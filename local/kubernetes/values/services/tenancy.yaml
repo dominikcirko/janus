@@ -4,6 +4,7 @@ env:
   JANUS_TENANCY_DATABASE_URL: jdbc:postgresql://janus-postgres:5432/janus_tenancy_dev
   JANUS_TENANCY_DATABASE_USERNAME: postgres
   JANUS_TENANCY_AUDIENCE: janus-api
+  JANUS_IDENTITY_SERVICE_URL: http://identity-service:8080
 
 secretEnv:
   JANUS_ORGANIZATION_ONBOARDING_SERVICE_TOKEN:

@@ -2,6 +2,9 @@ package janus.tenancy.tenant.application.service;
 
 import jakarta.persistence.EntityManager;
 import janus.TestcontainersConfiguration;
+import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import janus.common.config.persistence.JpaAuditingConfig;
 import janus.common.exceptionhandler.exception.ForbiddenException;
 import janus.common.tenancy.TenantRole;
@@ -27,6 +30,16 @@ import janus.tenancy.tenant.domain.type.TenantStatus;
 import janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory;
 import janus.tenancy.testhelper.MembershipConcurrencyTestSupport;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import janus.tenancy.organization.adapter.out.persistence.JpaOrganizationMembershipRepository;
+import janus.tenancy.organization.adapter.out.persistence.entity.OrganizationMembershipEntity;
+import janus.tenancy.organization.domain.type.OrganizationRole;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anySet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -79,6 +92,9 @@ public class TenantMembershipServiceIntegrationTest extends MembershipConcurrenc
     private static final long ONE_SUCCESS = 1L;
     private static final long ONE_OWNER = 1L;
 
+    @MockitoBean
+    private MemberAccountDirectory accountsMock;
+
     @Autowired
     private TenantMembershipService tenantMembershipService;
 
@@ -93,6 +109,17 @@ public class TenantMembershipServiceIntegrationTest extends MembershipConcurrenc
 
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private JpaOrganizationMembershipRepository organizationMembers;
+
+    @BeforeEach
+    void setUpAccountDirectory() {
+        when(accountsMock.findAccounts(anySet())).thenAnswer(invocation -> {
+            Set<UUID> ids = invocation.getArgument(0);
+            return ids.stream().map(id -> new MemberAccount(id, "Test member", "member@example.test", null, true))
+                    .collect(Collectors.toMap(MemberAccount::userId, Function.identity()));
+        });
+    }
 
     @AfterEach
     void tearDown() {
@@ -127,6 +154,8 @@ public class TenantMembershipServiceIntegrationTest extends MembershipConcurrenc
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(OWNER_USER_ID, null, List.of()));
         var input = TenantMembershipTestDataFactory.createValidInput();
+        organizationMembers.saveAndFlush(OrganizationMembershipEntity.builder().organization(savedOrganization)
+                .userId(input.userId()).role(OrganizationRole.ADMIN).build());
 
         var result = tenantMembershipService.createTenantMembership(savedTenant.getId(), input);
         entityManager.flush();

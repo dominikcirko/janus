@@ -48,7 +48,7 @@ public class TenantMembershipMapperTest {
         var membership = TenantMembershipTestDataFactory.createActiveMembership();
         var expected = TenantMembershipTestDataFactory.createActiveOutput();
 
-        var result = mapper.toOutput(membership);
+        var result = mapper.toOutput(membership, TenantMembershipTestDataFactory.TEST_ACCOUNT);
 
         assertEquals(expected, result);
     }

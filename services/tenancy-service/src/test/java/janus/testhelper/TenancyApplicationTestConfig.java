@@ -29,6 +29,7 @@ public class TenancyApplicationTestConfig {
         registry.add("spring.data.redis.timeout", () -> REDIS_TIMEOUT);
         registry.add("janus.cache.namespace", () -> "tenancy-startup-tests");
         registry.add("janus.cache.tenant-issuer-ttl", () -> CACHE_TTL);
+        registry.add("janus.accounts.service-url", () -> UNUSED_SERVICE_URL);
         registry.add("janus.security.audience", () -> "tenancy-service");
         registry.add("janus.security.tenant-issuer-service-url", () -> UNUSED_SERVICE_URL);
         registry.add("janus.security.tenant-issuer-service-token", () -> SERVICE_TOKEN);

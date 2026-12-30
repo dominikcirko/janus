@@ -4,6 +4,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreat
 import janus.tenancy.tenant.application.port.usecase.model.AccessibleTenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import janus.common.tenancy.TenantRole;
 import janus.common.tenancy.UserAuthority;
@@ -20,6 +21,7 @@ public interface TenantMembershipUseCase {
     UserAuthority getUserAuthority(UUID tenantId, UUID userId);
     List<AccessibleTenant> getAccessibleTenants(UUID userId);
     List<TenantMembershipOutput> getTenantMemberships(UUID tenantId);
+    List<MemberAccount> getMemberCandidates(UUID tenantId, String query);
     TenantMembershipOutput updateTenantMembership(UUID membershipId, TenantMembershipUpdateInput input);
     TenantMembershipOutput changeTenantMembershipStatus(UUID membershipId, TenantMembershipStatus status);
     void deleteTenantMembership(UUID membershipId);

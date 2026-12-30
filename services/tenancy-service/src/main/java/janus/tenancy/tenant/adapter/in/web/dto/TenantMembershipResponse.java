@@ -12,6 +12,9 @@ public record TenantMembershipResponse(
         UUID userId,
         TenantRole role,
         TenantMembershipStatus status,
-        Map<String, Object> metadata
+        Map<String, Object> metadata,
+        String displayName,
+        String email,
+        String pictureUri
 ) {
 }

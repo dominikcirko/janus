@@ -10,6 +10,7 @@ import janus.tenancy.organization.application.port.out.OrganizationMembershipRep
 import janus.tenancy.tenant.application.mapper.TenantMembershipMapper;
 import janus.tenancy.tenant.application.port.out.TenantMembershipRepository;
 import janus.tenancy.tenant.application.port.out.TenantRepository;
+import janus.tenancy.tenant.application.port.out.MemberAccountDirectory;
 import janus.tenancy.tenant.application.port.usecase.model.Tenant;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
@@ -25,6 +26,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.Map;
+import janus.tenancy.organization.testdata.OrganizationTestDataFactory;
 import java.util.UUID;
 
 import static janus.tenancy.tenant.testdata.TenantMembershipTestDataFactory.TEST_MEMBERSHIP_ID;
@@ -68,6 +72,9 @@ public class TenantMembershipServiceTest {
     @Mock
     private TenantMembershipOutput outputMock;
 
+    @Mock
+    private MemberAccountDirectory accountsMock;
+
     private TenantMembershipService tenantMembershipService;
 
     @BeforeEach
@@ -78,19 +85,25 @@ public class TenantMembershipServiceTest {
                 organizationMembershipRepositoryMock,
                 creationPermissionRepositoryMock,
                 tenantAccessMock,
-                tenantMembershipMapperMock
+                tenantMembershipMapperMock,
+                accountsMock
         );
     }
 
     @Test
     void testWhenTenantMembershipInputValid_thenSaveMembership() {
+        stubAccount();
+        when(tenantRepositoryMock.findOrganizationIdById(TEST_TENANT_ID))
+                .thenReturn(Optional.of(OrganizationTestDataFactory.TEST_ORGANIZATION_ID));
+        when(organizationMembershipRepositoryMock.existsByOrganizationIdAndUserId(
+                OrganizationTestDataFactory.TEST_ORGANIZATION_ID, TEST_USER_ID)).thenReturn(true);
         var input = TenantMembershipTestDataFactory.createValidInput();
         when(tenantRepositoryMock.findByIdForUpdate(TEST_TENANT_ID)).thenReturn(Optional.of(tenantMock));
         when(tenantMembershipMapperMock.toTenantMembership(TEST_TENANT_ID, input))
                 .thenReturn(mappedTenantMembershipMock);
         when(tenantMembershipRepositoryMock.save(mappedTenantMembershipMock))
                 .thenReturn(savedTenantMembershipMock);
-        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock)).thenReturn(outputMock);
+        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = tenantMembershipService.createTenantMembership(TEST_TENANT_ID, input);
 
@@ -158,9 +171,11 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipExists_thenReturnMembership() {
+        stubAccount();
+        when(tenantMembershipMock.getUserId()).thenReturn(TEST_USER_ID);
         when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
                 .thenReturn(Optional.of(tenantMembershipMock));
-        when(tenantMembershipMapperMock.toOutput(tenantMembershipMock)).thenReturn(outputMock);
+        when(tenantMembershipMapperMock.toOutput(tenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = tenantMembershipService.getTenantMembership(TEST_MEMBERSHIP_ID);
 
@@ -181,9 +196,11 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipsExist_thenReturnMemberships() {
+        stubAccount();
+        when(tenantMembershipMock.getUserId()).thenReturn(TEST_USER_ID);
         when(tenantMembershipRepositoryMock.findAllByTenantId(TEST_TENANT_ID))
                 .thenReturn(List.of(tenantMembershipMock));
-        when(tenantMembershipMapperMock.toOutput(tenantMembershipMock)).thenReturn(outputMock);
+        when(tenantMembershipMapperMock.toOutput(tenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = tenantMembershipService.getTenantMemberships(TEST_TENANT_ID);
 
@@ -199,6 +216,8 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipUpdateValid_thenSaveUpdatedMembership() {
+        stubAccount();
+        when(tenantMembershipMock.getUserId()).thenReturn(TEST_USER_ID);
         var input = TenantMembershipTestDataFactory.createValidUpdateInput();
         stubExistingMembership();
         when(tenantMembershipMock.getRole()).thenReturn(TenantRole.MEMBER);
@@ -208,7 +227,7 @@ public class TenantMembershipServiceTest {
                 .thenReturn(mappedTenantMembershipMock);
         when(tenantMembershipRepositoryMock.save(mappedTenantMembershipMock))
                 .thenReturn(savedTenantMembershipMock);
-        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock)).thenReturn(outputMock);
+        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = tenantMembershipService.updateTenantMembership(TEST_MEMBERSHIP_ID, input);
 
@@ -236,6 +255,8 @@ public class TenantMembershipServiceTest {
 
     @Test
     void testWhenTenantMembershipStatusValid_thenSaveChangedStatus() {
+        stubAccount();
+        when(tenantMembershipMock.getUserId()).thenReturn(TEST_USER_ID);
         stubExistingMembership();
         when(tenantMembershipMock.getRole()).thenReturn(TenantRole.MEMBER);
         when(tenantMembershipRepositoryMock.findById(TEST_MEMBERSHIP_ID))
@@ -244,7 +265,7 @@ public class TenantMembershipServiceTest {
                 .thenReturn(mappedTenantMembershipMock);
         when(tenantMembershipRepositoryMock.save(mappedTenantMembershipMock))
                 .thenReturn(savedTenantMembershipMock);
-        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock)).thenReturn(outputMock);
+        when(tenantMembershipMapperMock.toOutput(savedTenantMembershipMock, TenantMembershipTestDataFactory.TEST_ACCOUNT)).thenReturn(outputMock);
 
         var result = tenantMembershipService.changeTenantMembershipStatus(
                 TEST_MEMBERSHIP_ID,
@@ -319,6 +340,11 @@ public class TenantMembershipServiceTest {
         tenantMembershipService.deleteTenantMembership(TEST_MEMBERSHIP_ID);
 
         verify(tenantMembershipRepositoryMock).deleteById(TEST_MEMBERSHIP_ID);
+    }
+
+    private void stubAccount() {
+        when(accountsMock.findAccounts(Set.of(TEST_USER_ID)))
+                .thenReturn(Map.of(TEST_USER_ID, TenantMembershipTestDataFactory.TEST_ACCOUNT));
     }
 
     private void stubExistingMembership() {

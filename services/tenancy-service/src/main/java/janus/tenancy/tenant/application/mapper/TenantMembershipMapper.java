@@ -4,6 +4,7 @@ import janus.tenancy.tenant.application.port.usecase.model.TenantMembership;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
 import janus.tenancy.tenant.domain.type.TenantMembershipStatus;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -39,5 +40,6 @@ public interface TenantMembershipMapper {
     @Mapping(target = "metadata", source = "membership.metadata")
     TenantMembership withUpdatedStatus(TenantMembership membership, TenantMembershipStatus status);
 
-    TenantMembershipOutput toOutput(TenantMembership membership);
+    @Mapping(target = "userId", source = "membership.userId")
+    TenantMembershipOutput toOutput(TenantMembership membership, MemberAccount account);
 }

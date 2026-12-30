@@ -6,6 +6,8 @@ import janus.tenancy.tenant.adapter.in.web.dto.TenantMembershipUpdateRequest;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipCreateInput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipOutput;
 import janus.tenancy.tenant.application.port.usecase.model.TenantMembershipUpdateInput;
+import janus.tenancy.tenant.application.port.usecase.model.MemberAccount;
+import janus.tenancy.tenant.adapter.in.web.dto.MemberAccountResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
@@ -22,4 +24,5 @@ public interface TenantMembershipWebMapper {
     TenantMembershipUpdateInput toInput(TenantMembershipUpdateRequest request);
     TenantMembershipResponse toResponse(TenantMembershipOutput output);
     List<TenantMembershipResponse> toResponse(List<TenantMembershipOutput> output);
+    MemberAccountResponse toAccountResponse(MemberAccount account);
 }
