@@ -163,12 +163,18 @@ export const routes: Routes = [
       {
         path: 'logs',
         title: 'Logs | Janus',
-        loadComponent: loadFeaturePlaceholder,
-        data: {
-          heading: 'Logs',
-          description: 'Review tenant security events and follow new events live.',
-          icon: 'logs',
-        },
+        loadComponent: () =>
+          import('./features/logs/logs-view/logs-view.component').then(
+            (component) => component.LogsViewComponent,
+          ),
+      },
+      {
+        path: 'logs/:eventId',
+        title: 'Log details | Janus',
+        loadComponent: () =>
+          import('./features/logs/log-detail-view/log-detail-view.component').then(
+            (component) => component.LogDetailViewComponent,
+          ),
       },
       {
         path: 'settings',

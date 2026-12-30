@@ -45,4 +45,9 @@ module.exports = [
     target: serviceUrl('JANUS_IDENTITY_SERVICE_URL'),
     changeOrigin: true,
   },
+  {
+    context: ['/api/v1/logs', '/api/v1/logs/**'],
+    target: serviceUrl('JANUS_LOGGING_SERVICE_URL'),
+    changeOrigin: true,
+  },
 ];

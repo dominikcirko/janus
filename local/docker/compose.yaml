@@ -221,6 +221,7 @@ services:
       JANUS_AUTHORIZATION_SERVER_URL: http://authorization-server:8080
       JANUS_TENANCY_SERVICE_URL: http://tenancy-service:8080
       JANUS_IDENTITY_SERVICE_URL: http://identity-service:8080
+      JANUS_LOGGING_SERVICE_URL: http://logging-service:8080
     ports: ["127.0.0.1:4200:4200"]
     volumes:
       - ../../ui:/workspace:ro
@@ -230,6 +231,7 @@ services:
       - authorization-server
       - identity-service
       - tenancy-service
+      - logging-service
 
 volumes:
   postgres-data:

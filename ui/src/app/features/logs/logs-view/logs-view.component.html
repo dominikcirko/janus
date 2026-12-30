@@ -1,0 +1,75 @@
+<janus-page-header
+  heading="Logs"
+  description="Review security events for the selected tenant."
+/>
+
+@if (errorMessage()) {
+  <janus-inline-error
+    heading="Could not load logs"
+    [message]="errorMessage()"
+    [details]="errorDetails()"
+    class="py-8"
+  >
+    <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
+      Try again
+    </button>
+  </janus-inline-error>
+}
+
+@if (loading()) {
+  <p role="status" class="text-muted">Loading logs…</p>
+} @else if (entries(); as entries) {
+  @if (entries.length) {
+    <p class="mb-4 text-sm text-muted">Newest events first · Times are shown in your local timezone.</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Security events in the selected tenant</caption>
+        <thead class="border-b-2 border-border text-xs text-muted">
+          <tr>
+            <th scope="col" class="px-5 py-3 font-semibold">Event</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Time</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Source</th>
+            <th scope="col" class="px-5 py-3 font-semibold">IP address</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border-muted">
+          @for (entry of entries; track entry.eventId) {
+            <tr>
+              <th scope="row" class="px-5 py-4 font-medium">
+                <a [routerLink]="['/logs', entry.eventId]" class="hover:underline">
+                  {{ eventLabel(entry.eventType) }}
+                  <span class="sr-only"> at {{ entry.occurredAt | date:'medium' }}</span>
+                </a>
+                <p class="mt-1 break-words font-normal text-muted">{{ entry.message }}</p>
+              </th>
+              <td class="whitespace-nowrap px-5 py-4">
+                <time [attr.datetime]="entry.occurredAt" [title]="entry.occurredAt">
+                  {{ entry.occurredAt | date:'medium' }}
+                </time>
+              </td>
+              <td class="px-5 py-4">{{ entry.sourceService }}</td>
+              <td class="whitespace-nowrap px-5 py-4 font-mono text-xs">
+                {{ entry.ipAddress || 'Not recorded' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <janus-empty-state
+      [heading]="page() ? 'No logs on this page' : 'No logs yet'"
+      [description]="page() ? 'Return to the previous page to see earlier results.' : 'Security events will appear here when they are recorded for this tenant.'"
+      icon="logs"
+    />
+  }
+  @if (entries.length || page()) {
+    <janus-page-nav
+      [page]="page()"
+      [hasNext]="hasNext()"
+      [disabled]="loading()"
+      (pageChange)="load($event)"
+      class="mt-6"
+    />
+  }
+}
