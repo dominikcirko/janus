@@ -16,9 +16,8 @@ import { AvatarComponent } from '../avatar/avatar.component';
 import { ButtonDirective } from '../button/button.directive';
 import { InlineErrorComponent } from '../inline-error/inline-error.component';
 import { InputDirective } from '../input/input.directive';
+import { SEARCH_DELAY_MS } from '../search-input/search-delay';
 import { SearchOption } from './search-picker.model';
-
-const SEARCH_DELAY_MS = 500;
 
 @Component({
   selector: 'janus-search-picker',

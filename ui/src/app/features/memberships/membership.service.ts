@@ -20,9 +20,10 @@ export class MembershipService {
     return this.http.get<MembershipOwner>(`/api/v1/${scope}s/${encodeURIComponent(ownerId)}`);
   }
 
-  getAll(scope: MembershipScope, ownerId: string): Observable<readonly Membership[]> {
+  getAll(scope: MembershipScope, ownerId: string, query = ''): Observable<readonly Membership[]> {
     return this.http.get<readonly Membership[]>(
       `/api/v1/${scope}s/${encodeURIComponent(ownerId)}/memberships`,
+      { params: new HttpParams({ fromObject: { query } }) },
     );
   }
 

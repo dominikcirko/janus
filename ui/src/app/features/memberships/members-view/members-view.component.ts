@@ -4,7 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   catchError, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of,
-  skip, startWith, Subject, switchMap, takeUntil, tap,
+  skip, startWith, Subject, switchMap, takeUntil, tap, timer,
 } from 'rxjs';
 import { requestErrorDetails } from '../../../core/http/request-error';
 import { ActionMenuComponent } from '../../../shared/action-menu/action-menu.component';
@@ -15,6 +15,8 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 import { InlineErrorComponent } from '../../../shared/inline-error/inline-error.component';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
+import { SEARCH_DELAY_MS } from '../../../shared/search-input/search-delay';
+import { SearchInputComponent } from '../../../shared/search-input/search-input.component';
 import { DashboardTenantService } from '../../dashboard/dashboard-tenant.service';
 import { MemberDeleteDialogComponent } from '../member-delete-dialog/member-delete-dialog.component';
 import { memberDisplayName } from '../member-display-name';
@@ -32,6 +34,7 @@ import { MembershipService } from '../membership.service';
     ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
+    SearchInputComponent,
     ButtonDirective,
     DropdownComponent,
     EmptyStateComponent,
@@ -64,7 +67,8 @@ export class MembersViewComponent implements OnInit {
   protected readonly syncWarning = signal<string | null>(null);
   protected readonly roles;
   protected readonly roleLabels = membershipRoleLabels;
-  private readonly reload = new Subject<void>();
+  protected readonly query = signal('');
+  private readonly searches = new Subject<{ query: string; delay: number }>();
 
   constructor(
     forms: NonNullableFormBuilder,
@@ -89,45 +93,55 @@ export class MembersViewComponent implements OnInit {
     this.route.paramMap.pipe(
       map((parameters) => parameters.get(`${this.scope}Id`)!),
       distinctUntilChanged(),
-      switchMap((ownerId) => this.reload.pipe(
-        startWith(undefined),
-        switchMap(() => {
-          this.editorOpen.set(false);
-          this.editing.set(null);
-          this.form.reset();
-          this.errorMessage.set(null);
-          this.errorDetails.set([]);
-          this.syncWarning.set(null);
-          this.pendingDelete.set(null);
-          this.owner.set(null);
-          this.members.set(null);
-          this.loading.set(true);
-          this.loadError.set(null);
-          this.loadErrorDetails.set([]);
-          return forkJoin({
-            owner: this.service.getOwner(this.scope, ownerId),
-            members: this.service.getAll(this.scope, ownerId),
-          }).pipe(
-            tap(({ owner, members }) => {
-              this.owner.set(owner);
-              this.members.set(members);
-            }),
-            catchError((error: unknown) => {
-              const failure = requestErrorDetails(error, 'Could not load members. Please try again.');
-              this.loadError.set(failure.message);
-              this.loadErrorDetails.set(failure.details);
-              return EMPTY;
-            }),
-            finalize(() => this.loading.set(false)),
-          );
-        }),
-      )),
+      switchMap((ownerId) => {
+        this.query.set('');
+        this.editorOpen.set(false);
+        this.editing.set(null);
+        this.form.reset();
+        this.pendingDelete.set(null);
+        this.owner.set(null);
+        return this.searches.pipe(
+          startWith({ query: '', delay: 0 }),
+          switchMap(({ query, delay }) => {
+            const owner = this.owner();
+            this.errorMessage.set(null);
+            this.errorDetails.set([]);
+            this.syncWarning.set(null);
+            this.members.set(null);
+            this.loading.set(true);
+            this.loadError.set(null);
+            this.loadErrorDetails.set([]);
+            return timer(delay).pipe(
+              switchMap(() => forkJoin({
+                owner: owner ? of(owner) : this.service.getOwner(this.scope, ownerId),
+                members: this.service.getAll(this.scope, ownerId, query),
+              })),
+              tap(({ owner, members }) => {
+                this.owner.set(owner);
+                this.members.set(members);
+              }),
+              catchError((error: unknown) => {
+                const failure = requestErrorDetails(error, 'Could not load members. Please try again.');
+                this.loadError.set(failure.message);
+                this.loadErrorDetails.set(failure.details);
+                return EMPTY;
+              }),
+              finalize(() => this.loading.set(false)),
+            );
+          }),
+        );
+      }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe();
   }
 
   protected load(): void {
-    this.reload.next();
+    this.searches.next({ query: this.query(), delay: 0 });
+  }
+
+  protected search(query: string): void {
+    this.query.set(query);
+    this.searches.next({ query, delay: query ? SEARCH_DELAY_MS : 0 });
   }
 
   protected tenantMember(member: Membership): TenantMembership | null {

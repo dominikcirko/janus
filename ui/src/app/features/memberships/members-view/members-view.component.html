@@ -13,6 +13,16 @@
   >Add member</a>
 </janus-page-header>
 
+<janus-search-input
+  inputId="members-search"
+  label="Search members by name or email"
+  placeholder="Search by name or email"
+  [query]="query()"
+  [disabled]="saving() || editorOpen() || pendingDelete() !== null"
+  (queryChange)="search($event)"
+  class="mb-6 w-full"
+/>
+
 @if (loadError()) {
   <janus-inline-error
     heading="Could not load members"
@@ -146,10 +156,16 @@
     </div>
   } @else {
     <janus-empty-state
-      heading="No members yet"
-      [description]="'Add an existing account to this ' + scope + '.'"
+      [heading]="query() ? 'No matching members' : 'No members yet'"
+      [description]="query() ? 'Try another name or email.' : 'Add an existing account to this ' + scope + '.'"
       icon="members"
-    />
+    >
+      @if (query()) {
+        <button janusButton variant="secondary" type="button" class="mt-4" (click)="search('')">
+          Clear search
+        </button>
+      }
+    </janus-empty-state>
   }
 }
 

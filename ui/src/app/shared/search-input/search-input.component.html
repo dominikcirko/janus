@@ -1,20 +1,18 @@
-<form role="search" [attr.aria-label]="label()" (submit)="submit($event)">
+<div role="search" [attr.aria-label]="label()">
   <label [for]="inputId()" class="sr-only">{{ label() }}</label>
-  <div class="flex gap-2">
-    <div class="relative min-w-0 flex-1">
-      <janus-icon name="search" class="pointer-events-none absolute top-3 left-3 text-lg text-muted" />
-      <input
-        #searchInput
-        janusInput
-        type="search"
-        class="pl-10"
-        [id]="inputId()"
-        [value]="query()"
-        [placeholder]="placeholder()"
-        [disabled]="disabled()"
-        (input)="query.set(searchInput.value)"
-      />
-    </div>
-    <button janusButton variant="secondary" type="submit" [disabled]="disabled()">Search</button>
+  <div class="relative">
+    <janus-icon name="search" class="pointer-events-none absolute top-3 left-3 text-lg text-muted" />
+    <input
+      #searchInput
+      janusInput
+      type="search"
+      autocomplete="off"
+      class="pl-10"
+      [id]="inputId()"
+      [value]="query()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      (input)="query.set(searchInput.value)"
+    />
   </div>
-</form>
+</div>

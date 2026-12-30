@@ -10,6 +10,16 @@
   </a>
 </janus-page-header>
 
+<janus-search-input
+  inputId="users-search"
+  label="Search users by name or email"
+  placeholder="Search by name or email"
+  [query]="query()"
+  [disabled]="pendingDelete() !== null"
+  (queryChange)="search($event)"
+  class="mb-6 w-full"
+/>
+
 @if (errorMessage()) {
   <janus-inline-error [message]="errorMessage()" [details]="errorDetails()" class="mb-6">
     <button janusButton variant="secondary" type="button" class="mt-4" (click)="load()">
@@ -73,10 +83,16 @@
     </div>
   } @else {
     <janus-empty-state
-      heading="No users"
-      description="Create a user to add an identity to this tenant."
+      [heading]="query() ? 'No matching users' : 'No users'"
+      [description]="query() ? 'Try another name or email.' : 'Create a user to add an identity to this tenant.'"
       icon="users"
-    />
+    >
+      @if (query()) {
+        <button janusButton variant="secondary" type="button" class="mt-4" (click)="search('')">
+          Clear search
+        </button>
+      }
+    </janus-empty-state>
   }
 }
 
