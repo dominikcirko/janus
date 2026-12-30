@@ -12,6 +12,7 @@ import janus.common.TenantContext;
 import janus.common.exceptionhandler.exception.InvalidRequestException;
 import janus.common.exceptionhandler.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.FieldSource;
@@ -59,11 +60,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Import(RegisteredClientManagementPersistenceTestConfig.class)
 public class RegisteredClientManagementPersistenceIntegrationTest {
 
-    private static final String CLIENT_A = "client-a";
-    private static final String CLIENT_B = "client-b";
-    private static final String CLIENT_C = "client-c";
-    private static final String FOREIGN_CLIENT = "foreign-client";
-    private static final String MISSING_CLIENT = "missing-client";
+    private static final String CLIENT_A_SUFFIX = "-client-a";
+    private static final String CLIENT_B_SUFFIX = "-client-b";
+    private static final String CLIENT_C_SUFFIX = "-client-c";
+    private static final String FOREIGN_CLIENT_SUFFIX = "-foreign-client";
+    private static final String MISSING_CLIENT_SUFFIX = "-missing-client";
     private static final String LAST_NAME = "Zulu";
     private static final String FIRST_NAME = "AAA foreign application";
     private static final String NAME_FIELD = "clientName";
@@ -92,6 +93,22 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    private String clientA;
+    private String clientB;
+    private String clientC;
+    private String foreignClient;
+    private String missingClient;
+
+    @BeforeEach
+    void setUpClientIds() {
+        var prefix = UUID.randomUUID().toString();
+        clientA = prefix + CLIENT_A_SUFFIX;
+        clientB = prefix + CLIENT_B_SUFFIX;
+        clientC = prefix + CLIENT_C_SUFFIX;
+        foreignClient = prefix + FOREIGN_CLIENT_SUFFIX;
+        missingClient = prefix + MISSING_CLIENT_SUFFIX;
+    }
+
     @AfterEach
     void verifyTenantReleased() {
         assertFalse(TenantContext.isBound());
@@ -100,16 +117,16 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenDefaultPagesContainDuplicateNames_thenUseClientIdTieBreakerAndExcludeOtherTenants() {
         var tenant = UUID.randomUUID();
-        save(tenant, CLIENT_C, LAST_NAME);
-        save(tenant, CLIENT_B, CLIENT_NAME);
-        save(tenant, CLIENT_A, CLIENT_NAME);
-        save(UUID.randomUUID(), FOREIGN_CLIENT, FIRST_NAME);
+        save(tenant, clientC, LAST_NAME);
+        save(tenant, clientB, CLIENT_NAME);
+        save(tenant, clientA, CLIENT_NAME);
+        save(UUID.randomUUID(), foreignClient, FIRST_NAME);
 
         var first = inTenant(tenant, () -> service.getClients(PageRequest.of(FIRST_PAGE, ONE_CLIENT)));
         var second = inTenant(tenant, () -> service.getClients(PageRequest.of(SECOND_PAGE, ONE_CLIENT)));
 
-        assertEquals(List.of(CLIENT_A), first.getContent().stream().map(client -> client.clientId()).toList());
-        assertEquals(List.of(CLIENT_B), second.getContent().stream().map(client -> client.clientId()).toList());
+        assertEquals(List.of(clientA), first.getContent().stream().map(client -> client.clientId()).toList());
+        assertEquals(List.of(clientB), second.getContent().stream().map(client -> client.clientId()).toList());
         assertEquals(THREE_CLIENTS, first.getTotalElements());
         assertEquals(THREE_CLIENTS, second.getTotalElements());
         assertEquals(Sort.by(NAME_FIELD, ID_FIELD), first.getSort());
@@ -118,14 +135,14 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenNameSortRequested_thenApplyDirectionAndStableIdTieBreaker() {
         var tenant = UUID.randomUUID();
-        save(tenant, CLIENT_B, CLIENT_NAME);
-        save(tenant, CLIENT_A, CLIENT_NAME);
-        save(tenant, CLIENT_C, LAST_NAME);
+        save(tenant, clientB, CLIENT_NAME);
+        save(tenant, clientA, CLIENT_NAME);
+        save(tenant, clientC, LAST_NAME);
 
         var result = inTenant(tenant,
                 () -> service.getClients(PageRequest.of(FIRST_PAGE, PAGE_LENGTH, Sort.by(Sort.Order.desc(NAME_FIELD)))));
 
-        assertEquals(List.of(CLIENT_C, CLIENT_A), result.getContent().stream().map(client -> client.clientId()).toList());
+        assertEquals(List.of(clientC, clientA), result.getContent().stream().map(client -> client.clientId()).toList());
         assertEquals(Sort.by(Sort.Order.desc(NAME_FIELD), Sort.Order.asc(ID_FIELD)), result.getSort());
         assertEquals(THREE_CLIENTS, result.getTotalElements());
     }
@@ -133,24 +150,24 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenClientIdSortExplicit_thenPreserveRequestedDirection() {
         var tenant = UUID.randomUUID();
-        save(tenant, CLIENT_A, CLIENT_NAME);
-        save(tenant, CLIENT_B, CLIENT_NAME);
+        save(tenant, clientA, CLIENT_NAME);
+        save(tenant, clientB, CLIENT_NAME);
         var sort = Sort.by(Sort.Order.desc(ID_FIELD));
 
         var result = inTenant(tenant, () -> service.getClients(PageRequest.of(FIRST_PAGE, PAGE_LENGTH, sort)));
 
-        assertEquals(List.of(CLIENT_B, CLIENT_A), result.getContent().stream().map(client -> client.clientId()).toList());
+        assertEquals(List.of(clientB, clientA), result.getContent().stream().map(client -> client.clientId()).toList());
         assertEquals(sort, result.getSort());
     }
 
     @Test
     void testWhenPageEmptyOrBeyondLastPage_thenKeepTenantScopedTotal() {
         var tenant = UUID.randomUUID();
-        save(UUID.randomUUID(), FOREIGN_CLIENT, CLIENT_NAME);
+        save(UUID.randomUUID(), foreignClient, CLIENT_NAME);
         var empty = inTenant(tenant, () -> service.getClients(PageRequest.of(FIRST_PAGE, PAGE_LENGTH)));
         assertTrue(empty.isEmpty());
         assertEquals(NO_CLIENTS, empty.getTotalElements());
-        save(tenant, CLIENT_A, CLIENT_NAME);
+        save(tenant, clientA, CLIENT_NAME);
 
         var beyond = inTenant(tenant, () -> service.getClients(PageRequest.of(OUT_OF_RANGE_PAGE, PAGE_LENGTH)));
 
@@ -163,15 +180,15 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     void testWhenOtherTenantUsesPublicClientId_thenRejectDetailAndUpdateAndPreserveOwnerData() {
         var owner = UUID.randomUUID();
         var other = UUID.randomUUID();
-        var original = save(owner, CLIENT_A, CLIENT_NAME);
+        var original = save(owner, clientA, CLIENT_NAME);
 
-        assertThrows(ResourceNotFoundException.class, () -> inTenant(other, () -> service.getClient(CLIENT_A)));
+        assertThrows(ResourceNotFoundException.class, () -> inTenant(other, () -> service.getClient(clientA)));
         assertThrows(ResourceNotFoundException.class,
-                () -> inTenant(other, () -> service.updateClient(CLIENT_A, createMetadataUpdate())));
+                () -> inTenant(other, () -> service.updateClient(clientA, createMetadataUpdate())));
 
-        assertEquals(original, stored(owner, CLIENT_A));
-        var detail = inTenant(owner, () -> service.getClient(CLIENT_A));
-        assertEquals(CLIENT_A, detail.clientId());
+        assertEquals(original, stored(owner, clientA));
+        var detail = inTenant(owner, () -> service.getClient(clientA));
+        assertEquals(clientA, detail.clientId());
         assertEquals(CLIENT_NAME, detail.clientName());
     }
 
@@ -179,9 +196,9 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     void testWhenClientDoesNotExist_thenRejectDetailAndUpdateWithoutCreatingClient() {
         var tenant = UUID.randomUUID();
 
-        assertThrows(ResourceNotFoundException.class, () -> inTenant(tenant, () -> service.getClient(MISSING_CLIENT)));
+        assertThrows(ResourceNotFoundException.class, () -> inTenant(tenant, () -> service.getClient(missingClient)));
         assertThrows(ResourceNotFoundException.class,
-                () -> inTenant(tenant, () -> service.updateClient(MISSING_CLIENT, createMetadataUpdate())));
+                () -> inTenant(tenant, () -> service.updateClient(missingClient, createMetadataUpdate())));
 
         assertTrue(inTenant(tenant, () -> service.getClients(PageRequest.of(FIRST_PAGE, PAGE_LENGTH))).isEmpty());
     }
@@ -189,10 +206,10 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenMetadataUpdated_thenCommitAllEditableFieldsAndKeepCredentialsAndGrantConfiguration() {
         var tenant = UUID.randomUUID();
-        var original = save(tenant, CLIENT_A, CLIENT_NAME);
+        var original = save(tenant, clientA, CLIENT_NAME);
 
-        var result = inTenant(tenant, () -> service.updateClient(CLIENT_A, createMetadataUpdate()));
-        var persisted = stored(tenant, CLIENT_A);
+        var result = inTenant(tenant, () -> service.updateClient(clientA, createMetadataUpdate()));
+        var persisted = stored(tenant, clientA);
 
         assertEquals(UPDATED_NAME, persisted.getClientName());
         assertEquals(UPDATED_URI, persisted.getClientUri());
@@ -200,17 +217,17 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
         assertEquals(Set.of(UPDATED_CALLBACK), persisted.getRedirectUris());
         assertEquals(Set.of(OPENID, PROFILE), persisted.getScopes());
         assertProtectedFieldsUnchanged(original, persisted);
-        assertEquals(result, inTenant(tenant, () -> service.getClient(CLIENT_A)));
+        assertEquals(result, inTenant(tenant, () -> service.getClient(clientA)));
         assertEquals(SCOPE, result.scope());
     }
 
     @Test
     void testWhenOptionalMetadataCleared_thenRemovePreviousValuesAndScopeRows() {
         var tenant = UUID.randomUUID();
-        var original = save(tenant, CLIENT_A, CLIENT_NAME);
+        var original = save(tenant, clientA, CLIENT_NAME);
 
-        inTenant(tenant, () -> service.updateClient(CLIENT_A, createUpdateWithoutOptionalMetadata()));
-        var persisted = stored(tenant, CLIENT_A);
+        inTenant(tenant, () -> service.updateClient(clientA, createUpdateWithoutOptionalMetadata()));
+        var persisted = stored(tenant, clientA);
 
         assertNull(persisted.getClientName());
         assertNull(persisted.getClientUri());
@@ -223,9 +240,9 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenRepositoryReceivesChangedProtectedFields_thenPersistOnlyEditableMetadata() {
         var tenant = UUID.randomUUID();
-        var original = save(tenant, CLIENT_A, CLIENT_NAME);
+        var original = save(tenant, clientA, CLIENT_NAME);
         var replacement = RegisteredClient.builder()
-                .id(UUID.randomUUID()).tenantId(UUID.randomUUID()).clientId(CLIENT_A)
+                .id(UUID.randomUUID()).tenantId(UUID.randomUUID()).clientId(clientA)
                 .clientIdIssuedAt(SECRET_EXPIRES_AT).type(ClientType.PUBLIC)
                 .authenticationMethod(ClientAuthenticationMethod.NONE).status(ClientStatus.ACTIVE)
                 .clientSecretHash(null).clientSecretExpiresAt(null)
@@ -234,7 +251,7 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
                 .redirectUris(Set.of(UPDATED_CALLBACK)).scopes(Set.of(PROFILE)).build();
 
         inTenant(tenant, () -> clients.updateMetadata(replacement));
-        var persisted = stored(tenant, CLIENT_A);
+        var persisted = stored(tenant, clientA);
 
         assertProtectedFieldsUnchanged(original, persisted);
         assertEquals(UPDATED_NAME, persisted.getClientName());
@@ -245,19 +262,19 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     @Test
     void testWhenUpdateTransactionRollsBack_thenRestoreMetadataAndCollectionsAndAllowRetry() {
         var tenant = UUID.randomUUID();
-        var original = save(tenant, CLIENT_A, CLIENT_NAME);
+        var original = save(tenant, clientA, CLIENT_NAME);
         var failure = new InvalidRequestException(ROLLBACK_MESSAGE);
 
         var thrown = assertThrows(InvalidRequestException.class, () -> inTenant(tenant, () -> {
-            service.updateClient(CLIENT_A, createMetadataUpdate());
+            service.updateClient(clientA, createMetadataUpdate());
             jpaClients.flush();
             throw failure;
         }));
 
         assertSame(failure, thrown);
-        assertEquals(original, stored(tenant, CLIENT_A));
-        inTenant(tenant, () -> service.updateClient(CLIENT_A, createMetadataUpdate()));
-        assertEquals(UPDATED_NAME, stored(tenant, CLIENT_A).getClientName());
+        assertEquals(original, stored(tenant, clientA));
+        inTenant(tenant, () -> service.updateClient(clientA, createMetadataUpdate()));
+        assertEquals(UPDATED_NAME, stored(tenant, clientA).getClientName());
     }
 
     @ParameterizedTest
@@ -285,7 +302,8 @@ public class RegisteredClientManagementPersistenceIntegrationTest {
     }
 
     private RegisteredClient save(UUID tenant, String clientId, String name) {
-        return inTenant(tenant, () -> clients.save(createClient(null, tenant, clientId, name)));
+        inTenant(tenant, () -> clients.save(createClient(null, tenant, clientId, name)));
+        return stored(tenant, clientId);
     }
 
     private RegisteredClient stored(UUID tenant, String clientId) {
