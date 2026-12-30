@@ -1,6 +1,6 @@
 <janus-page-header
   heading="Logs"
-  description="Review security events or follow new activity in the selected tenant."
+  description="Stored security events from the authorization server, including failed and rate-limited sign-ins."
 >
   <div role="group" aria-label="Log viewing mode" class="flex gap-2">
     <button
@@ -32,12 +32,9 @@
         ></span>
         @switch (connectionState()) {
           @case ('connecting') { Connecting… }
-          @case ('connected') { Live · Connected }
+          @case ('connected') { Connected }
           @case ('disconnected') { Disconnected }
         }
-      </p>
-      <p class="mt-1 text-sm text-muted">
-        New events only. Up to {{ liveLimit }} events are kept here; missed events are available in History.
       </p>
     </div>
     @if (connectionState() === 'disconnected' && !errorMessage()) {
@@ -63,9 +60,6 @@
   <p role="status" class="text-muted">Loading logs…</p>
 } @else if (entries(); as entries) {
   @if (entries.length) {
-    <p class="mb-4 text-sm text-muted">
-      {{ liveMode() ? 'New arrivals appear at the top' : 'Newest events first' }} · Times are shown in your local timezone.
-    </p>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <caption class="sr-only">Security events in the selected tenant</caption>
@@ -104,13 +98,11 @@
   } @else if (liveMode()) {
     <janus-empty-state
       [heading]="connectionState() === 'connecting' ? 'Connecting to live logs' : connectionState() === 'connected' ? 'Waiting for events' : 'Live feed disconnected'"
-      [description]="connectionState() === 'connecting' ? 'Opening the live feed for the selected tenant.' : connectionState() === 'connected' ? 'New security events will appear here as they arrive.' : 'Reconnect to follow new events, or return to History to review recorded activity.'"
       icon="logs"
     />
   } @else {
     <janus-empty-state
       [heading]="page() ? 'No logs on this page' : 'No logs yet'"
-      [description]="page() ? 'Return to the previous page to see earlier results.' : 'Security events will appear here when they are recorded for this tenant.'"
       icon="logs"
     />
   }

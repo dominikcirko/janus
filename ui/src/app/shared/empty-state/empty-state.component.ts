@@ -11,6 +11,6 @@ import { IconName } from '../icon/icon.model';
 })
 export class EmptyStateComponent {
   readonly heading = input.required<string>();
-  readonly description = input.required<string>();
+  readonly description = input<string | null>(null);
   readonly icon = input.required<IconName>();
 }

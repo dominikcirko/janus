@@ -8,5 +8,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class PageHeaderComponent {
   readonly heading = input.required<string>();
-  readonly description = input.required<string>();
+  readonly description = input<string | null>(null);
 }

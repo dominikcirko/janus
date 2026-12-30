@@ -1,6 +1,8 @@
 <section class="rounded-panel border border-border bg-surface px-6 py-16 text-center">
   <janus-icon [name]="icon()" class="mb-5 text-3xl text-muted" />
   <h2 class="text-base font-semibold text-content">{{ heading() }}</h2>
-  <p class="mx-auto mt-2 max-w-md text-sm text-muted">{{ description() }}</p>
+  @if (description()) {
+    <p class="mx-auto mt-2 max-w-md text-sm text-muted">{{ description() }}</p>
+  }
   <ng-content />
 </section>

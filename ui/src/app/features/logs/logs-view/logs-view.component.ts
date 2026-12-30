@@ -40,7 +40,6 @@ export class LogsViewComponent implements OnInit {
   protected readonly page = signal(0);
   protected readonly loading = signal(false);
   protected readonly liveMode = signal(false);
-  protected readonly liveLimit = MAX_LIVE_ENTRIES;
   protected readonly connectionState = signal<LogConnectionState>('disconnected');
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorDetails = signal<readonly string[]>([]);
