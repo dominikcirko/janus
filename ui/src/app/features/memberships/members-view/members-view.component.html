@@ -95,9 +95,6 @@
             <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Picture</span></th>
             <th scope="col" class="px-5 py-3 font-semibold">Name</th>
             <th scope="col" class="px-5 py-3 font-semibold">Role</th>
-            @if (scope === 'tenant') {
-              <th scope="col" class="px-5 py-3 font-semibold">Status</th>
-            }
             <th scope="col" class="w-16 px-3 py-3"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -110,11 +107,13 @@
               <th scope="row" class="px-5 py-4 font-medium">
                 <p class="break-words">{{ displayName(member) }}</p>
                 <p class="mt-1 break-all font-normal text-muted">{{ member.email }}</p>
+                @if (tenantMember(member); as tenant) {
+                  @if (tenant.status !== 'ACTIVE') {
+                    <p class="mt-1 font-normal text-muted">Suspended</p>
+                  }
+                }
               </th>
               <td class="px-5 py-4">{{ roleLabels[member.role] }}</td>
-              @if (tenantMember(member); as tenant) {
-                <td class="px-5 py-4">{{ tenant.status === 'ACTIVE' ? 'Active' : 'Suspended' }}</td>
-              }
               <td class="px-3 py-4 text-right">
                 <janus-action-menu
                   [menuId]="'member-actions-' + member.id"

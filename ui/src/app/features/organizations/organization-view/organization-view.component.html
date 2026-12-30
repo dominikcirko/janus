@@ -1,9 +1,9 @@
 <janus-page-header heading="Organization" description="Manage the organization for your selected tenant.">
   @if (organization(); as current) {
     <div class="flex items-center gap-3">
-      <span class="rounded-control border border-border bg-surface px-3 py-1 text-xs font-medium">
-        {{ current.status }}
-      </span>
+      @if (current.status !== 'ACTIVE') {
+        <span class="text-sm text-muted">Suspended</span>
+      }
       <a
         [routerLink]="['/organizations', current.id, 'members']"
         class="inline-flex min-h-10 items-center rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-content hover:bg-surface-muted"

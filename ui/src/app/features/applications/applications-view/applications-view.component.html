@@ -45,7 +45,6 @@
           <tr>
             <th scope="col" class="px-5 py-3 font-semibold">Application</th>
             <th scope="col" class="px-5 py-3 font-semibold">Type</th>
-            <th scope="col" class="px-5 py-3 font-semibold">Status</th>
             <th scope="col" class="px-5 py-3 font-semibold">Authentication method</th>
           </tr>
         </thead>
@@ -62,9 +61,11 @@
                 <p class="mt-1 break-all font-mono text-xs font-normal text-muted">
                   {{ application.client_id }}
                 </p>
+                @if (application.client_status !== 'ACTIVE') {
+                  <p class="mt-1 font-normal text-muted">{{ application.client_status }}</p>
+                }
               </th>
               <td class="px-5 py-4">{{ application.client_type }}</td>
-              <td class="px-5 py-4">{{ application.client_status }}</td>
               <td class="px-5 py-4 font-mono text-xs">
                 {{ application.token_endpoint_auth_method }}
               </td>

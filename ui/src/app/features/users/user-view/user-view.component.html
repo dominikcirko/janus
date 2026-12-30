@@ -51,10 +51,12 @@
           <dt class="font-medium">User ID</dt>
           <dd class="mt-1 select-all break-all font-mono text-sm text-muted">{{ user.id }}</dd>
         </div>
-        <div>
-          <dt class="font-medium">Status</dt>
-          <dd class="mt-1 text-muted">{{ user.status }}</dd>
-        </div>
+        @if (user.status !== 'ACTIVE') {
+          <div>
+            <dt class="font-medium">Status</dt>
+            <dd class="mt-1 text-muted">{{ user.status }}</dd>
+          </div>
+        }
       </dl>
       <a
         [routerLink]="['/users', user.id]"
@@ -85,10 +87,12 @@
           <dt class="font-medium">Email</dt>
           <dd class="mt-1 break-all text-muted">{{ user.email }}</dd>
         </div>
-        <div>
-          <dt class="font-medium">Status</dt>
-          <dd class="mt-1 text-muted">{{ user.status }}</dd>
-        </div>
+        @if (user.status !== 'ACTIVE') {
+          <div>
+            <dt class="font-medium">Status</dt>
+            <dd class="mt-1 text-muted">{{ user.status }}</dd>
+          </div>
+        }
         <div>
           <dt class="font-medium">Email verification</dt>
           <dd class="mt-1 text-muted">{{ user.emailVerified ? 'Verified' : 'Not verified' }}</dd>

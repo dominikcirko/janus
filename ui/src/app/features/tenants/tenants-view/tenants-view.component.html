@@ -155,7 +155,6 @@
         <tr>
           <th scope="col" class="px-5 py-3 font-semibold">Tenant</th>
           <th scope="col" class="px-5 py-3 font-semibold">Environment</th>
-          <th scope="col" class="px-5 py-3 font-semibold">Status</th>
           <th scope="col" class="px-5 py-3 font-semibold">Issuer</th>
           <th scope="col" class="px-5 py-3 font-semibold"><span class="sr-only">Actions</span></th>
         </tr>
@@ -166,9 +165,11 @@
             <th scope="row" class="px-5 py-4 font-medium">
               <p>{{ tenant.name }}</p>
               <p class="mt-1 font-normal text-muted">{{ tenant.slug }}</p>
+              @if (tenant.status !== 'ACTIVE') {
+                <p class="mt-1 font-normal text-muted">Suspended</p>
+              }
             </th>
             <td class="px-5 py-4">{{ tenant.environment }}</td>
-            <td class="px-5 py-4">{{ tenant.status }}</td>
             <td
               class="max-w-xs break-all px-5 py-4 font-mono text-xs text-muted"
             >

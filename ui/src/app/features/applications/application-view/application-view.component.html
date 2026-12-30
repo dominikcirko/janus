@@ -76,10 +76,12 @@
           <dt class="font-medium">Type</dt>
           <dd class="mt-1 text-muted">{{ application.client_type }}</dd>
         </div>
-        <div>
-          <dt class="font-medium">Status</dt>
-          <dd class="mt-1 text-muted">{{ application.client_status }}</dd>
-        </div>
+        @if (application.client_status !== 'ACTIVE') {
+          <div>
+            <dt class="font-medium">Status</dt>
+            <dd class="mt-1 text-muted">{{ application.client_status }}</dd>
+          </div>
+        }
         <div class="sm:col-span-2">
           <dt class="font-medium">Token endpoint authentication</dt>
           <dd class="mt-1 font-mono text-sm text-muted">{{ application.token_endpoint_auth_method }}</dd>
